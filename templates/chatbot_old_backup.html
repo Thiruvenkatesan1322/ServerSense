@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>ServerSense AI Monitor</title>
+  {% load static %}
+  <script src="{% static 'css/tailwind.min.js' %}"></script>
+  <script src="{% static 'js/echarts.min.js' %}"></script>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --accent-blue: #3b82f6;
+      --accent-teal: #0f766e;
+      --accent-orange: #f97316;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+    }
+
+    html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg-primary); color: var(--text-primary); overflow: hidden; }
+
+    html.light { --bg-primary: #f8fafc; --bg-secondary: #ffffff; --text-primary: #1e293b; --text-secondary: #64748b; }
+    html.light body { background: var(--bg-primary); color: var(--text-primary); }
+    html.light .chat-area { background: #ffffff !important; }
+    html.light .chat-header { background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%) !important; border-color: #e2e8f0 !important; }
+    html.light .user-bubble { background: linear-gradient(135deg, #3b82f6, #2563eb) !important; }
+    html.light .bot-bubble { background: #f1f5f9 !important; color: #1e293b !important; }
+    html.light .input-field { background: #f8fafc !important; border-color: #e2e8f0 !important; color: #1e293b !important; }
+    html.light .example-chip { background: #f1f5f9 !important; color: #3b82f6 !important; border-color: #e2e8f0 !important; }
+    html.light .help-section { background: #f8fafc !important; }
+    html.light .help-item { background: rgba(15, 118, 110, 0.05) !important; border-color: #0f766e !important; }
+
+    /* Chart wrapper - matches chatbot card styling */
+    .chart-card {
+      margin-top: 14px; padding: 16px; border-radius: 12px;
+      background: var(--bg-secondary); border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    html.light .chart-card {
+      background: #eef2f7 !important; border-color: #e2e8f0 !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+    }
+    .chart-card-label {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+      font-weight: 700; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--accent-blue);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    html.light .chart-card-label { color: var(--accent-blue) !important; }
+    .chart-card-label .accent-bar {
+      width: 4px; height: 16px; border-radius: 2px;
+      background: linear-gradient(180deg, var(--accent-blue), #8b5cf6);
+    }
+
+    .app-container { display: flex; height: 100vh; flex-direction: column; overflow: hidden; }
+    
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-primary); min-height: 0; overflow: hidden; }
+    .chat-header { padding: 20px; background: linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(139,92,246,0.1) 100%); border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-height: 0; scroll-behavior: smooth; }
+    .chat-input-section { padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); background: var(--bg-primary); flex-shrink: 0; }
+
+    .message { display: flex; gap: 12px; animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+    .message.user { justify-content: flex-end; }
+    .message.bot { justify-content: flex-start; }
+
+    .user-bubble { background: linear-gradient(135deg, var(--accent-blue), #2563eb); color: white; padding: 12px 16px; border-radius: 12px 12px 0px 12px; max-width: 70%; word-wrap: break-word; line-height: 1.5; font-size: 14px; box-shadow: 0 4px 12px rgba(59,130,246,0.2); }
+    .bot-bubble { background: #f1f5f9; color: #1e293b; padding: 16px; border-radius: 12px 12px 12px 0px; max-width: 85%; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: visible; }
+
+    .autocorrect-banner { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #f97316; display: flex; align-items: center; gap: 8px; animation: slideInDown 0.3s ease; }
+
+    .response-section { font-size: 14px; line-height: 1.6; }
+    .response-section h3 { font-weight: 700; margin-bottom: 8px; color: #1e293b; }
+    .response-section ul { margin-left: 16px; }
+    .response-section li { margin-bottom: 6px; }
+
+    .ai-insight { background: rgba(59,130,246,0.1); border-left: 3px solid var(--accent-blue); padding: 12px 14px; border-radius: 6px; font-size: 13px; color: #1e293b; animation: fadeInLeft 0.4s ease 0.1s both; }
+    .ai-insight-label { font-weight: 700; color: var(--accent-blue); font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
+
+    .priority-assessment { border: 2px solid var(--accent-red); border-radius: 8px; padding: 14px; background: rgba(239,68,68,0.05); font-size: 13px; color: #1e293b; animation: pulse-border 0.6s ease infinite; }
+    .priority-label { font-weight: 700; color: var(--accent-red); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+
+    .follow-up-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; animation: fadeInUp 0.4s ease 0.2s both; }
+    .follow-up-chip { padding: 6px 12px; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: 20px; font-size: 12px; color: var(--accent-blue); cursor: pointer; transition: all 0.2s ease; }
+    .follow-up-chip:hover { background: rgba(59,130,246,0.2); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59,130,246,0.15); }
+
+    .example-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .example-chip { padding: 8px 12px; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: 20px; font-size: 12px; color: var(--accent-blue); cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
+    .example-chip:hover { background: rgba(59,130,246,0.2); border-color: rgba(59,130,246,0.5); transform: translateY(-2px); }
+
+    .input-wrapper { display: flex; gap: 8px; }
+    .input-field { flex: 1; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--text-primary); font-size: 14px; font-family: inherit; transition: all 0.2s ease; }
+    .input-field::placeholder { color: var(--text-secondary); }
+    .input-field:focus { outline: none; border-color: var(--accent-blue); background: rgba(59,130,246,0.05); box-shadow: 0 0 12px rgba(59,130,246,0.1); }
+
+    .send-btn { padding: 12px 16px; background: linear-gradient(135deg, var(--accent-blue), #2563eb); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+    .send-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 6px 20px rgba(59,130,246,0.4); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .cancel-btn { padding: 12px 16px; background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: none; align-items: center; justify-content: center; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(239,68,68,0.3); }
+    .cancel-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(239,68,68,0.4); }
+    .cancel-btn.visible { display: flex; }
+
+    .typing-indicator { display: flex; gap: 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); animation: bounce 1.4s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    .message-timestamp { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+    .theme-toggle { padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: var(--text-primary); cursor: pointer; transition: all 0.2s ease; }
+    .theme-toggle:hover { border-color: var(--accent-blue); background: rgba(59,130,246,0.1); }
+
+    .help-trigger-btn { padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: var(--text-primary); cursor: pointer; font-size: 13px; transition: all 0.2s ease; display: flex; align-items: center; gap: 6px; }
+    .help-trigger-btn:hover { border-color: var(--accent-teal); background: rgba(15,118,110,0.1); color: var(--accent-teal); }
+
+    .help-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 99; }
+    .help-overlay.open { opacity: 1; pointer-events: all; }
+
+    .help-section { 
+      position: fixed; top: 0; right: 0; width: 420px; height: 100%; 
+      background: var(--bg-secondary); border-left: 1px solid rgba(255,255,255,0.1);
+      overflow-y: auto; padding: 0; z-index: 100;
+      transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: -10px 0 40px rgba(0,0,0,0.3);
+    }
+
+    .help-section.open { transform: translateX(0); }
+
+    .help-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); background: var(--bg-secondary); z-index: 101; }
+    .help-header h3 { font-weight: 700; font-size: 16px; flex: 1; display: flex; align-items: center; gap: 8px; color: var(--accent-teal); }
+    .help-close-btn { width: 32px; height: 32px; border: none; background: rgba(255,255,255,0.1); border-radius: 6px; color: var(--text-primary); cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; }
+    .help-close-btn:hover { background: rgba(255,255,255,0.2); color: var(--accent-teal); }
+
+    .help-content { padding: 20px; }
+
+    .help-warning { background: rgba(249,115,22,0.1); border-left: 3px solid var(--accent-orange); padding: 12px; border-radius: 6px; margin-bottom: 16px; animation: slideInLeft 0.3s ease; }
+    .help-warning-title { font-weight: 700; color: var(--accent-orange); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+    .help-warning-text { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 6px; }
+
+    .help-item { padding: 14px; border-radius: 8px; background: rgba(15,118,110,0.05); border-left: 3px solid var(--accent-teal); margin-bottom: 12px; animation: slideInLeft 0.3s ease backwards; }
+
+    .help-item-title { font-weight: 700; margin-bottom: 8px; color: var(--accent-teal); font-size: 13px; }
+    .help-item-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 8px; }
+    .help-code { 
+      background: rgba(10,14,26,0.6); color: #94a3b8; padding: 10px; border-radius: 4px; 
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; overflow-x: auto; 
+      border-left: 2px solid var(--accent-blue); line-height: 1.4;
+    }
+
+    .char-counter { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+
+    @keyframes slideInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInLeft { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeInLeft { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(1); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+    @keyframes pulse-border { 0%, 100% { border-color: rgba(239,68,68,0.5); } 50% { border-color: rgba(239,68,68,0.8); } }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.5); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.7); }
+    .chat-messages { scrollbar-gutter: stable; }
+
+    @media (max-width: 768px) {
+      .user-bubble { max-width: 85%; }
+      .bot-bubble { max-width: 95%; }
+      .help-section { width: 100%; }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body>
+  <div class="app-container"><!-- Chat Area -->
+   <div class="chat-area"><!-- Header -->
+    <div class="chat-header">
+     <h1 style="font-size: 18px; font-weight: 700;">ServerSense AI Monitor</h1>
+     <div style="display: flex; gap: 8px;"><button class="help-trigger-btn" id="new-chat-btn" title="Start new conversation">
+       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+       </svg> New Chat </button> <a href="/" class="help-trigger-btn" style="text-decoration: none;">
+       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" />
+       </svg> Home </a> <button class="help-trigger-btn" id="help-trigger">
+       <svg width="16" height="16" fill="currentColor" viewbox="0 0 20 20">
+        <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
+       </svg> Metrics Guide </button> <button class="theme-toggle" id="theme-toggle">🌙</button>
+     </div>
+    </div><!-- Messages -->
+    <div class="chat-messages" id="chat-messages">
+     <div class="message bot">
+      <div class="bot-bubble">
+       <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <div style="width: 24px; height: 24px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+         <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+          <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+         </svg>
+        </div><span style="font-weight: 700; color: #1e293b;">ServerSense AI</span>
+       </div>
+       <p>👋 Welcome to ServerSense AI! I analyze your infrastructure metrics in real-time. Ask me about performance, anomalies, trends, or get recommendations. Need help understanding metrics? Type "HELP"</p>
+      </div>
+     </div>
+    </div><!-- Input Section -->
+    <div class="chat-input-section">
+     <div class="example-chips" id="example-chips">
+      <div class="example-chip">
+       CPU usage spike?
+      </div>
+      <div class="example-chip">
+       Memory trends
+      </div>
+      <div class="example-chip">
+       Any anomalies?
+      </div>
+     </div>
+     <div class="input-wrapper"><input type="text" id="chat-input" class="input-field" placeholder="Ask about your infrastructure metrics..."> <button class="send-btn" id="send-btn">
+       <svg width="18" height="18" viewbox="0 0 24 24" fill="currentColor">
+        <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.8429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16346272 C3.34915502,0.9 2.40734225,0.9 1.77946707,1.4130321 C0.994623095,2.0605983 0.837654326,3.0605983 1.15159189,3.84609022 L3.03521743,10.2870833 C3.03521743,10.4441807 3.19218622,10.6012781 3.50612381,10.6012781 L16.6915026,11.3867650 C16.6915026,11.3867650 17.1624089,11.3867650 17.1624089,10.9154728 L17.1624089,11.89 C17.1624089,12.52 16.6915026,12.4744748 16.6915026,12.4744748 Z" />
+       </svg></button>
+      <button class="cancel-btn" id="cancel-btn">
+       <svg width="18" height="18" viewbox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="6" width="12" height="12" rx="2"/>
+       </svg></button>
+     </div>
+     <div class="char-counter" id="char-counter">
+      0 / 500
+     </div>
+    </div>
+   </div>
+  </div><!-- Help Overlay -->
+  <div class="help-overlay" id="help-overlay"></div><!-- Help Panel -->
+  <div class="help-section" id="help-section">
+   <div class="help-header">
+    <h3>
+     <svg width="18" height="18" fill="currentColor" viewbox="0 0 20 20">
+      <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
+     </svg> How Metrics Work</h3><button class="help-close-btn" id="help-close">
+     <svg width="18" height="18" fill="currentColor" viewbox="0 0 20 20">
+      <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+     </svg></button>
+   </div>
+   <div class="help-content">
+    <div class="help-warning">
+     <div class="help-warning-title">
+      <svg width="14" height="14" fill="currentColor" viewbox="0 0 20 20">
+       <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+      </svg> Important
+     </div>
+     <p class="help-warning-text"><strong>TimescaleDB</strong> metrics use SQL formulas (AVG, MAX, COUNT).</p>
+     <p class="help-warning-text"><strong>ChromaDB</strong> uses AI-powered semantic matching — no formulas, just pattern similarity.</p>
+    </div>
+    <div class="help-item" style="animation-delay: 0s;">
+     <div class="help-item-title">
+      📊 CPU Metrics
+     </div>
+     <div class="help-item-text">
+      <strong>Average:</strong> Mean total CPU across all hours
+     </div>
+     <div class="help-code">
+      AVG(user%) + AVG(system%) + AVG(wait%)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Peak:</strong> Maximum CPU recorded
+     </div>
+     <div class="help-code">
+      MAX(100 - idle%)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Saturation Events:</strong> Count where CPU ≥ 80%
+     </div>
+     <div class="help-code">
+      COUNT(*) WHERE (100 - idle%) &gt;= 80
+     </div>
+    </div>
+    <div class="help-item" style="animation-delay: 0.05s;">
+     <div class="help-item-title">
+      💾 Memory Metrics
+     </div>
+     <div class="help-item-text">
+      <strong>Average Used:</strong> Mean memory usage %
+     </div>
+     <div class="help-code">
+      AVG(mem_used%)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Peak Used:</strong> Maximum memory recorded
+     </div>
+     <div class="help-code">
+      MAX(max_mem_used%)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Pressure Events:</strong> Sum of incidents
+     </div>
+     <div class="help-code">
+      SUM(pressure_events)
+     </div>
+    </div>
+    <div class="help-item" style="animation-delay: 0.1s;">
+     <div class="help-item-title">
+      💿 Disk Metrics
+     </div>
+     <div class="help-item-text">
+      <strong>Total I/O:</strong> Total disk read/write in MB
+     </div>
+     <div class="help-code">
+      SUM(read_mb) + SUM(write_mb)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Avg Busy:</strong> Mean disk utilization %
+     </div>
+     <div class="help-code">
+      AVG(busy%)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Peak Busy:</strong> Maximum disk utilization
+     </div>
+     <div class="help-code">
+      MAX(max_busy%)
+     </div>
+    </div>
+    <div class="help-item" style="animation-delay: 0.15s;">
+     <div class="help-item-title">
+      🌐 Network Metrics
+     </div>
+     <div class="help-item-text">
+      <strong>Total RX/TX:</strong> Total traffic in MB
+     </div>
+     <div class="help-code">
+      SUM(rx_mb) + SUM(tx_mb)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Avg Rate:</strong> Mean bandwidth in KB/s
+     </div>
+     <div class="help-code">
+      AVG(rx_kbs) + AVG(tx_kbs)
+     </div>
+     <div class="help-item-text" style="margin-top: 8px;">
+      <strong>Spike Events:</strong> Sum of traffic spikes
+     </div>
+     <div class="help-code">
+      SUM(spike_events)
+     </div>
+    </div>
+    <div class="help-item" style="animation-delay: 0.2s;">
+     <div class="help-item-title">
+      ⚙️ Safety Systems
+     </div>
+     <div class="help-item-text">
+      <strong>Metric Guards:</strong> Thresholds (CPU 80%, Mem 85%, Disk 70%) prevent false alarms
+     </div>
+     <div class="help-item-text">
+      <strong>Post-generation Filter:</strong> Scans AI output for contradictions
+     </div>
+     <div class="help-item-text">
+      <strong>Cross-server Isolation:</strong> Each server's data scoped independently
+     </div>
+    </div>
+    <div class="help-item" style="animation-delay: 0.25s; background: rgba(59,130,246,0.05); border-left-color: var(--accent-blue);">
+     <div class="help-item-title" style="color: var(--accent-blue);">
+      📈 Response Tiers
+     </div>
+     <div class="help-item-text">
+      <strong style="color: #14b8a6;">Lite:</strong> 1-sentence insight, no priority
+     </div>
+     <div class="help-item-text">
+      <strong style="color: #14b8a6;">Standard:</strong> Severity-adaptive + priority assessment
+     </div>
+     <div class="help-item-text">
+      <strong style="color: #14b8a6;">Deep:</strong> Full insight + Vector DB context
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const charCounter = document.getElementById('char-counter');
+    const exampleChips = document.getElementById('example-chips');
+    const themeToggle = document.getElementById('theme-toggle');
+    const helpTrigger = document.getElementById('help-trigger');
+    const helpClose = document.getElementById('help-close');
+    const helpSection = document.getElementById('help-section');
+    const helpOverlay = document.getElementById('help-overlay');
+
+    let isStreaming = false;
+    let currentAbortController = null;
+
+    // Session-based conversation memory
+    let sessionId = sessionStorage.getItem('nmon_session_id');
+    if (!sessionId) {
+      sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      sessionStorage.setItem('nmon_session_id', sessionId);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatMessage(text) {
+      // Collapse 3+ consecutive newlines into 2
+      text = text.replace(/\n{3,}/g, '\n\n');
+      // Section breaks: \n\n before a **heading** → spacer div
+      text = text.replace(/\n\n(?=\*\*)/g, '<div style="margin:8px 0;"></div>');
+      // Section breaks: \n\n before numbered items (1. 2. etc) → spacer div
+      text = text.replace(/\n\n(?=\d+\.)/g, '<div style="margin:8px 0;"></div>');
+      // Any remaining \n\n within text → single <br> (no extra gap)
+      text = text.replace(/\n\n/g, '<br>');
+      text = text.replace(/\n/g, '<br>');
+      text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color: var(--accent-blue); text-decoration: underline;">$1</a>');
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--accent-blue);">$1</strong>');
+      text = text.replace(/__(.*?)__/g, '<strong style="color: var(--accent-blue);">$1</strong>');
+      text = text.replace(/`([^`]+)`/g, '<code style="background: #1e293b; padding: 2px 6px; border-radius: 4px; font-family: \'JetBrains Mono\', monospace; color: #67e8f9; font-size: 12px;">$1</code>');
+      text = text.replace(/^• (.+)$/gm, '<div style="margin-left: 1rem;">• $1</div>');
+      text = text.replace(/^- (.+)$/gm, '<div style="margin-left: 1rem;">• $1</div>');
+      return text;
+    }
+
+    function addUserMessage(text) {
+      const msg = document.createElement('div');
+      msg.className = 'message user';
+      msg.innerHTML = `<div class="user-bubble">${escapeHtml(text)}</div>`;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      const msg = document.createElement('div');
+      msg.className = 'message bot';
+      msg.id = 'typing-msg';
+      msg.innerHTML = '<div class="bot-bubble"><div class="typing-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typing-msg');
+      if (el) el.remove();
+    }
+
+    async function handleSendMessage() {
+      const message = chatInput.value.trim();
+      if (!message || isStreaming) return;
+
+      isStreaming = true;
+      sendBtn.disabled = true;
+      sendBtn.style.display = 'none';
+      cancelBtn.classList.add('visible');
+      exampleChips.style.display = 'none';
+
+      addUserMessage(message);
+      chatInput.value = '';
+      charCounter.textContent = '0 / 500';
+
+      showTypingIndicator();
+
+      currentAbortController = new AbortController();
+
+      try {
+        const response = await fetch('/api/chatbot/ask/stream/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: message, session_id: sessionId }),
+          signal: currentAbortController.signal
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        removeTypingIndicator();
+
+        // Create bot message with streaming content
+        const botMsg = document.createElement('div');
+        botMsg.className = 'message bot';
+        const botBubble = document.createElement('div');
+        botBubble.className = 'bot-bubble';
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'response-section';
+        contentDiv.innerHTML = '<span class="streaming-cursor" style="display:inline-block;width:2px;height:14px;background:var(--accent-blue);animation:bounce 0.8s infinite;"></span>';
+        botBubble.appendChild(contentDiv);
+        botMsg.appendChild(botBubble);
+        chatMessages.appendChild(botMsg);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Read SSE stream
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedText = '';
+        let sseBuffer = '';
+        let metadata = {};
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          sseBuffer += decoder.decode(value, { stream: true });
+          const events = sseBuffer.split('\n\n');
+          sseBuffer = events.pop();
+
+          for (const event of events) {
+            for (const line of event.split('\n')) {
+              if (!line.startsWith('data: ')) continue;
+              try {
+                const evt = JSON.parse(line.substring(6));
+                if (evt.error) {
+                  contentDiv.innerHTML = formatMessage('Error: ' + evt.error);
+                  return;
+                }
+                if (evt.done) {
+                  metadata = evt.metadata || {};
+                } else if (evt.token) {
+                  accumulatedText += evt.token;
+                  contentDiv.innerHTML = formatMessage(accumulatedText);
+                  chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+              } catch (e) { console.warn('[STREAM] parse error:', e); }
+            }
+          }
+        }
+
+        // Final render
+        if (accumulatedText) contentDiv.innerHTML = formatMessage(accumulatedText);
+        const cursor = contentDiv.querySelector('.streaming-cursor');
+        if (cursor) cursor.remove();
+
+        const data = { answer: accumulatedText, ...metadata };
+
+        // Show context resolution banner if question was resolved from memory
+        if (data.resolved_from_memory && data.original_question) {
+          const ctxBanner = document.createElement('div');
+          ctxBanner.className = 'autocorrect-banner';
+          ctxBanner.style.background = 'rgba(59,130,246,0.1)';
+          ctxBanner.style.borderColor = 'rgba(59,130,246,0.3)';
+          ctxBanner.style.color = 'var(--accent-blue)';
+          ctxBanner.innerHTML = `<span>🧠</span> <span>Understood as: <strong>"${escapeHtml(data.resolved_question || message)}"</strong> (using conversation context)</span>`;
+          botBubble.insertBefore(ctxBanner, botBubble.firstChild);
+        }
+
+        // Autocorrect runs silently — no banner shown to user
+
+        // AI Insight section
+        if (data.ai_insight) {
+          const insightDiv = document.createElement('div');
+          insightDiv.className = 'ai-insight';
+          insightDiv.innerHTML = `<div class="ai-insight-label">AI Insight</div>${formatMessage(data.ai_insight)}`;
+          botBubble.appendChild(insightDiv);
+        }
+
+        // Priority Assessment
+        if (data.priority_assessment) {
+          const prioDiv = document.createElement('div');
+          prioDiv.className = 'priority-assessment';
+          prioDiv.innerHTML = `<div class="priority-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg> Priority Assessment</div>${formatMessage(data.priority_assessment)}`;
+          botBubble.appendChild(prioDiv);
+        }
+
+        // Health Score Widget
+        if (data.intent === 'health' && data.health_data) {
+          const hd = data.health_data;
+          const score = hd.health_score;
+          const isLight = document.documentElement.classList.contains('light');
+
+          const statusColor = score >= 75 ? 'var(--accent-green)' : score >= 50 ? 'var(--accent-orange)' : 'var(--accent-red)';
+          const statusRaw   = score >= 75 ? '#10b981' : score >= 50 ? '#f97316' : '#ef4444';
+          const statusLabel = hd.status || (score >= 75 ? 'Healthy' : score >= 50 ? 'Warning' : 'Critical');
+
+          // Use the exact same colors the graph uses internally
+          const trackColor   = isLight ? '#e2e8f0' : '#334155';
+          const barTrackBg   = isLight ? '#e2e8f0' : '#0f172a';
+          const dividerColor = isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)';
+
+          const bd = hd.breakdown || {};
+          const metricColors = { cpu: '#3b82f6', memory: '#8b5cf6', disk: '#f97316', network: '#10b981' };
+          const metricIcons  = { cpu: '⚡', memory: '🧠', disk: '💾', network: '🌐' };
+          const metricLabels = { cpu: 'CPU', memory: 'Memory', disk: 'Disk', network: 'Network' };
+
+          const r = 38;
+          const circ = 2 * Math.PI * r;
+          const off = circ * (1 - score / 100);
+
+          let breakdownHTML = ['cpu','memory','disk','network'].map(k => {
+            const s = bd[k] ? bd[k].score : 0;
+            const u = bd[k] ? bd[k].usage : 0;
+            const w = bd[k] ? bd[k].weight : '';
+            const c = metricColors[k];
+            return `
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-size:14px;width:22px;text-align:center;">${metricIcons[k]}</span>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;">
+                    <span style="font-size:12px;font-weight:600;color:var(--text-primary);">${metricLabels[k]}</span>
+                    <span style="font-size:11px;font-weight:700;color:${c};">${Math.round(s)}/100</span>
+                  </div>
+                  <div style="height:6px;border-radius:3px;background:${barTrackBg};overflow:hidden;">
+                    <div style="height:100%;width:${Math.min(s,100)}%;border-radius:3px;background:${c};transition:width 0.6s ease;"></div>
+                  </div>
+                  <div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">${k === 'network' ? 'Activity: ' + u + ' KB/s' : 'Usage: ' + u + '%'} · Weight: ${w}</div>
+                </div>
+              </div>`;
+          }).join('');
+
+          const healthWrapper = document.createElement('div');
+          healthWrapper.className = 'chart-card';
+          healthWrapper.style.background = '#1e293b';
+          if (isLight) healthWrapper.style.background = '#eef2f7';
+          healthWrapper.innerHTML = `
+            <div class="chart-card-label">
+              <div class="accent-bar"></div>
+              <span>SERVER HEALTH</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:20px;margin-bottom:16px;">
+              <div style="position:relative;width:90px;height:90px;flex-shrink:0;">
+                <svg style="transform:rotate(-90deg);" width="90" height="90">
+                  <circle cx="45" cy="45" r="${r}" stroke="${trackColor}" stroke-width="7" fill="none"/>
+                  <circle cx="45" cy="45" r="${r}" stroke="${statusRaw}" stroke-width="7" fill="none"
+                    stroke-dasharray="${circ}" stroke-dashoffset="${off}" stroke-linecap="round"
+                    style="transition:stroke-dashoffset 0.8s ease;filter:drop-shadow(0 0 6px ${statusRaw}44);"/>
+                </svg>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+                  <span style="font-size:24px;font-weight:800;color:${statusColor};line-height:1;">${score}</span>
+                  <span style="font-size:9px;font-weight:600;color:var(--text-secondary);margin-top:1px;">/100</span>
+                </div>
+              </div>
+              <div>
+                <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;background:${statusRaw}1a;margin-bottom:6px;">
+                  <span style="width:8px;height:8px;border-radius:50%;background:${statusColor};display:inline-block;"></span>
+                  <span style="font-size:13px;font-weight:700;color:${statusColor};">${statusLabel}</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);">
+                  ${hd.hostname ? hd.hostname : 'Server'} · ${hd.data_date || 'Latest data'}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;padding-top:14px;border-top:1px solid ${dividerColor};">
+              ${breakdownHTML}
+            </div>`;
+          botBubble.appendChild(healthWrapper);
+        }
+
+        // CSV Download
+        if (data.intent === 'csv_data' && data.download_url) {
+          const dlDiv = document.createElement('div');
+          dlDiv.style.marginTop = '12px';
+          dlDiv.innerHTML = `<a href="${data.download_url}" target="_blank" class="download-btn" style="display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-weight:600;text-decoration:none;border-radius:20px;border:1px solid rgba(59,130,246,0.3);background:rgba(59,130,246,0.1);color:var(--accent-blue);cursor:pointer;transition:all 0.2s ease;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Download CSV${data.row_count ? ` (${data.row_count.toLocaleString()} rows)` : ''}</a>`;
+          botBubble.appendChild(dlDiv);
+        }
+
+        // PDF Download
+        if (data.intent === 'pdf_report' && data.download_url) {
+          const dlDiv = document.createElement('div');
+          dlDiv.style.marginTop = '12px';
+          dlDiv.innerHTML = `<a href="${data.download_url}" target="_blank" class="download-btn" style="display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-weight:600;text-decoration:none;border-radius:20px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.1);color:var(--accent-red);cursor:pointer;transition:all 0.2s ease;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            Download PDF Report</a>`;
+          botBubble.appendChild(dlDiv);
+        }
+
+        // Follow-up suggestions
+        if (data.follow_up_suggestions && data.follow_up_suggestions.length > 0) {
+          const chipsDiv = document.createElement('div');
+          chipsDiv.className = 'follow-up-chips';
+          chipsDiv.innerHTML = data.follow_up_suggestions.map(q =>
+            `<div class="follow-up-chip" data-question="${q.replace(/"/g, '&quot;')}">${q}</div>`
+          ).join('');
+          botBubble.appendChild(chipsDiv);
+        }
+
+        // Trend Charts (Apache ECharts - theme-matched with zoom slider + full toolkit)
+        if (data.graph_data && data.graph_data.length > 0) {
+          const isLight = document.documentElement.classList.contains('light');
+          // Theme-aware palette (matches chatbot CSS variables)
+          const themePalette = isLight ? {
+            cardBg: '#eef2f7', cardBorder: '#e2e8f0',
+            tooltipBg: 'rgba(248,250,252,0.96)', tooltipBorder: '#cbd5e1', tooltipText: '#1e293b',
+            axisLabel: '#64748b', axisLine: '#e2e8f0', splitLine: '#f1f5f9',
+            pointerLabel: '#f1f5f9', pointerText: '#1e293b',
+            zoomBg: 'rgba(241,245,249,0.8)', zoomBorder: '#e2e8f0',
+            zoomDataLine: '#94a3b8', markLineColor: '#cbd5e1',
+            dataViewBg: '#f8fafc', dataViewBorder: '#e2e8f0', dataViewText: '#1e293b',
+            saveBg: '#f8fafc', echartsTheme: null
+          } : {
+            cardBg: '#1e293b', cardBorder: 'rgba(255,255,255,0.1)',
+            tooltipBg: 'rgba(15,23,42,0.96)', tooltipBorder: '#334155', tooltipText: '#e2e8f0',
+            axisLabel: '#94a3b8', axisLine: '#334155', splitLine: '#1e293b',
+            pointerLabel: '#334155', pointerText: '#e2e8f0',
+            zoomBg: 'rgba(15,23,42,0.6)', zoomBorder: '#334155',
+            zoomDataLine: '#475569', markLineColor: '#475569',
+            dataViewBg: '#0f172a', dataViewBorder: '#334155', dataViewText: '#e2e8f0',
+            saveBg: '#0f172a', echartsTheme: 'dark'
+          };
+          const FONT = "'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+
+          data.graph_data.forEach(chartMetric => {
+            const isDualLine = chartMetric.type === 'dual' && chartMetric.series;
+            if (!isDualLine && (!chartMetric.data || chartMetric.data.length === 0)) return;
+            if (isDualLine && (!chartMetric.series || chartMetric.series.length === 0)) return;
+
+            const chartId = 'chart-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            const metricLabel = (chartMetric.label || chartMetric.metric || 'Trend').toUpperCase();
+
+            const chartWrapper = document.createElement('div');
+            chartWrapper.className = 'chart-card';
+            chartWrapper.innerHTML = `
+              <div class="chart-card-label">
+                <div class="accent-bar"></div>
+                <span>${metricLabel}</span>
+              </div>
+              <div id="${chartId}" style="height:420px;width:100%;"></div>`;
+            botBubble.appendChild(chartWrapper);
+
+            requestAnimationFrame(() => {
+              const chartDiv = document.getElementById(chartId);
+              if (!chartDiv || !window.echarts) return;
+              const chart = echarts.init(chartDiv, themePalette.echartsTheme);
+
+              // Build time labels and series
+              let timeLabels, seriesData, legendNames = [];
+              const metricColors = { memory: '#8b5cf6', cpu: '#3b82f6', disk: '#f97316', network: '#10b981' };
+              const primaryColor = metricColors[chartMetric.metric] || '#3b82f6';
+
+              if (isDualLine) {
+                timeLabels = chartMetric.series[0].data.map(item =>
+                  new Date(item.time).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone: 'UTC' })
+                );
+                legendNames = chartMetric.series.map(s => s.name);
+                seriesData = chartMetric.series.map((s, idx) => ({
+                  name: s.name,
+                  type: 'line',
+                  smooth: true,
+                  symbol: 'circle',
+                  symbolSize: 4,
+                  showSymbol: false,
+                  sampling: 'lttb',
+                  lineStyle: { width: 2.5, color: s.color },
+                  itemStyle: { color: s.color, borderWidth: 2 },
+                  emphasis: { focus: 'series', lineStyle: { width: 3.5 }, itemStyle: { borderWidth: 3 } },
+                  areaStyle: {
+                    color: {
+                      type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                      colorStops: [
+                        { offset: 0, color: s.color + '40' },
+                        { offset: 0.7, color: s.color + '10' },
+                        { offset: 1, color: s.color + '02' }
+                      ]
+                    }
+                  },
+                  markPoint: {
+                    data: [
+                      { type: 'max', name: 'Max', symbolSize: 45, label: { fontSize: 10, fontWeight: 700, fontFamily: FONT } },
+                      { type: 'min', name: 'Min', symbolSize: 40, label: { fontSize: 10, fontFamily: FONT } }
+                    ],
+                    itemStyle: { color: s.color }
+                  },
+                  markLine: idx === 0 ? {
+                    silent: true,
+                    data: [{ type: 'average', name: 'Avg', label: { position: 'insideEndTop', fontSize: 10, fontFamily: FONT, color: themePalette.axisLabel } }],
+                    lineStyle: { color: themePalette.markLineColor, type: 'dashed', width: 1 }
+                  } : undefined,
+                  data: s.data.map(d => d.value)
+                }));
+              } else {
+                timeLabels = chartMetric.data.map(item =>
+                  new Date(item.time).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone: 'UTC' })
+                );
+                legendNames = [chartMetric.label || chartMetric.metric];
+                seriesData = [{
+                  name: chartMetric.label || chartMetric.metric,
+                  type: 'line',
+                  smooth: true,
+                  symbol: 'circle',
+                  symbolSize: 4,
+                  showSymbol: false,
+                  sampling: 'lttb',
+                  lineStyle: { width: 2.5, color: primaryColor },
+                  itemStyle: { color: primaryColor, borderWidth: 2 },
+                  emphasis: { focus: 'series', lineStyle: { width: 3.5 }, itemStyle: { borderWidth: 3 } },
+                  areaStyle: {
+                    color: {
+                      type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                      colorStops: [
+                        { offset: 0, color: primaryColor + '40' },
+                        { offset: 0.7, color: primaryColor + '10' },
+                        { offset: 1, color: primaryColor + '02' }
+                      ]
+                    }
+                  },
+                  markPoint: {
+                    data: [
+                      { type: 'max', name: 'Peak', symbolSize: 45, label: { fontSize: 10, fontWeight: 700, fontFamily: FONT } },
+                      { type: 'min', name: 'Low', symbolSize: 40, label: { fontSize: 10, fontFamily: FONT } }
+                    ],
+                    itemStyle: { color: primaryColor }
+                  },
+                  markLine: {
+                    silent: true,
+                    data: [{ type: 'average', name: 'Avg', label: { position: 'insideEndTop', fontSize: 10, fontFamily: FONT, color: themePalette.axisLabel } }],
+                    lineStyle: { color: themePalette.markLineColor, type: 'dashed', width: 1 }
+                  },
+                  data: chartMetric.data.map(d => d.value)
+                }];
+              }
+
+              // Determine y-axis unit
+              let yAxisName = 'Usage (%)';
+              if (chartMetric.metric === 'disk') yAxisName = 'I/O (MB)';
+              else if (chartMetric.metric === 'network') yAxisName = 'Rate (KB/s)';
+              else if (chartMetric.label) yAxisName = chartMetric.label;
+
+              chart.setOption({
+                backgroundColor: 'transparent',
+                textStyle: { fontFamily: FONT },
+                tooltip: {
+                  trigger: 'axis',
+                  axisPointer: {
+                    type: 'cross',
+                    label: { backgroundColor: themePalette.pointerLabel, color: themePalette.pointerText, fontSize: 11, fontFamily: FONT },
+                    crossStyle: { color: themePalette.axisLine }
+                  },
+                  backgroundColor: themePalette.tooltipBg,
+                  borderColor: primaryColor,
+                  borderWidth: 1,
+                  textStyle: { color: themePalette.tooltipText, fontSize: 12, fontFamily: FONT },
+                  confine: true,
+                  extraCssText: 'box-shadow: 0 2px 12px rgba(0,0,0,0.15); border-radius: 8px; backdrop-filter: blur(8px);'
+                },
+                legend: {
+                  data: legendNames,
+                  textStyle: { color: themePalette.axisLabel, fontSize: 11, fontFamily: FONT },
+                  top: 5,
+                  icon: 'roundRect',
+                  itemWidth: 14,
+                  itemHeight: 8,
+                  itemGap: 16
+                },
+                grid: {
+                  left: '3%',
+                  right: '5%',
+                  bottom: '20%',
+                  top: '15%',
+                  containLabel: true
+                },
+                xAxis: {
+                  type: 'category',
+                  data: timeLabels,
+                  boundaryGap: false,
+                  axisLabel: {
+                    color: themePalette.axisLabel,
+                    fontSize: 10,
+                    fontFamily: FONT,
+                    rotate: 25,
+                    interval: Math.max(0, Math.floor(timeLabels.length / 12))
+                  },
+                  axisLine: { lineStyle: { color: themePalette.axisLine } },
+                  axisTick: { lineStyle: { color: themePalette.axisLine } },
+                  splitLine: { show: false }
+                },
+                yAxis: {
+                  type: 'value',
+                  name: yAxisName,
+                  nameTextStyle: { color: themePalette.axisLabel, fontSize: 11, fontFamily: FONT, padding: [0, 0, 8, 0] },
+                  axisLabel: { color: themePalette.axisLabel, fontSize: 10, fontFamily: FONT },
+                  splitLine: { lineStyle: { color: themePalette.splitLine, type: 'dashed' } },
+                  axisLine: { show: false },
+                  axisTick: { show: false }
+                },
+                // Zoom slider + mouse wheel zoom
+                dataZoom: [
+                  {
+                    type: 'inside',
+                    start: 0,
+                    end: 100,
+                    zoomOnMouseWheel: true,
+                    moveOnMouseMove: true,
+                    preventDefaultMouseMove: false
+                  },
+                  {
+                    type: 'slider',
+                    start: 0,
+                    end: 100,
+                    height: 28,
+                    bottom: 8,
+                    handleSize: '80%',
+                    handleIcon: 'path://M10.7,11.9v-1.3H9.3v1.3c-4.9,0.3-8.8,4.4-8.8,9.4c0,5,3.9,9.1,8.8,9.4v1.3h1.3v-1.3c4.9-0.3,8.8-4.4,8.8-9.4C19.5,16.3,15.6,12.2,10.7,11.9z M13.3,24.4H6.7V23h6.6V24.4z M13.3,19.6H6.7v-1.4h6.6V19.6z',
+                    handleStyle: {
+                      color: primaryColor,
+                      shadowBlur: 6,
+                      shadowColor: primaryColor + '66',
+                      shadowOffsetX: 0,
+                      shadowOffsetY: 2,
+                      borderColor: primaryColor
+                    },
+                    textStyle: { color: themePalette.axisLabel, fontSize: 10, fontFamily: FONT },
+                    borderColor: themePalette.zoomBorder,
+                    backgroundColor: themePalette.zoomBg,
+                    fillerColor: primaryColor + '20',
+                    dataBackground: {
+                      lineStyle: { color: themePalette.zoomDataLine, width: 1 },
+                      areaStyle: { color: primaryColor + '15' }
+                    },
+                    selectedDataBackground: {
+                      lineStyle: { color: primaryColor, width: 1 },
+                      areaStyle: { color: primaryColor + '30' }
+                    },
+                    brushSelect: true
+                  }
+                ],
+                // Full toolbox
+                toolbox: {
+                  show: true,
+                  orient: 'horizontal',
+                  right: 12,
+                  top: 2,
+                  feature: {
+                    dataZoom: {
+                      yAxisIndex: 'none',
+                      title: { zoom: 'Area Zoom', back: 'Reset Zoom' },
+                      brushStyle: { borderWidth: 1, color: primaryColor + '20', borderColor: primaryColor }
+                    },
+                    magicType: {
+                      type: ['line', 'bar', 'stack'],
+                      title: { line: 'Line', bar: 'Bar', stack: 'Stack' }
+                    },
+                    dataView: {
+                      show: true,
+                      readOnly: false,
+                      title: 'Data View',
+                      lang: ['Data View', 'Close', 'Refresh'],
+                      textareaColor: themePalette.dataViewBg,
+                      textareaBorderColor: themePalette.dataViewBorder,
+                      textColor: themePalette.dataViewText,
+                      buttonColor: primaryColor,
+                      buttonTextColor: '#fff'
+                    },
+                    saveAsImage: {
+                      title: 'Save as Image',
+                      pixelRatio: 2,
+                      backgroundColor: themePalette.saveBg
+                    },
+                    restore: {
+                      title: 'Restore'
+                    }
+                  },
+                  iconStyle: {
+                    borderColor: themePalette.axisLabel
+                  },
+                  emphasis: {
+                    iconStyle: {
+                      borderColor: primaryColor
+                    }
+                  }
+                },
+                animationDuration: 800,
+                animationEasing: 'cubicInOut',
+                series: seriesData
+              });
+
+              // Responsive resize
+              const resizeObserver = new ResizeObserver(() => chart.resize());
+              resizeObserver.observe(chartWrapper);
+              window.addEventListener('resize', () => chart.resize());
+            });
+          });
+        }
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      } catch (error) {
+        removeTypingIndicator();
+        if (error.name !== 'AbortError') {
+          const errMsg = document.createElement('div');
+          errMsg.className = 'message bot';
+          errMsg.innerHTML = `<div class="bot-bubble" style="border-left:3px solid var(--accent-red);">Error: ${error.message}</div>`;
+          chatMessages.appendChild(errMsg);
+        }
+      } finally {
+        isStreaming = false;
+        sendBtn.disabled = false;
+        sendBtn.style.display = 'flex';
+        cancelBtn.classList.remove('visible');
+        currentAbortController = null;
+        chatInput.focus();
+      }
+    }
+
+    // Cancel button handler
+    cancelBtn.addEventListener('click', () => {
+      if (currentAbortController) {
+        currentAbortController.abort();
+        // Also notify backend to stop LLM generation
+        const requestId = currentAbortController._requestId;
+        if (requestId) {
+          fetch('/api/chatbot/cancel/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ request_id: requestId })
+          }).catch(() => {});
+        }
+        removeTypingIndicator();
+        const cancelNote = document.createElement('div');
+        cancelNote.className = 'message bot';
+        cancelNote.innerHTML = '<div class="bot-bubble" style="opacity:0.7; font-style:italic;">Response cancelled.</div>';
+        chatMessages.appendChild(cancelNote);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    });
+
+    // Event listeners
+    sendBtn.addEventListener('click', handleSendMessage);
+    chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSendMessage(); });
+    chatInput.addEventListener('input', (e) => { charCounter.textContent = `${e.target.value.length} / 500`; });
+
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('light');
+      themeToggle.textContent = document.documentElement.classList.contains('light') ? '☀️' : '🌙';
+      localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Load saved theme
+    if (localStorage.getItem('theme') === 'light') {
+      document.documentElement.classList.add('light');
+      themeToggle.textContent = '☀️';
+    }
+
+    helpTrigger.addEventListener('click', () => { helpSection.classList.add('open'); helpOverlay.classList.add('open'); });
+    helpClose.addEventListener('click', () => { helpSection.classList.remove('open'); helpOverlay.classList.remove('open'); });
+    helpOverlay.addEventListener('click', () => { helpSection.classList.remove('open'); helpOverlay.classList.remove('open'); });
+
+    // New Chat button - clears conversation memory and resets UI
+    document.getElementById('new-chat-btn').addEventListener('click', () => {
+      // Clear backend memory
+      fetch('/api/chatbot/memory/clear/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId })
+      }).catch(() => {});
+      
+      // Generate new session
+      sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      sessionStorage.setItem('nmon_session_id', sessionId);
+      
+      // Clear chat messages except the welcome message
+      const messages = chatMessages.querySelectorAll('.message');
+      messages.forEach((msg, i) => { if (i > 0) msg.remove(); });
+      
+      // Show example chips again
+      exampleChips.style.display = 'flex';
+      chatInput.value = '';
+      charCounter.textContent = '0 / 500';
+      chatInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      // Ignore clicks on links (download buttons, etc.)
+      if (e.target.closest('a')) return;
+      const chip = e.target.closest('.example-chip, .follow-up-chip');
+      if (chip) {
+        chatInput.value = chip.dataset.question || chip.textContent.trim();
+        handleSendMessage();
+      }
+    });
+
+    chatInput.focus();
+  </script>
+ </body>
+</html>

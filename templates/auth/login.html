@@ -1,0 +1,31 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Sign In · ServerSense AI{% endblock %}
+{% block content %}
+  <h1>Welcome back</h1>
+  <p class="subtitle">Sign in to access your monitoring workspace.</p>
+
+  {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" action="{% url 'auth-login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <div class="field">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="{{ username|default:'' }}" required autofocus autocomplete="username">
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+    </div>
+
+    <button type="submit" class="btn-primary">Sign In</button>
+  </form>
+
+  <div class="footer-link">
+    Don't have an account? <a href="{% url 'auth-register' %}">Request access</a>
+  </div>
+{% endblock %}

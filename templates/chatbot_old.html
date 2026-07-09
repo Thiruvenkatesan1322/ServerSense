@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ServerSense AI Performance Analyzer</title>
+  {% load static %}
+  <script src="{% static 'css/tailwind.min.js' %}"></script>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <span>ServerSense AI Performance Assistant</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="/" class="btn-home"><i class="fas fa-home"></i> Home</a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Chat Container - Full Width -->
+            <div class="chat-container-full">
+                <div class="chat-header">
+                    <div class="chat-title">
+                        <i class="fas fa-robot"></i>
+                        <div>
+                            <h2>AI Performance Assistant</h2>
+                            <p class="status">
+                                <span class="status-dot"></span>
+                                <span id="connection-status">Connecting...</span>
+                            </p>
+                        </div>
+                    </div>
+                    <button class="btn-clear" onclick="clearChat()">
+                        <i class="fas fa-trash"></i> Clear Chat
+                    </button>
+                </div>
+
+                <div id="chat-messages" class="chat-messages">
+                    <div class="message bot-message">
+                        <div class="message-avatar bot-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <strong>ServerSense AI Assistant</strong>
+                                <span class="message-time">Just now</span>
+                            </div>
+                            <div class="message-text">
+                                👋 Hello! I'm your AI-powered ServerSense AI performance assistant. I can help you analyze server performance metrics, identify bottlenecks, and provide insights.
+                                <br><br>
+                                <strong>Try asking me:</strong>
+                                <ul>
+                                    <li>"Compare performance across all servers"</li>
+                                    <li>"Which server has the highest CPU usage?"</li>
+                                    <li>"Show me server health summary"</li>
+                                    <li>"Are there any critical alerts?"</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-container">
+                    <div class="typing-indicator" id="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <form id="chat-form" class="chat-input-form">
+                        <div class="input-wrapper">
+                            <input 
+                                type="text" 
+                                id="user-input" 
+                                placeholder="Ask me anything about server performance..." 
+                                autocomplete="off"
+                                required
+                            >
+                            <button type="submit" id="send-btn" class="btn-send">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="suggestions">
+                        <button class="suggestion-chip" onclick="askQuestion('Compare all servers')">
+                            📊 Compare Servers
+                        </button>
+                        <button class="suggestion-chip" onclick="askQuestion('Which server needs attention?')">
+                            ⚠️ Server Health
+                        </button>
+                        <button class="suggestion-chip" onclick="askQuestion('Show top resource consumers')">
+                            🔥 Top Consumers
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/chatbot.js"></script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServerSense AI Performance Monitoring System | Hybrid AI Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: [['$', '$']],
+          displayMath: [['$$', '$$']]
+        }
+      };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#8b5cf6',
+                        dark: '#0f172a',
+                        darker: '#020617',
+                        card: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .text-gradient {
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-image: linear-gradient(to right, #0ea5e9, #8b5cf6);
+        }
+        .code-block {
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+</head>
+<body class="bg-darker text-slate-300 font-sans antialiased selection:bg-primary selection:text-white">
+
+    <nav class="fixed w-full z-50 glass border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-server text-primary text-xl"></i>
+                    <span class="font-bold text-xl text-white tracking-tight">ServerSense<span class="text-primary">AI</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="#architecture" class="hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium">Architecture</a>
+                        <a href="#intents" class="hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium">Intents</a>
+                        <a href="#pipeline" class="hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium">AI Pipeline</a>
+                        <a href="#stack" class="hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium">Tech Stack</a>
+                    </div>
+                </div>
+                <div>
+                    <a href="#quickstart" class="bg-primary hover:bg-sky-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg shadow-primary/30">Quick Start</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-32 pb-16 sm:pt-40 sm:pb-24 lg:pb-32 overflow-hidden relative">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] opacity-20 pointer-events-none">
+            <div class="absolute inset-0 bg-gradient-to-r from-primary to-secondary blur-[100px] rounded-full"></div>
+        </div>
+        
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-8">
+                Hybrid AI-Powered <br>
+                <span class="text-gradient">Performance Monitoring</span>
+            </h1>
+            <p class="mt-4 max-w-3xl mx-auto text-xl text-slate-400 mb-10">
+                A deterministic Python logic framework seamlessly integrated with LLM-powered intelligence. Experience zero-hallucination structured responses, proactive anomaly detection, and vector-driven incident matching.
+            </p>
+            <div class="flex justify-center gap-4">
+                <a href="#architecture" class="bg-white text-darker px-8 py-3 rounded-xl font-bold hover:bg-slate-200 transition-colors">Explore Architecture</a>
+                <a href="https://github.com" target="_blank" class="glass text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-800 transition-colors flex items-center gap-2">
+                    <i class="fa-brands fa-github"></i> View Source
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <section id="architecture" class="py-20 bg-dark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">Hybrid AI Architecture</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Combining the reliability of structured Python logic with the adaptive reasoning of Large Language Models.</p>
+            </div>
+            
+            
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-12">
+                <div class="glass p-6 rounded-2xl border-t-4 border-t-blue-500 hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4 text-blue-400 text-xl">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">1. Intent Classification</h3>
+                    <p class="text-sm text-slate-400">NLP autocorrect fixes typos using fuzzy logic before LLM processing. Classifies into 12 distinct intents and extracts core entities.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-4 border-t-emerald-500 hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 bg-emerald-500/20 rounded-lg flex items-center justify-center mb-4 text-emerald-400 text-xl">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">2. Data Collection</h3>
+                    <p class="text-sm text-slate-400">TimescaleDB fetches raw metric analytics. ChromaDB performs vector searches for anomalies (70% threshold) and incident matching.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-4 border-t-purple-500 hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4 text-purple-400 text-xl">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">3. Hybrid Generation</h3>
+                    <p class="text-sm text-slate-400">Deterministic Python builds the core logic (0% hallucination) while the LLM enriches with severity-adaptive insights and plain-English anomaly explanations.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-4 border-t-rose-500 hover:-translate-y-1 transition-transform">
+                    <div class="w-12 h-12 bg-rose-500/20 rounded-lg flex items-center justify-center mb-4 text-rose-400 text-xl">
+                        <i class="fa-solid fa-desktop"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">4. User Response</h3>
+                    <p class="text-sm text-slate-400">Delivers structured data, trend forecasts via linear regression, interactive ECharts, PDF/CSV links, and deterministic follow-up suggestions.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="pipeline" class="py-20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-6">Pre-LLM NLP Autocorrect</h2>
+                    <p class="text-slate-400 mb-6">Before the intent classification LLM sees a query, our adaptive NLP layer intercepts and corrects typos using Python's `SequenceMatcher`. No hardcoded dictionaries required.</p>
+                    
+                    <div class="glass p-6 rounded-xl mb-6">
+                        <h4 class="text-white font-semibold mb-3">Adaptive Fuzzy Matching Algorithm:</h4>
+                        <div class="bg-darker p-4 rounded-lg overflow-x-auto text-center">
+                            $\text{similarity} = \frac{2 \times |\text{matching chars}|}{|\text{word1}| + |\text{word2}|}$
+                        </div>
+                        <ul class="mt-4 space-y-2 text-sm text-slate-400">
+                            <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> <strong>Strict (0.75):</strong> For 3-4 char words to avoid false positives.</li>
+                            <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> <strong>Lenient (0.55):</strong> For 8+ char words (e.g., catching "ecommendations").</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="space-y-6">
+                    
+                    <div class="glass p-8 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-white mb-4">Three-Layer Metric Guard</h3>
+                        <p class="text-slate-400 mb-6 text-sm">Prevents LLM hallucinations on healthy metrics.</p>
+                        <div class="space-y-4">
+                            <div class="flex gap-4">
+                                <div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">1</div>
+                                <div>
+                                    <h5 class="text-white font-semibold">Deterministic Threshold Logic</h5>
+                                    <p class="text-xs text-slate-500">Python scripts dictate actions. e.g., CPU has 5 tiers, Disk has 4 tiers with explicit iowait guards.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="w-8 h-8 rounded-full bg-secondary/20 flex items-center justify-center text-secondary shrink-0">2</div>
+                                <div>
+                                    <h5 class="text-white font-semibold">LLM Prompt Guards (STRICT RULES)</h5>
+                                    <p class="text-xs text-slate-500">Injects constraints directly: <i>"Disk Busy < 10% → do NOT describe as spike/bottleneck."</i></p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="w-8 h-8 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">3</div>
+                                <div>
+                                    <h5 class="text-white font-semibold">Post-Generation Safety Filter</h5>
+                                    <p class="text-xs text-slate-500">Regex engines strip false positive claims and cross-server causation post-generation.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="intents" class="py-20 bg-dark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold text-white mb-4">The 12-Intent Matrix</h2>
+                <p class="text-slate-400">Intelligently routing queries based on required computational depth and LLM necessity.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">Python-Built Structured</div>
+                    <h3 class="text-xl font-bold text-white mb-3">Full Analysis & Recommendations</h3>
+                    <p class="text-sm text-slate-400 mb-4">Multi-tier observations and root cause analysis powered by deterministic logic, enriched by an LLM Priority Assessment.</p>
+                    <div class="text-xs bg-slate-900 p-2 rounded text-slate-500 font-mono">"analyze server1", "how to fix"</div>
+                </div>
+
+                <div class="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                    <div class="text-xs font-bold uppercase tracking-wider text-primary mb-2">Pass-Through</div>
+                    <h3 class="text-xl font-bold text-white mb-3">Metrics & Trends</h3>
+                    <p class="text-sm text-slate-400 mb-4">Direct data retrieval paired with a Lite AI Insight (1 sentence, ~40 tokens) for extremely fast, real-time responses.</p>
+                    <div class="text-xs bg-slate-900 p-2 rounded text-slate-500 font-mono">"show cpu", "cpu trend jan 1 to 5"</div>
+                </div>
+
+                <div class="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                    <div class="text-xs font-bold uppercase tracking-wider text-purple-400 mb-2">Vector DB RAG</div>
+                    <h3 class="text-xl font-bold text-white mb-3">Anomaly & Incident Matching</h3>
+                    <p class="text-sm text-slate-400 mb-4">Uses ChromaDB and `nomic-embed-text` to compare live metrics against baseline normal patterns and historic incidents.</p>
+                    <div class="text-xs bg-slate-900 p-2 rounded text-slate-500 font-mono">"any alerts", "troubleshoot"</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="stack" class="py-20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-8">Modern Tech Stack</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass p-4 rounded-lg flex items-center gap-4">
+                            <i class="fa-brands fa-python text-2xl text-yellow-400"></i>
+                            <div>
+                                <div class="text-white font-bold">Django 5.0.1</div>
+                                <div class="text-xs text-slate-400">Backend & API</div>
+                            </div>
+                        </div>
+                        <div class="glass p-4 rounded-lg flex items-center gap-4">
+                            <i class="fa-solid fa-brain text-2xl text-purple-400"></i>
+                            <div>
+                                <div class="text-white font-bold">Ollama (gemma3:1b-it-q4_K_M)</div>
+                                <div class="text-xs text-slate-400">Custom System Prompts</div>
+                            </div>
+                        </div>
+                        <div class="glass p-4 rounded-lg flex items-center gap-4">
+                            <i class="fa-solid fa-database text-2xl text-emerald-400"></i>
+                            <div>
+                                <div class="text-white font-bold">PostgreSQL 16</div>
+                                <div class="text-xs text-slate-400">+ TimescaleDB</div>
+                            </div>
+                        </div>
+                        <div class="glass p-4 rounded-lg flex items-center gap-4">
+                            <i class="fa-solid fa-layer-group text-2xl text-sky-400"></i>
+                            <div>
+                                <div class="text-white font-bold">ChromaDB</div>
+                                <div class="text-xs text-slate-400">Vector Embeddings</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    
+                </div>
+
+                <div id="quickstart">
+                    <h2 class="text-3xl font-bold text-white mb-8">Quick Start</h2>
+                    <div class="bg-[#0d1117] rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+                        <div class="bg-slate-800 px-4 py-2 flex items-center gap-2 border-b border-slate-700">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-400 font-mono">bash - start_nmon.sh</span>
+                        </div>
+                        <div class="p-6 font-mono text-sm space-y-4 text-slate-300">
+                            <div>
+                                <span class="text-slate-500"># 1. Start Ollama and ensure models exist</span><br>
+                                <span class="text-primary">$</span> ollama serve<br>
+                                <span class="text-primary">$</span> ollama create performance-insights -f Modelfile<br>
+                                <span class="text-primary">$</span> ollama pull nomic-embed-text
+                            </div>
+                            <div>
+                                <span class="text-slate-500"># 2. Populate Vector DB</span><br>
+                                <span class="text-primary">$</span> chroma run --host localhost --port 8000 &<br>
+                                <span class="text-primary">$</span> python testing_scripts/populate_vectordb_5servers.py
+                            </div>
+                            <div>
+                                <span class="text-slate-500"># 3. Run Server</span><br>
+                                <span class="text-primary">$</span> python manage.py runserver 8080
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t border-slate-800 bg-darker py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center gap-2 mb-4 md:mb-0">
+                <i class="fa-solid fa-server text-slate-500"></i>
+                <span class="font-bold text-slate-400 tracking-tight">ServerSense<span class="text-slate-600">AI</span></span>
+            </div>
+            <div class="text-slate-500 text-sm">
+                Built by <strong>Thiru</strong> | Last Updated: February 2026
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

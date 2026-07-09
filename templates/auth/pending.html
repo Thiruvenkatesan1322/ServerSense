@@ -1,0 +1,11 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Pending Approval · ServerSense AI{% endblock %}
+{% block content %}
+  <h1>Awaiting approval</h1>
+  <p class="subtitle">Hi <strong>{{ username }}</strong> — an administrator must approve your account before you can use ServerSense.</p>
+  <div class="alert alert-success">Once approved, simply sign in again to start using the platform.</div>
+  <form method="POST" action="{% url 'auth-logout' %}" style="margin-top: 20px;">
+    {% csrf_token %}
+    <button type="submit" class="btn-primary">Sign out</button>
+  </form>
+{% endblock %}

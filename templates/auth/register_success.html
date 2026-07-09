@@ -1,0 +1,12 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Account Requested · ServerSense AI{% endblock %}
+{% block content %}
+  <h1>Account requested</h1>
+  <p class="subtitle">Hi <strong>{{ username }}</strong> — your account has been created and is awaiting admin approval.</p>
+  <div class="alert alert-success">
+    You will be able to sign in once an administrator approves your account.
+  </div>
+  <div class="footer-link">
+    <a href="{% url 'auth-login' %}">Back to sign in</a>
+  </div>
+{% endblock %}

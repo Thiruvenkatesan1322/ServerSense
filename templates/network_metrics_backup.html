@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Metrics - ServerSense AI Monitor</title>
+    {% load static %}
+    <script src="{% static 'js/chart.min.js' %}"></script>
+    <script src="{% static 'css/tailwind.min.js' %}"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+        .metric-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 8px;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+        .btn-back {
+            background: white;
+            color: #667eea;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-block;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+        .server-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .server-tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .server-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .server-tab:hover {
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="margin: 0 0 10px 0; font-size: 2.5em;">📡 Network Metrics</h1>
+            <p style="margin: 0; opacity: 0.9;">Real-time network bandwidth, I/O, and traffic analysis</p>
+            <div style="margin-top: 20px;">
+                <a href="/chatbot/" class="btn-back">🤖 Go to Chatbot</a>
+                <a href="/" class="btn-back" style="margin-left: 10px;">🏠 Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Server Selection Tabs -->
+        <div class="card">
+            <h3>Select Server</h3>
+            <div class="server-tabs" id="serverTabs">
+                <div class="server-tab active" data-server="all">All Servers</div>
+                <div class="server-tab" data-server="Sampleserver1">Sampleserver1</div>
+                <div class="server-tab" data-server="Sampleserver2">Sampleserver2</div>
+                <div class="server-tab" data-server="Sampleserver3">Sampleserver3</div>
+            </div>
+        </div>
+
+        <!-- Network Summary Metrics -->
+        <div class="metric-grid" id="metricsGrid">
+            <div class="metric-card">
+                <div class="metric-value" id="totalRx">--</div>
+                <div class="metric-label">Total Data Received (GB)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="totalTx">--</div>
+                <div class="metric-label">Total Data Transmitted (GB)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="avgRxRate">--</div>
+                <div class="metric-label">Avg RX Rate (KB/s)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="avgTxRate">--</div>
+                <div class="metric-label">Avg TX Rate (KB/s)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="totalPackets">--</div>
+                <div class="metric-label">Total Packets</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="trafficSpikes">--</div>
+                <div class="metric-label">Traffic Spike Events</div>
+            </div>
+        </div>
+
+        <!-- Network Bandwidth Chart -->
+        <div class="card">
+            <h3>📊 Network Bandwidth Over Time</h3>
+            <div class="chart-container">
+                <canvas id="bandwidthChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Network I/O Comparison -->
+        <div class="card">
+            <h3>📈 Network I/O by Server</h3>
+            <div class="chart-container">
+                <canvas id="ioComparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Network Interfaces -->
+        <div class="card">
+            <h3>🔌 Traffic by Interface</h3>
+            <div class="chart-container">
+                <canvas id="interfaceChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Packet Statistics -->
+        <div class="card">
+            <h3>📦 Packet Statistics</h3>
+            <div class="chart-container">
+                <canvas id="packetChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentServer = 'all';
+        let charts = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setupServerTabs();
+            loadNetworkData();
+            
+            // Refresh every 30 seconds
+            setInterval(loadNetworkData, 30000);
+        });
+
+        function setupServerTabs() {
+            const tabs = document.querySelectorAll('.server-tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentServer = this.dataset.server;
+                    loadNetworkData();
+                });
+            });
+        }
+
+        async function loadNetworkData() {
+            try {
+                const response = await fetch('/api/analytics/');
+                const data = await response.json();
+                
+                updateMetrics(data);
+                updateCharts(data);
+            } catch (error) {
+                console.error('Error loading network data:', error);
+            }
+        }
+
+        function updateMetrics(data) {
+            const networkAnalytics = data.network_analytics || [];
+            
+            let totalRx = 0, totalTx = 0;
+            networkAnalytics.forEach(item => {
+                totalRx += parseFloat(item.total_rx || 0);
+                totalTx += parseFloat(item.total_tx || 0);
+            });
+
+            document.getElementById('totalRx').textContent = (totalRx / 1024).toFixed(2);
+            document.getElementById('totalTx').textContent = (totalTx / 1024).toFixed(2);
+            
+            // These would come from more detailed API calls in production
+            document.getElementById('avgRxRate').textContent = '-- KB/s';
+            document.getElementById('avgTxRate').textContent = '-- KB/s';
+            document.getElementById('totalPackets').textContent = '--';
+            document.getElementById('trafficSpikes').textContent = '--';
+        }
+
+        async function updateCharts(analyticsData) {
+            // Fetch detailed network data
+            try {
+                const networkResponse = await fetch('/api/network/');
+                const networkData = await networkResponse.json();
+                
+                const analyticsResponse = await fetch('/api/network-analytics/');
+                const detailedAnalytics = await analyticsResponse.json();
+
+                createBandwidthChart(networkData.results || []);
+                createIOComparisonChart(detailedAnalytics.results || []);
+                createInterfaceChart(detailedAnalytics.results || []);
+                createPacketChart(networkData.results || []);
+            } catch (error) {
+                console.error('Error updating charts:', error);
+            }
+        }
+
+        function createBandwidthChart(data) {
+            const ctx = document.getElementById('bandwidthChart');
+            
+            if (charts.bandwidth) {
+                charts.bandwidth.destroy();
+            }
+
+            // Filter by server if needed
+            let filteredData = data;
+            if (currentServer !== 'all') {
+                filteredData = data.filter(d => d.hostname === currentServer);
+            }
+
+            // Limit to last 50 data points
+            filteredData = filteredData.slice(-50);
+
+            charts.bandwidth = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: filteredData.map(d => new Date(d.time).toLocaleTimeString()),
+                    datasets: [{
+                        label: 'RX (KB/s)',
+                        data: filteredData.map(d => parseFloat(d.read_kbs)),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'TX (KB/s)',
+                        data: filteredData.map(d => parseFloat(d.write_kbs)),
+                        borderColor: '#f093fb',
+                        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'KB/s'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createIOComparisonChart(data) {
+            const ctx = document.getElementById('ioComparisonChart');
+            
+            if (charts.ioComparison) {
+                charts.ioComparison.destroy();
+            }
+
+            // Aggregate by hostname
+            const serverStats = {};
+            data.forEach(item => {
+                if (!serverStats[item.hostname]) {
+                    serverStats[item.hostname] = { rx: 0, tx: 0 };
+                }
+                serverStats[item.hostname].rx += parseFloat(item.total_rx_mb || 0);
+                serverStats[item.hostname].tx += parseFloat(item.total_tx_mb || 0);
+            });
+
+            const hostnames = Object.keys(serverStats);
+
+            charts.ioComparison = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hostnames,
+                    datasets: [{
+                        label: 'Data Received (MB)',
+                        data: hostnames.map(h => serverStats[h].rx),
+                        backgroundColor: '#667eea'
+                    }, {
+                        label: 'Data Transmitted (MB)',
+                        data: hostnames.map(h => serverStats[h].tx),
+                        backgroundColor: '#f093fb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'MB'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createInterfaceChart(data) {
+            const ctx = document.getElementById('interfaceChart');
+            
+            if (charts.interface) {
+                charts.interface.destroy();
+            }
+
+            // Filter by server
+            let filteredData = data;
+            if (currentServer !== 'all') {
+                filteredData = data.filter(d => d.hostname === currentServer);
+            }
+
+            // Aggregate by interface
+            const interfaceStats = {};
+            filteredData.forEach(item => {
+                const key = `${item.hostname}-${item.interface}`;
+                if (!interfaceStats[key]) {
+                    interfaceStats[key] = { rx: 0, tx: 0, label: `${item.hostname} (${item.interface})` };
+                }
+                interfaceStats[key].rx += parseFloat(item.total_rx_mb || 0);
+                interfaceStats[key].tx += parseFloat(item.total_tx_mb || 0);
+            });
+
+            const interfaces = Object.keys(interfaceStats);
+
+            charts.interface = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: interfaces.map(i => interfaceStats[i].label),
+                    datasets: [{
+                        label: 'Total Traffic (MB)',
+                        data: interfaces.map(i => interfaceStats[i].rx + interfaceStats[i].tx),
+                        backgroundColor: [
+                            '#667eea',
+                            '#f093fb',
+                            '#4facfe',
+                            '#00f2fe',
+                            '#43e97b',
+                            '#38f9d7'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPacketChart(data) {
+            const ctx = document.getElementById('packetChart');
+            
+            if (charts.packet) {
+                charts.packet.destroy();
+            }
+
+            // Filter by server
+            let filteredData = data;
+            if (currentServer !== 'all') {
+                filteredData = data.filter(d => d.hostname === currentServer);
+            }
+
+            // Limit to last 50 data points
+            filteredData = filteredData.slice(-50);
+
+            charts.packet = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: filteredData.map(d => new Date(d.time).toLocaleTimeString()),
+                    datasets: [{
+                        label: 'RX Packets',
+                        data: filteredData.map(d => parseInt(d.read_packets)),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'TX Packets',
+                        data: filteredData.map(d => parseInt(d.write_packets)),
+                        borderColor: '#f093fb',
+                        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Packets'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin · ServerSense{% endblock %}</title>
+  <script src="{% static 'css/tailwind.min.js' %}"></script>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #020617;
+      --bg-secondary: #0f172a;
+      --bg-tertiary: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --accent-red: #ef4444;
+      --accent-green: #10b981;
+      --border-color: rgba(148, 163, 184, 0.1);
+    }
+    html.light {
+      --bg-primary: #f8fafc; --bg-secondary: #ffffff; --bg-tertiary: #f1f5f9;
+      --text-primary: #0f172a; --text-secondary: #475569;
+      --border-color: rgba(148,163,184,0.2);
+    }
+    html, body { margin: 0; min-height: 100%; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { background: var(--bg-primary); color: var(--text-primary); }
+    .topbar { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
+    .topbar a { color: var(--text-secondary); text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 14px; }
+    .topbar a:hover, .topbar a.active { background: var(--bg-tertiary); color: var(--accent-cyan); }
+    .topbar .brand { font-weight: 700; color: var(--text-primary); margin-right: 16px; }
+    .topbar .spacer { flex: 1; }
+    .container { max-width: 1200px; margin: 28px auto; padding: 0 28px; }
+    h1 { font-size: 22px; margin: 0 0 18px; }
+    .card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 16px; margin: 0 0 14px; color: var(--text-primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+    th { color: var(--text-secondary); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer; font-size: 12px; font-family: inherit; margin-right: 6px; }
+    .btn:hover { background: var(--bg-tertiary); }
+    .btn-primary { background: var(--accent-cyan); border-color: var(--accent-cyan); color: white; }
+    .btn-primary:hover { background: #0891b2; }
+    .btn-danger { color: var(--accent-red); border-color: rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: rgba(239,68,68,0.1); }
+    .btn-success { color: var(--accent-green); border-color: rgba(16,185,129,0.3); }
+    .btn-success:hover { background: rgba(16,185,129,0.1); }
+    .badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .badge-admin { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+    .badge-viewer { background: rgba(6,182,212,0.15); color: #67e8f9; }
+    .empty { text-align: center; color: var(--text-secondary); padding: 30px; font-size: 13px; }
+    select { padding: 4px 8px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 12px; }
+  </style>
+  <script>
+    (function() {
+      try {
+        const stored = localStorage.getItem('theme');
+        const sys = window.matchMedia('(prefers-color-scheme: light)').matches;
+        if (stored === 'light' || (stored === 'auto' && sys) || (!stored && sys)) {
+          document.documentElement.classList.add('light');
+        }
+      } catch(e) {}
+    })();
+    function getCsrf() {
+      const m = document.cookie.match(/csrftoken=([^;]+)/);
+      return m ? m[1] : '';
+    }
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrf()},
+        body: body ? JSON.stringify(body) : '{}',
+      });
+      return res.json();
+    }
+  </script>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">ServerSense Admin</span>
+    <a href="{% url 'auth-admin-users' %}" class="{% block nav_users %}{% endblock %}">Users</a>
+    <a href="{% url 'auth-admin-audit' %}" class="{% block nav_audit %}{% endblock %}">Audit Log</a>
+    <a href="{% url 'auth-api-keys' %}" class="{% block nav_keys %}{% endblock %}">API Keys</a>
+    <span class="spacer"></span>
+    <a href="/">← Back to app</a>
+    <form method="POST" action="{% url 'auth-logout' %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn">Logout</button></form>
+  </div>
+  <div class="container">
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

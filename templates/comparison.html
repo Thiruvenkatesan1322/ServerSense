@@ -1,0 +1,365 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metric Comparison - ServerSense AI</title>
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f9fafb; --card: #ffffff; --text: #1f2937; --text-muted: #6b7280;
+      --border: #e5e7eb; --primary: #0f766e; --accent: #f97316;
+      --safe: #10b981; --warning: #f59e0b; --critical: #dc2626;
+    }
+    html.dark {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text-muted: #94a3b8;
+      --border: #334155;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+    }
+    .topbar {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .topbar .actions { display: flex; gap: 10px; }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer; font-size: 13px;
+      text-decoration: none; display: inline-block;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary); color: white; opacity: 0.9; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    .controls {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; align-items: end;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .control-group input, .control-group select {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .range-a label { color: #0284c7; }
+    .range-b label { color: var(--accent); }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-card.range-a { border-left: 4px solid #0284c7; }
+    .stat-card.range-b { border-left: 4px solid var(--accent); }
+    .stat-card.delta { border-left: 4px solid var(--primary); }
+    .stat-card h3 { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+    .stat-row .v { font-weight: 600; }
+    .delta-up { color: var(--critical); }
+    .delta-down { color: var(--safe); }
+    .delta-flat { color: var(--text-muted); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    #chart { width: 100%; height: 480px; }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .loading { text-align: center; padding: 40px; color: var(--text-muted); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .preset-btn {
+      padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-muted); cursor: pointer; font-size: 11px;
+    }
+    .preset-btn:hover { color: var(--primary); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>📊 Metric Comparison</h1>
+    <div class="actions">
+      <a href="/" class="btn">← Home</a>
+      <a href="/capacity/" class="btn">Capacity</a>
+      <a href="/chatbot/" class="btn">Chatbot</a>
+      <button id="theme-toggle" class="btn">🌓</button>
+      {% if user.is_authenticated %}
+      <a href="/auth/logout/" class="btn" title="Logout {{ user.username }}">Logout</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="controls">
+      <div class="control-group">
+        <label>Server</label>
+        <select id="server-select">
+          <option value="prod-server-01">prod-server-01</option>
+          <option value="prod-server-02">prod-server-02</option>
+          <option value="prod-server-03">prod-server-03</option>
+          <option value="prod-server-04">prod-server-04</option>
+          <option value="prod-server-05">prod-server-05</option>
+          <option value="prod-server-06">prod-server-06</option>
+          <option value="prod-server-07">prod-server-07</option>
+          <option value="prod-server-08">prod-server-08</option>
+          <option value="prod-server-09">prod-server-09</option>
+          <option value="prod-server-10">prod-server-10</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Metric</label>
+        <select id="metric-select">
+          <option value="cpu">CPU %</option>
+          <option value="memory">Memory %</option>
+          <option value="disk">Disk Busy %</option>
+          <option value="network">Network KB/s</option>
+        </select>
+      </div>
+      <div class="control-group range-a">
+        <label>Range A — Start</label>
+        <input type="date" id="start-a">
+      </div>
+      <div class="control-group range-a">
+        <label>Range A — End</label>
+        <input type="date" id="end-a">
+      </div>
+      <div class="control-group range-b">
+        <label>Range B — Start</label>
+        <input type="date" id="start-b">
+      </div>
+      <div class="control-group range-b">
+        <label>Range B — End</label>
+        <input type="date" id="end-b">
+      </div>
+      <div class="control-group">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" id="compare-btn">Compare</button>
+      </div>
+    </div>
+
+    <div class="preset-row" style="margin: -10px 0 20px 4px;">
+      <span style="font-size:12px; color:var(--text-muted); margin-right:6px;">Quick presets:</span>
+      <button class="preset-btn" data-preset="week-vs-week">This week vs last week</button>
+      <button class="preset-btn" data-preset="month-vs-month">This month vs last month</button>
+      <button class="preset-btn" data-preset="last7-vs-prev7">Last 7d vs prev 7d</button>
+      <button class="preset-btn" data-preset="last30-vs-prev30">Last 30d vs prev 30d</button>
+    </div>
+
+    <div id="results">
+      <div class="empty-state">
+        Select two date ranges and click <strong>Compare</strong> to overlay metrics.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const compareBtn = $('compare-btn');
+    const resultsEl = $('results');
+    const themeToggle = $('theme-toggle');
+    let chart = null;
+
+    // Default dates: A = last 7 days, B = previous 7 days
+    function fmt(d) {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      return `${yr}-${mo}-${da}`;
+    }
+    function setDefaultDates() {
+      const today = new Date();
+      const aEnd = new Date(today); aEnd.setDate(today.getDate() - 1);
+      const aStart = new Date(today); aStart.setDate(today.getDate() - 7);
+      const bEnd = new Date(today); bEnd.setDate(today.getDate() - 8);
+      const bStart = new Date(today); bStart.setDate(today.getDate() - 14);
+      $('end-a').value = fmt(aEnd); $('start-a').value = fmt(aStart);
+      $('end-b').value = fmt(bEnd); $('start-b').value = fmt(bStart);
+    }
+    setDefaultDates();
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const today = new Date();
+        const t = (n) => { const d = new Date(today); d.setDate(today.getDate() + n); return d; };
+        const p = btn.dataset.preset;
+        if (p === 'last7-vs-prev7') {
+          $('end-a').value = fmt(t(-1)); $('start-a').value = fmt(t(-7));
+          $('end-b').value = fmt(t(-8)); $('start-b').value = fmt(t(-14));
+        } else if (p === 'last30-vs-prev30') {
+          $('end-a').value = fmt(t(-1)); $('start-a').value = fmt(t(-30));
+          $('end-b').value = fmt(t(-31)); $('start-b').value = fmt(t(-60));
+        } else if (p === 'week-vs-week') {
+          // Mon-Sun this week vs last week
+          const day = today.getDay() || 7; // Sunday = 7
+          const monThis = t(-(day - 1));
+          const sunThis = t(7 - day);
+          const monLast = new Date(monThis); monLast.setDate(monThis.getDate() - 7);
+          const sunLast = new Date(sunThis); sunLast.setDate(sunThis.getDate() - 7);
+          $('start-a').value = fmt(monThis); $('end-a').value = fmt(sunThis);
+          $('start-b').value = fmt(monLast); $('end-b').value = fmt(sunLast);
+        } else if (p === 'month-vs-month') {
+          const firstThis = new Date(today.getFullYear(), today.getMonth(), 1);
+          const lastThis = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+          const firstLast = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+          const lastLast = new Date(today.getFullYear(), today.getMonth(), 0);
+          $('start-a').value = fmt(firstThis); $('end-a').value = fmt(lastThis);
+          $('start-b').value = fmt(firstLast); $('end-b').value = fmt(lastLast);
+        }
+      });
+    });
+
+    themeToggle.addEventListener('click', () => {
+      window.ServerSenseTheme.cycle();
+      if (chart) { chart.dispose(); chart = null; runCompare(); }
+    });
+
+    async function runCompare() {
+      const params = new URLSearchParams({
+        server: $('server-select').value,
+        metric: $('metric-select').value,
+        start_a: $('start-a').value,
+        end_a: $('end-a').value,
+        start_b: $('start-b').value,
+        end_b: $('end-b').value,
+      });
+      resultsEl.innerHTML = '<div class="loading">Loading comparison...</div>';
+      try {
+        const r = await fetch('/api/comparison/?' + params.toString());
+        const data = await r.json();
+        if (!r.ok) {
+          resultsEl.innerHTML = `<div class="empty-state">⚠ ${data.error}</div>`;
+          return;
+        }
+        renderResults(data);
+      } catch (e) {
+        resultsEl.innerHTML = `<div class="empty-state">⚠ ${e.message}</div>`;
+      }
+    }
+
+    function renderResults(d) {
+      const sa = d.range_a.stats, sb = d.range_b.stats;
+      const unit = d.metric === 'network' ? ' KB/s' : '%';
+      const deltaCls = d.delta_avg === null ? 'delta-flat' :
+                       d.delta_avg > 0.5 ? 'delta-up' :
+                       d.delta_avg < -0.5 ? 'delta-down' : 'delta-flat';
+      const deltaArrow = d.delta_avg === null ? '—' :
+                         d.delta_avg > 0.5 ? '↑' : d.delta_avg < -0.5 ? '↓' : '→';
+
+      resultsEl.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card range-a">
+            <h3>Range A · ${d.range_a.start} → ${d.range_a.end}</h3>
+            <div class="stat-row"><span>Avg</span><span class="v">${sa.avg ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Min</span><span class="v">${sa.min ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Max</span><span class="v">${sa.max ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Days</span><span class="v">${sa.points}</span></div>
+          </div>
+          <div class="stat-card range-b">
+            <h3>Range B · ${d.range_b.start} → ${d.range_b.end}</h3>
+            <div class="stat-row"><span>Avg</span><span class="v">${sb.avg ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Min</span><span class="v">${sb.min ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Max</span><span class="v">${sb.max ?? '—'}${unit}</span></div>
+            <div class="stat-row"><span>Days</span><span class="v">${sb.points}</span></div>
+          </div>
+          <div class="stat-card delta">
+            <h3>Δ Average (B − A)</h3>
+            <div class="stat-row" style="font-size:24px; padding-top:10px;">
+              <span class="${deltaCls}">${deltaArrow} ${d.delta_avg ?? '—'}${unit}</span>
+            </div>
+            <div class="stat-row" style="font-size:12px; color:var(--text-muted);">
+              ${describeDelta(d.delta_avg, sa.avg)}
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Overlay — ${d.server} · ${d.metric.toUpperCase()}</h2>
+          <div id="chart"></div>
+        </div>
+      `;
+
+      drawChart(d);
+    }
+
+    function describeDelta(delta, baseAvg) {
+      if (delta === null || baseAvg === null || baseAvg === 0) return '';
+      const pct = (delta / baseAvg) * 100;
+      const dir = delta > 0 ? 'higher' : delta < 0 ? 'lower' : 'unchanged';
+      return `${Math.abs(pct).toFixed(1)}% ${dir} vs Range A`;
+    }
+
+    function drawChart(d) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#f1f5f9' : '#1f2937';
+      const el = $('chart');
+      if (chart) chart.dispose();
+      chart = echarts.init(el);
+
+      // Align series by day-index so they overlap visually
+      const max_len = Math.max(d.range_a.series.length, d.range_b.series.length);
+      const xAxis = Array.from({length: max_len}, (_, i) => 'Day ' + (i + 1));
+      const dataA = d.range_a.series.map(p => p.value);
+      const dataB = d.range_b.series.map(p => p.value);
+
+      chart.setOption({
+        textStyle: { color: textColor },
+        tooltip: {
+          trigger: 'axis',
+          formatter: (params) => {
+            let html = params[0].axisValueLabel + '<br>';
+            params.forEach(p => {
+              html += `${p.marker} ${p.seriesName}: <b>${p.value !== undefined ? p.value.toFixed(2) : '—'}</b><br>`;
+            });
+            return html;
+          }
+        },
+        legend: { textStyle: { color: textColor }, top: 4 },
+        grid: { left: 50, right: 30, top: 50, bottom: 50 },
+        xAxis: {
+          type: 'category', data: xAxis, name: 'Day in range',
+          axisLabel: { color: textColor }, nameTextStyle: { color: textColor }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: textColor },
+          splitLine: { lineStyle: { color: isDark ? '#334155' : '#e5e7eb' } }
+        },
+        dataZoom: [
+          { type: 'inside', start: 0, end: 100 },
+          { type: 'slider', height: 20, bottom: 8 }
+        ],
+        series: [
+          {
+            name: `Range A (${d.range_a.start})`, type: 'line', data: dataA,
+            smooth: true, symbol: 'circle', symbolSize: 6,
+            lineStyle: { color: '#0284c7', width: 2.5 },
+            itemStyle: { color: '#0284c7' },
+            areaStyle: { color: '#0284c7', opacity: 0.1 }
+          },
+          {
+            name: `Range B (${d.range_b.start})`, type: 'line', data: dataB,
+            smooth: true, symbol: 'circle', symbolSize: 6,
+            lineStyle: { color: '#f97316', width: 2.5 },
+            itemStyle: { color: '#f97316' },
+            areaStyle: { color: '#f97316', opacity: 0.1 }
+          }
+        ]
+      });
+
+      window.addEventListener('resize', () => chart && chart.resize());
+    }
+
+    compareBtn.addEventListener('click', runCompare);
+  </script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServerSense AI Architecture - Professional Diagram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 50px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        h1 {
+            color: #1a1a2e;
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 18px;
+            font-weight: 400;
+        }
+
+        .diagram-wrapper {
+            overflow-x: auto;
+            margin-bottom: 40px;
+        }
+
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Component Styles */
+        .component-box {
+            fill: white;
+            stroke-width: 2.5;
+        }
+
+        .component-shadow {
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
+        }
+
+        .arrow {
+            stroke-width: 2.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 11px;
+            fill: #64748b;
+            font-weight: 500;
+        }
+
+        /* Typography */
+        .title-text {
+            font-size: 17px;
+            font-weight: 700;
+            fill: #1a1a2e;
+        }
+
+        .body-text {
+            font-size: 13px;
+            fill: #475569;
+            font-weight: 500;
+        }
+
+        .detail-text {
+            font-size: 12px;
+            fill: #64748b;
+            font-weight: 400;
+        }
+
+        .badge-text {
+            font-size: 11px;
+            fill: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Color Palette */
+        .layer-user { 
+            stroke: #3b82f6;
+            fill: #eff6ff;
+        }
+        
+        .layer-ai { 
+            stroke: #f59e0b;
+            fill: #fffbeb;
+        }
+        
+        .layer-data { 
+            stroke: #8b5cf6;
+            fill: #f5f3ff;
+        }
+        
+        .layer-storage { 
+            stroke: #10b981;
+            fill: #ecfdf5;
+        }
+        
+        .layer-output { 
+            stroke: #ec4899;
+            fill: #fdf2f8;
+        }
+
+        .layer-special {
+            stroke: #06b6d4;
+            fill: #ecfeff;
+        }
+
+        /* Badges */
+        .badge {
+            rx: 4;
+        }
+
+        .badge-primary { fill: #3b82f6; }
+        .badge-warning { fill: #f59e0b; }
+        .badge-success { fill: #10b981; }
+        .badge-purple { fill: #8b5cf6; }
+        .badge-pink { fill: #ec4899; }
+        .badge-cyan { fill: #06b6d4; }
+
+        /* Arrows */
+        .arrow-primary { stroke: #475569; }
+        .arrow-warning { stroke: #475569; }
+        .arrow-success { stroke: #475569; }
+        .arrow-purple { stroke: #475569; }
+
+        /* Legend */
+        .legend {
+            margin-top: 50px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .legend-icon {
+            width: 40px;
+            height: 32px;
+            border-radius: 6px;
+            border: 2.5px solid;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            font-size: 14px;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* Stats Section */
+        .stats {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 24px;
+            border-radius: 12px;
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .tech-stack {
+            margin-top: 40px;
+            padding: 24px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tech-stack h3 {
+            color: #1a1a2e;
+            font-size: 18px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .tech-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: white;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #475569;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tech-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .container {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ServerSense AI Performance Monitoring System</h1>
+            <p class="subtitle">Hybrid Architecture: Deterministic Python + LLM Intelligence</p>
+        </div>
+
+        <div class="diagram-wrapper">
+            <svg width="1600" height="1150" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1150">
+                <defs>
+                    <!-- Arrow markers - all same color -->
+                    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <polygon points="0 0, 10 3, 0 6" fill="#475569" />
+                    </marker>
+                </defs>
+
+                <!-- LAYER 1: User Input -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-user" x="630" y="20" width="380" height="95" rx="12"/>
+                    <rect class="badge badge-primary" x="650" y="32" width="85" height="22"/>
+                    <text class="badge-text" x="692" y="47" text-anchor="middle">LAYER 1</text>
+                    <text class="title-text" x="820" y="75" text-anchor="middle">User Input</text>
+                    <text class="detail-text" x="820" y="95" text-anchor="middle">"Show recommendations for Sampleserver1"</text>
+                </g>
+
+                <!-- Arrow -->
+                <path class="arrow arrow-primary" d="M 820 115 L 820 165" marker-end="url(#arrowhead)"/>
+
+                <!-- LAYER 2: NLP Autocorrect -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-ai" x="500" y="165" width="640" height="120" rx="12"/>
+                    <rect class="badge badge-warning" x="520" y="177" width="85" height="22"/>
+                    <text class="badge-text" x="562" y="192" text-anchor="middle">LAYER 2</text>
+                    <text class="title-text" x="820" y="215" text-anchor="middle">NLP Autocorrect (Pre-Processing)</text>
+                    <text class="detail-text" x="820" y="238" text-anchor="middle">Fuzzy String Matching • Adaptive Cutoffs (0.55-0.75) • ~100 Domain Terms</text>
+                    <text class="detail-text" x="820" y="258" text-anchor="middle">Technology: Python difflib.SequenceMatcher</text>
+                    <text class="detail-text" x="820" y="275" text-anchor="middle">No Hardcoded Typo Maps • Intelligent Pattern Detection</text>
+                </g>
+
+                <!-- Arrow -->
+                <path class="arrow arrow-warning" d="M 820 285 L 820 340" marker-end="url(#arrowhead-warning)"/>
+
+                <!-- LAYER 3: Intent Classification -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-ai" x="420" y="340" width="800" height="145" rx="12"/>
+                    <rect class="badge badge-warning" x="440" y="352" width="85" height="22"/>
+                    <text class="badge-text" x="482" y="367" text-anchor="middle">LAYER 3</text>
+                    <text class="title-text" x="820" y="390" text-anchor="middle">Intent Classification Engine (LLM)</text>
+                    <text class="detail-text" x="820" y="412" text-anchor="middle">Model: performance-insights (gemma3:1b custom) • Temperature: 0.1 • Ollama Runtime</text>
+                    <text class="body-text" x="820" y="437" text-anchor="middle">11 Intent Types: metric | comparison | alerts | trend | full_analysis | recommendation</text>
+                    <text class="body-text" x="820" y="458" text-anchor="middle">troubleshooting | root_cause | compound | health | csv_data | pdf_report</text>
+                    <text class="detail-text" x="820" y="477" text-anchor="middle">Classifies: TECHNICAL vs CASUAL • Extracts: servers, metrics, date ranges</text>
+                </g>
+
+                <!-- Branching arrows to data sources -->
+                <path class="arrow arrow-primary" d="M 820 485 L 820 530" marker-end="url(#arrowhead)"/>
+                <path class="arrow arrow-success" d="M 820 530 L 250 530 L 250 570" marker-end="url(#arrowhead-success)"/>
+                <path class="arrow arrow-purple" d="M 820 530 L 550 530 L 550 570" marker-end="url(#arrowhead-purple)"/>
+                <path class="arrow arrow-success" d="M 820 530 L 1090 530 L 1090 570" marker-end="url(#arrowhead-success)"/>
+                <path class="arrow arrow-purple" d="M 820 530 L 1320 530 L 1320 570" marker-end="url(#arrowhead-purple)"/>
+
+                <!-- LAYER 4: Data Sources -->
+                
+                <!-- TimescaleDB -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-storage" x="80" y="570" width="340" height="155" rx="12"/>
+                    <rect class="badge badge-success" x="100" y="582" width="120" height="22"/>
+                    <text class="badge-text" x="160" y="597" text-anchor="middle">TIMESCALEDB</text>
+                    <text class="title-text" x="250" y="625" text-anchor="middle">Time-Series Metrics</text>
+                    <text class="detail-text" x="250" y="647" text-anchor="middle">PostgreSQL 16 + TimescaleDB Extension</text>
+                    <text class="body-text" x="100" y="672" text-anchor="start">• nmon_cpu_analytics</text>
+                    <text class="body-text" x="100" y="691" text-anchor="start">• nmon_memory_analytics</text>
+                    <text class="body-text" x="100" y="710" text-anchor="start">• nmon_disk_analytics</text>
+                </g>
+
+                <!-- Python Processing -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-data" x="450" y="570" width="320" height="155" rx="12"/>
+                    <rect class="badge badge-purple" x="470" y="582" width="140" height="22"/>
+                    <text class="badge-text" x="540" y="597" text-anchor="middle">DATA PROCESSING</text>
+                    <text class="title-text" x="610" y="625" text-anchor="middle">Python Engine</text>
+                    <text class="body-text" x="470" y="650" text-anchor="start">• SQL Queries (psycopg2)</text>
+                    <text class="body-text" x="470" y="669" text-anchor="start">• Regex Pattern Matching</text>
+                    <text class="body-text" x="470" y="688" text-anchor="start">• Threshold Detection Logic</text>
+                    <text class="body-text" x="470" y="707" text-anchor="start">• Linear Regression Forecast</text>
+                </g>
+
+                <!-- ChromaDB -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-storage" x="800" y="570" width="340" height="155" rx="12"/>
+                    <rect class="badge badge-success" x="820" y="582" width="115" height="22"/>
+                    <text class="badge-text" x="877" y="597" text-anchor="middle">VECTOR STORE</text>
+                    <text class="title-text" x="970" y="625" text-anchor="middle">ChromaDB</text>
+                    <text class="detail-text" x="970" y="647" text-anchor="middle">Embeddings: nomic-embed-text (768-dim)</text>
+                    <text class="body-text" x="820" y="672" text-anchor="start">• Anomaly Detection (70% threshold)</text>
+                    <text class="body-text" x="820" y="691" text-anchor="start">• Top 3 Similar Incidents</text>
+                    <text class="body-text" x="820" y="710" text-anchor="start">• Baseline Pattern Comparison</text>
+                </g>
+
+                <!-- LangChain RAG -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-data" x="1170" y="570" width="300" height="155" rx="12"/>
+                    <rect class="badge badge-purple" x="1190" y="582" width="120" height="22"/>
+                    <text class="badge-text" x="1250" y="597" text-anchor="middle">RAG PIPELINE</text>
+                    <text class="title-text" x="1320" y="625" text-anchor="middle">LangChain</text>
+                    <text class="body-text" x="1190" y="650" text-anchor="start">• Semantic Incident Search</text>
+                    <text class="body-text" x="1190" y="669" text-anchor="start">• Knowledge Base Queries</text>
+                    <text class="body-text" x="1190" y="688" text-anchor="start">• Cross-Server Patterns</text>
+                    <text class="body-text" x="1190" y="707" text-anchor="start">• Historical Context</text>
+                </g>
+
+                <!-- Converging arrows -->
+                <path class="arrow arrow-success" d="M 250 725 L 250 765 L 540 765 L 540 800" marker-end="url(#arrowhead-success)"/>
+                <path class="arrow arrow-purple" d="M 610 725 L 610 800" marker-end="url(#arrowhead-purple)"/>
+                <path class="arrow arrow-success" d="M 970 725 L 970 765 L 730 765 L 730 800" marker-end="url(#arrowhead-success)"/>
+                <path class="arrow arrow-purple" d="M 1320 725 L 1320 765 L 880 765 L 880 800" marker-end="url(#arrowhead-purple)"/>
+
+                <!-- LAYER 5: Response Generation -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-output" x="240" y="800" width="740" height="175" rx="12"/>
+                    <rect class="badge badge-pink" x="260" y="812" width="160" height="22"/>
+                    <text class="badge-text" x="340" y="827" text-anchor="middle">RESPONSE ENGINE</text>
+                    <text class="title-text" x="610" y="850" text-anchor="middle">Hybrid Response Generation</text>
+                    
+                    <rect class="badge badge-primary" x="260" y="870" width="200" height="20"/>
+                    <text class="badge-text" x="360" y="884" text-anchor="middle" font-size="10">PYTHON STRUCTURED (8 INTENTS)</text>
+                    <text class="body-text" x="260" y="905" text-anchor="start">• Deterministic Logic - Zero Hallucinations</text>
+                    <text class="body-text" x="260" y="924" text-anchor="start">• Threshold-Based Multi-Tier Analysis</text>
+                    <text class="body-text" x="260" y="943" text-anchor="start">• Health Scores + Numbered Recommendations</text>
+                    <text class="body-text" x="260" y="962" text-anchor="start">• Linux Commands (sar, vmstat, iostat, iftop)</text>
+                </g>
+
+                <!-- AI Insight Box -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-ai" x="1010" y="800" width="360" height="175" rx="12"/>
+                    <rect class="badge badge-warning" x="1030" y="812" width="140" height="22"/>
+                    <text class="badge-text" x="1100" y="827" text-anchor="middle">LLM ENRICHMENT</text>
+                    <text class="title-text" x="1190" y="850" text-anchor="middle">AI Insight Layer</text>
+                    <text class="detail-text" x="1190" y="872" text-anchor="middle">Temperature: 0.3 • Adaptive Tokens</text>
+                    
+                    <text class="body-text" x="1030" y="897" text-anchor="start">Response Depth Tiers:</text>
+                    <text class="detail-text" x="1030" y="917" text-anchor="start">• Lite (40 tokens): metric, trend</text>
+                    <text class="detail-text" x="1030" y="935" text-anchor="start">• Standard (80-220): alerts, health</text>
+                    <text class="detail-text" x="1030" y="953" text-anchor="start">• Deep (80-220): full analysis</text>
+                    <text class="detail-text" x="1030" y="970" text-anchor="start">+ Priority + Anomaly Explanation</text>
+                </g>
+
+                <!-- Final arrow -->
+                <path class="arrow arrow-pink" d="M 610 975 L 610 1025" marker-end="url(#arrowhead)"/>
+                <path class="arrow arrow-warning" d="M 1190 975 L 1190 1005 L 850 1005 L 850 1025" marker-end="url(#arrowhead-warning)"/>
+
+                <!-- LAYER 6: Output -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-user" x="150" y="1025" width="1300" height="110" rx="12"/>
+                    <rect class="badge badge-primary" x="170" y="1037" width="160" height="22"/>
+                    <text class="badge-text" x="250" y="1052" text-anchor="middle">FINAL OUTPUT</text>
+                    <text class="title-text" x="800" y="1075" text-anchor="middle">User Response (SSE Streaming)</text>
+                    <text class="body-text" x="800" y="1098" text-anchor="middle">✓ Structured Data (Python) • ✓ AI Insight Summary • ✓ Priority Assessment • ✓ Trend Forecast (Linear Regression)</text>
+                    <text class="body-text" x="800" y="1118" text-anchor="middle">✓ Interactive Graphs (ECharts) • ✓ Download Links (CSV/PDF via ReportLab+Matplotlib) • ✓ Follow-up Suggestions</text>
+                </g>
+
+                <!-- Side Panel: Intent Breakdown -->
+                <g class="component-shadow">
+                    <rect class="component-box layer-special" x="1280" y="60" width="300" height="395" rx="12"/>
+                    <rect class="badge badge-cyan" x="1300" y="67" width="110" height="22"/>
+                    <text class="badge-text" x="1355" y="82" text-anchor="middle">INTENT TYPES</text>
+                    <text class="title-text" x="1430" y="110" text-anchor="middle">11 Categories</text>
+                    
+                    <text class="body-text" x="1300" y="140" text-anchor="start">Pass-Through (4):</text>
+                    <text class="detail-text" x="1305" y="159" text-anchor="start">• metric</text>
+                    <text class="detail-text" x="1305" y="175" text-anchor="start">• comparison</text>
+                    <text class="detail-text" x="1305" y="191" text-anchor="start">• alerts</text>
+                    <text class="detail-text" x="1305" y="207" text-anchor="start">• trend</text>
+                    
+                    <text class="body-text" x="1300" y="235" text-anchor="start">Python-Built (5):</text>
+                    <text class="detail-text" x="1305" y="254" text-anchor="start">• full_analysis</text>
+                    <text class="detail-text" x="1305" y="270" text-anchor="start">• recommendation</text>
+                    <text class="detail-text" x="1305" y="286" text-anchor="start">• troubleshooting</text>
+                    <text class="detail-text" x="1305" y="302" text-anchor="start">• root_cause</text>
+                    <text class="detail-text" x="1305" y="318" text-anchor="start">• compound</text>
+                    
+                    <text class="body-text" x="1300" y="346" text-anchor="start">LLM-Full Response (2):</text>
+                    <text class="detail-text" x="1305" y="365" text-anchor="start">• health (+ widget)</text>
+                    <text class="detail-text" x="1305" y="381" text-anchor="start">• unknown/fallback</text>
+                    
+                    <text class="body-text" x="1300" y="409" text-anchor="start">Special Export (2):</text>
+                    <text class="detail-text" x="1305" y="428" text-anchor="start">• csv_data</text>
+                    <text class="detail-text" x="1305" y="444" text-anchor="start">• pdf_report</text>
+                </g>
+
+            </svg>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-icon layer-user" style="background: #eff6ff; border-color: #3b82f6;"></div>
+                <span class="legend-label">User Interface Layer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon layer-ai" style="background: #fffbeb; border-color: #f59e0b;"></div>
+                <span class="legend-label">AI/LLM Processing</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon layer-data" style="background: #f5f3ff; border-color: #8b5cf6;"></div>
+                <span class="legend-label">Data Processing</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon layer-storage" style="background: #ecfdf5; border-color: #10b981;"></div>
+                <span class="legend-label">Storage & Retrieval</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon layer-output" style="background: #fdf2f8; border-color: #ec4899;"></div>
+                <span class="legend-label">Response Generation</span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value">0€</div>
+                <div class="stat-label">API Costs (Offline Ollama)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">11</div>
+                <div class="stat-label">Intent Types Classified</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">8/11</div>
+                <div class="stat-label">Python-Driven (No Hallucinations)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">70%</div>
+                <div class="stat-label">Anomaly Detection Threshold</div>
+            </div>
+        </div>
+
+        <div class="tech-stack">
+            <h3>Technology Stack</h3>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #3b82f6;"></div>
+                    Django 5.0.1 + DRF
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #10b981;"></div>
+                    PostgreSQL 16
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #10b981;"></div>
+                    TimescaleDB Extension
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #8b5cf6;"></div>
+                    ChromaDB Vector DB
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #f59e0b;"></div>
+                    Ollama (gemma3:1b)
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #f59e0b;"></div>
+                    nomic-embed-text
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #8b5cf6;"></div>
+                    LangChain RAG
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #ec4899;"></div>
+                    ReportLab PDF
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #ec4899;"></div>
+                    Matplotlib Charts
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #3b82f6;"></div>
+                    Tailwind CSS
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #06b6d4;"></div>
+                    ECharts Interactive
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #64748b;"></div>
+                    SSE Streaming
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance Insights AI Analyzer</title>
+  {% load static %}
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <script src="{% static 'css/tailwind.min.js' %}?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <link href="{% static 'css/fonts.css' %}?v=2" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .terminal-scrollbar::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .terminal-scrollbar::-webkit-scrollbar-track {
+      background: #1a1a2e;
+    }
+    
+    .terminal-scrollbar::-webkit-scrollbar-thumb {
+      background: #0f766e;
+      border-radius: 4px;
+    }
+    
+    .terminal-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #14b8a6;
+    }
+    
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+    
+    .cursor-blink {
+      animation: blink 1s infinite;
+    }
+    
+    .streaming-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: #14b8a6;
+      animation: blink 0.8s infinite;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      border-radius: 1px;
+    }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .message-animate {
+      animation: fadeInUp 0.3s ease-out;
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 5px rgba(15, 118, 110, 0.3); }
+      50% { box-shadow: 0 0 20px rgba(20, 184, 166, 0.6); }
+    }
+    
+    .status-online {
+      animation: pulse-glow 2s infinite;
+    }
+    
+    @keyframes typing {
+      0% { width: 0; }
+      100% { width: 100%; }
+    }
+    
+    .typing-indicator span {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0f766e;
+      margin: 0 2px;
+      animation: bounce 1.4s infinite ease-in-out;
+    }
+    
+    .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    
+    .code-block {
+      background: linear-gradient(135deg, #0d0d1a 0%, #1a1a2e 100%);
+      border-left: 3px solid #0f766e;
+    }
+    
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    
+    .scanline::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(to bottom, transparent, rgba(15, 118, 110, 0.1), transparent);
+      animation: scanline 8s linear infinite;
+      pointer-events: none;
+    }
+
+    .btn-home {
+      padding: 0.5rem 1.5rem;
+      background: transparent;
+      border: 2px solid #0f766e;
+      color: #14b8a6;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .btn-home:hover {
+      background: #0f766e;
+      color: white;
+    }
+
+    .theme-toggle {
+      background: transparent;
+      border: 2px solid #0f766e;
+      color: #14b8a6;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-toggle:hover {
+      background: #0f766e;
+      transform: scale(1.05);
+    }
+
+    [data-theme="light"] #app-wrapper {
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #cbd5e1 100%) !important;
+    }
+
+    [data-theme="light"] header > div {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+      border-color: rgba(15, 118, 110, 0.3) !important;
+    }
+
+    [data-theme="light"] .flex-1.flex.flex-col {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+    }
+
+    [data-theme="light"] h1, [data-theme="light"] p, [data-theme="light"] span {
+      color: #1e293b !important;
+    }
+
+    [data-theme="light"] .theme-toggle {
+      color: #0f766e;
+    }
+
+    /* Light theme: chat area top bar */
+    [data-theme="light"] .flex-1.flex.flex-col > .flex.items-center.justify-between {
+      background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 100%) !important;
+      border-color: rgba(15, 118, 110, 0.2) !important;
+    }
+
+    /* Light theme: chat input bar */
+    [data-theme="light"] #chat-form {
+      background: transparent !important;
+    }
+    [data-theme="light"] #chat-form > div {
+      background: #ffffff !important;
+      border-color: rgba(15, 118, 110, 0.4) !important;
+    }
+    [data-theme="light"] #user-input {
+      color: #1e293b !important;
+    }
+    [data-theme="light"] #chat-form + div,
+    [data-theme="light"] .p-4[style*="background: rgba(0, 0, 0"] {
+      background: rgba(241, 245, 249, 0.9) !important;
+    }
+
+    /* Light theme: welcome section */
+    [data-theme="light"] #chat-messages > .mb-6 {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.06) 0%, rgba(15, 118, 110, 0.02) 100%) !important;
+      border-color: rgba(15, 118, 110, 0.25) !important;
+    }
+
+    /* Light theme: scrollbar */
+    [data-theme="light"] .terminal-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    /* Light theme: help section formula boxes */
+    [data-theme="light"] #help-section .p-3 {
+      background: rgba(15, 118, 110, 0.04) !important;
+    }
+
+    /* Light theme: status bar */
+    [data-theme="light"] .hidden.md\\:flex {
+      background: rgba(15, 118, 110, 0.06) !important;
+    }
+  </style>
+</head>
+<body class="h-full m-0 p-0">
+  <div id="app-wrapper" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #0a0a14 0%, #12121f 50%, #0d0d1a 100%);">
+   <div class="min-h-full flex flex-col p-4 md:p-6">
+    <header id="header-section" class="mb-4">
+     <div class="flex items-center justify-between p-4 rounded-xl" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 1px solid rgba(15, 118, 110, 0.2);">
+      <div class="flex items-center gap-4">
+       <div class="relative">
+        <svg width="48" height="48" viewbox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="24" cy="24" r="22" stroke="#0f766e" stroke-width="2" fill="none" />
+          <path d="M24 8 L24 14 M24 34 L24 40 M8 24 L14 24 M34 24 L40 24" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
+          <circle cx="24" cy="24" r="8" fill="#0f766e" opacity="0.3" />
+          <circle cx="24" cy="24" r="4" fill="#0f766e" />
+          <path d="M16 16 L20 20 M28 28 L32 32 M16 32 L20 28 M28 20 L32 16" stroke="#f97316" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 status-online border-2" style="border-color: #1a1a2e;"></div>
+       </div>
+       <div>
+        <h1 id="bot-title" class="text-xl md:text-2xl font-bold" style="font-family: 'Space Grotesk', sans-serif; color: #0f766e;">Performance Insights</h1>
+        <p id="system-hostname" class="text-sm opacity-70" style="font-family: 'JetBrains Mono', monospace; color: #8892b0;">AI-Powered Server Analysis</p>
+       </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="btn-home inline-flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+          </svg>
+          <span class="text-sm">Home</span>
+        </a>
+        <button class="theme-toggle inline-flex items-center" onclick="toggleTheme()" title="Toggle theme">
+          <span id="theme-icon">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+            </svg>
+          </span>
+        </button>
+        <div class="hidden md:flex items-center gap-3 px-4 py-2 rounded-lg" style="background: rgba(15, 118, 110, 0.1); border: 1px solid rgba(15, 118, 110, 0.3);">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
+            <span class="text-xs" style="font-family: 'JetBrains Mono', monospace; color: #0f766e;">ONLINE</span>
+          </div>
+          <div class="w-px h-4" style="background: rgba(15, 118, 110, 0.3);"></div>
+          <span class="text-xs" style="font-family: 'JetBrains Mono', monospace; color: #8892b0;">AI Powered</span>
+        </div>
+      </div>
+     </div>
+    </header>
+    
+    <div class="flex-1 flex flex-col rounded-xl overflow-hidden relative scanline" style="background: linear-gradient(135deg, #12121f 0%, #1a1a2e 100%); border: 1px solid rgba(15, 118, 110, 0.2); min-height: 400px;">
+     <div class="flex items-center justify-between px-4 py-3" style="background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%); border-bottom: 1px solid rgba(15, 118, 110, 0.2);">
+      <div class="flex items-center gap-2">
+       <div class="w-3 h-3 rounded-full" style="background: #ff6b6b;"></div>
+       <div class="w-3 h-3 rounded-full" style="background: #ffd166;"></div>
+       <div class="w-3 h-3 rounded-full" style="background: #76c893;"></div>
+      </div>
+      <span class="text-xs" style="font-family: 'JetBrains Mono', monospace; color: #8892b0;">Fully Offline - Don't Worry Dude</span>
+      <div class="flex items-center gap-2">
+       <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="#8892b0" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /></svg>
+      </div>
+     </div>
+     
+     <div id="chat-messages" class="flex-1 overflow-y-auto p-4 terminal-scrollbar">
+       <!-- Welcome Message -->
+       <div class="mb-6 p-3 rounded-lg" style="background: linear-gradient(135deg, rgba(15, 118, 110, 0.1) 0%, rgba(15, 118, 110, 0.05) 100%); border: 1px solid rgba(15, 118, 110, 0.2);">
+         <div class="flex items-center justify-between mb-2">
+           <h3 class="text-base font-bold flex items-center gap-2" style="color: #0f766e; font-family: 'Space Grotesk', sans-serif;">
+             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+             </svg>
+             What You Can Ask
+           </h3>
+           <button id="show-help-btn" class="px-2 py-1 text-xs rounded inline-flex items-center gap-1" style="background: rgba(15, 118, 110, 0.2); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.3); font-family: 'JetBrains Mono', monospace; cursor: pointer;">
+             <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+               <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+             </svg>
+             How It Works
+           </button>
+         </div>
+         <div id="examples-section" class="grid md:grid-cols-3 gap-2" style="font-family: 'JetBrains Mono', monospace; color: #8892b0; font-size: 13px;">
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+               Metrics
+             </p>
+             <p class="mb-1">• "cpu of server2"</p>
+             <p class="mb-1">• "memory jan 5"</p>
+             <p>• "disk usage server1"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"/></svg>
+               Trends
+             </p>
+             <p class="mb-1">• "cpu trend jan 4 to 7"</p>
+             <p class="mb-1">• "memory 10am to 2pm"</p>
+             <p>• "disk last 3 days"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9.707 5.707a1 1 0 00-1.414-1.414L9 12.586l-1.293-1.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+               Compare
+             </p>
+             <p class="mb-1">• "compare all servers"</p>
+             <p class="mb-1">• "highest cpu server"</p>
+             <p>• "server1 vs server2"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+               Alerts
+             </p>
+             <p class="mb-1">• "problems server1"</p>
+             <p class="mb-1">• "alerts server3"</p>
+             <p>• "critical issues"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+               Analysis
+             </p>
+             <p class="mb-1">• "analyze server1"</p>
+             <p class="mb-1">• "why server2 slow"</p>
+             <p>• "root cause cpu spike"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+               Recommend / Fix
+             </p>
+             <p class="mb-1">• "recommendations server1"</p>
+             <p class="mb-1">• "troubleshoot server3"</p>
+             <p>• "how to fix cpu spike"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+               Export
+             </p>
+             <p class="mb-1">• "export cpu data"</p>
+             <p class="mb-1">• "download csv"</p>
+             <p>• "export jan 1 to 5"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+               Health
+             </p>
+             <p class="mb-1">• "health server1"</p>
+             <p>• "health score server2"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+               Compare Time
+             </p>
+             <p class="mb-1">• "jan 1 vs jan 5"</p>
+             <p>• "compare jan 3 and jan 7"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg>
+               PDF Report
+             </p>
+             <p class="mb-1">• "generate report"</p>
+             <p>• "pdf for server1"</p>
+           </div>
+           <div>
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #0f766e;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+               Compound
+             </p>
+             <p class="mb-1">• "cpu of server1 and recommend"</p>
+             <p>• "memory + suggestions"</p>
+           </div>
+         </div>
+         
+         <!-- Help Section (Initially Hidden) -->
+         <div id="help-section" class="hidden text-xs" style="font-family: 'JetBrains Mono', monospace; color: #8892b0;">
+           <div class="flex items-center justify-between mb-2">
+             <h4 class="text-sm font-bold flex items-center gap-2" style="color: #0f766e;">
+               <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                 <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+               </svg>
+               How Metrics Are Calculated
+             </h4>
+             <button id="hide-help-btn" class="px-2 py-1 text-xs rounded inline-flex items-center gap-1" style="background: rgba(15, 118, 110, 0.2); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.3); cursor: pointer;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                 <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+               </svg>
+               Back to Examples
+             </button>
+           </div>
+           
+           <div class="p-2 rounded mb-2" style="background: rgba(15, 118, 110, 0.1); border-left: 3px solid #f97316;">
+             <p class="font-bold mb-1 flex items-center gap-1" style="color: #f97316;">
+               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+               </svg>
+               Important Note:
+             </p>
+             <p class="mb-1">TimescaleDB metrics use SQL formulas (AVG, MAX, COUNT) shown below.</p>
+             <p>Vector DB (ChromaDB) uses <strong>semantic embeddings</strong> for pattern matching - no formulas, just AI-powered similarity search.</p>
+           </div>
+           
+           <div class="space-y-3">
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">CPU Metrics:</p>
+               <p class="mb-1"><strong>Average CPU:</strong> Mean total CPU usage across all hours in time range</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: AVG(user%) + AVG(system%) + AVG(wait%)</p>
+               <p class="mb-1"><strong>Peak CPU:</strong> Maximum CPU total percentage recorded</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: MAX(100 - idle%)</p>
+               <p class="mb-1"><strong>Saturation Events:</strong> Count of timestamps where CPU total ≥ 80%</p>
+               <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: COUNT(*) WHERE (100 - idle%) >= 80</p>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">Memory Metrics:</p>
+               <p class="mb-1"><strong>Average Used:</strong> Mean of memory used percentage across time range</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: AVG(mem_used%)</p>
+               <p class="mb-1"><strong>Peak Used:</strong> Maximum memory used percentage recorded in any hour</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: MAX(max_mem_used%)</p>
+               <p class="mb-1"><strong>Pressure Events:</strong> Sum of all memory pressure incidents</p>
+               <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: SUM(pressure_events)</p>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">Disk Metrics:</p>
+               <p class="mb-1"><strong>Total Read/Write:</strong> Total disk I/O in MB across time range</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: SUM(read_mb) + SUM(write_mb)</p>
+               <p class="mb-1"><strong>Average Busy:</strong> Mean disk utilization percentage</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: AVG(busy%)</p>
+               <p class="mb-1"><strong>Peak Busy:</strong> Maximum disk utilization recorded</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: MAX(max_busy%)</p>
+               <p class="mb-1"><strong>High Utilization Events:</strong> Sum of all high utilization incidents</p>
+               <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: SUM(utilization_events)</p>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">Network Metrics:</p>
+               <p class="mb-1"><strong>Total RX/TX:</strong> Total network traffic in MB</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: SUM(rx_mb) + SUM(tx_mb)</p>
+               <p class="mb-1"><strong>Average RX/TX Rate:</strong> Mean network bandwidth in KB/s</p>
+               <p class="mb-1" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: AVG(rx_kbs) + AVG(tx_kbs)</p>
+               <p class="mb-1"><strong>Traffic Spike Events:</strong> Sum of all traffic spike incidents</p>
+               <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Formula: SUM(spike_events)</p>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #f97316;">
+               <p class="font-bold mb-1" style="color: #f97316;">Data Source:</p>
+               <p class="mb-1">All metrics are queried from <strong>TimescaleDB</strong> (PostgreSQL with time-series optimization)</p>
+               <p class="mb-1">Analytics tables store hourly aggregations for faster queries</p>
+               <p class="mb-1">Date ranges default to full day (00:00 to 23:59) unless specific times are mentioned</p>
+               <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8892b0;">Tables: nmon_cpu_analytics, nmon_memory_analytics, nmon_disk_analytics, nmon_network_analytics</p>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">AI Response Tiers:</p>
+               <p class="mb-1">Responses adapt based on query complexity:</p>
+               <div class="ml-2 space-y-1">
+                 <p><strong style="color: #14b8a6;">Lite</strong> (metric, comparison, trend) &mdash; 1-sentence AI insight, no priority assessment</p>
+                 <p><strong style="color: #14b8a6;">Standard</strong> (alerts, health, compound) &mdash; Severity-adaptive insight + priority assessment</p>
+                 <p><strong style="color: #14b8a6;">Deep</strong> (analysis, recommendation, troubleshooting, root cause) &mdash; Full insight + Vector DB context + priority</p>
+               </div>
+             </div>
+             
+             <div class="p-3 rounded" style="background: rgba(15, 118, 110, 0.05); border-left: 3px solid #0f766e;">
+               <p class="font-bold mb-1" style="color: #0f766e;">Safety Systems:</p>
+               <p class="mb-1"><strong style="color: #14b8a6;">Metric Guards</strong> &mdash; Thresholds (CPU 80%, Memory 85%, Disk 70%) prevent the AI from raising false alarms on healthy data</p>
+               <p class="mb-1"><strong style="color: #14b8a6;">Post-generation Filter</strong> &mdash; Scans AI output for contradiction patterns and auto-corrects them</p>
+               <p><strong style="color: #14b8a6;">Cross-server Isolation</strong> &mdash; Each server's data is scoped independently to prevent data leaks between servers</p>
+             </div>
+           </div>
+         </div>
+       </div>
+     </div>
+     
+     <div id="typing-indicator" class="hidden px-4 py-2">
+      <div class="flex items-center gap-2">
+       <div class="typing-indicator"><span></span><span></span><span></span></div>
+       <span class="text-xs" style="font-family: 'JetBrains Mono', monospace; color: #8892b0;">Working on it...</span>
+      </div>
+     </div>
+     
+     <div class="p-4" style="background: rgba(0, 0, 0, 0.3); border-top: 1px solid rgba(15, 118, 110, 0.2);">
+      <form id="chat-form" class="flex items-center gap-3">
+       <div class="flex items-center gap-2 flex-1 px-4 py-3 rounded-lg" style="background: #0d0d1a; border: 1px solid rgba(15, 118, 110, 0.3);">
+        <span style="font-family: 'JetBrains Mono', monospace; color: #0f766e;">❯</span>
+        <input type="text" id="user-input" placeholder="Ask about your servers..." autocomplete="off" class="flex-1 bg-transparent outline-none text-sm" style="font-family: 'JetBrains Mono', monospace; color: #e6e6e6;">
+        <span class="cursor-blink" style="color: #0f766e;">▋</span>
+       </div>
+       <button type="submit" id="send-button" class="px-6 py-3 rounded-lg font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer" style="font-family: 'Space Grotesk', sans-serif; background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #ffffff; border: none;">
+        <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+       </button>
+       <button type="button" id="stop-button" class="hidden px-6 py-3 rounded-lg font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer" style="font-family: 'Space Grotesk', sans-serif; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #ffffff; border: none;">
+        <svg width="20" height="20" viewbox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="6" width="12" height="12" rx="1"></rect>
+        </svg>
+       </button>
+      </form>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <script>
+    const PRIMARY_COLOR = '#0f766e';
+    const SECONDARY_COLOR = '#14b8a6';
+    
+    function isLightTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'light';
+    }
+    function getTextColor() { return isLightTheme() ? '#1e293b' : '#e6e6e6'; }
+    function getSurfaceColor() { return isLightTheme() ? '#ffffff' : '#1a1a2e'; }
+    
+    // Legacy constants for non-theme-sensitive code
+    const TEXT_COLOR = '#e6e6e6';
+    const SURFACE_COLOR = '#1a1a2e';
+    
+    // Processing state management
+    let isProcessing = false;
+    let currentAbortController = null;
+    let currentRequestId = null;
+    
+    function generateRequestId() {
+      return 'req_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    function setProcessingState(processing) {
+      isProcessing = processing;
+      const userInput = document.getElementById('user-input');
+      const sendButton = document.getElementById('send-button');
+      const stopButton = document.getElementById('stop-button');
+      
+      if (processing) {
+        userInput.disabled = true;
+        userInput.placeholder = 'Processing...';
+        userInput.style.opacity = '0.5';
+        sendButton.classList.add('hidden');
+        stopButton.classList.remove('hidden');
+      } else {
+        userInput.disabled = false;
+        userInput.placeholder = 'Ask about your servers...';
+        userInput.style.opacity = '1';
+        sendButton.classList.remove('hidden');
+        stopButton.classList.add('hidden');
+      }
+    }
+    
+    async function stopProcessing() {
+      if (currentAbortController) {
+        currentAbortController.abort();
+        currentAbortController = null;
+      }
+      
+      // Send cancellation signal to backend
+      if (currentRequestId) {
+        try {
+          await fetch('/api/chatbot/cancel/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ request_id: currentRequestId })
+          });
+          console.log('[CHATBOT] Cancellation signal sent to backend');
+        } catch (e) {
+          console.error('[CHATBOT] Failed to send cancellation signal:', e);
+        }
+        currentRequestId = null;
+      }
+      
+      hideTypingIndicator();
+      setProcessingState(false);
+      
+      const chatMessages = document.getElementById('chat-messages');
+      chatMessages.appendChild(createMessageElement('Request cancelled.', false));
+      scrollToBottom();
+    }
+
+    function createMessageElement(message, isUser = false) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} mb-4 message-animate`;
+      
+      if (isUser) {
+        wrapper.innerHTML = `
+          <div class="max-w-[85%] md:max-w-[70%]">
+            <div class="px-4 py-3 rounded-2xl rounded-br-sm" style="background: linear-gradient(135deg, ${PRIMARY_COLOR} 0%, #0d9488 100%); color: #ffffff;">
+              <p class="text-sm" style="font-family: 'JetBrains Mono', monospace;">${escapeHtml(message)}</p>
+            </div>
+          </div>
+        `;
+      } else {
+        // Check if message has chart data
+        let content = formatMessage(message);
+        
+        wrapper.innerHTML = `
+          <div class="max-w-[90%] md:max-w-[80%]">
+            <div class="flex items-start gap-3">
+              <div class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, ${PRIMARY_COLOR}33 0%, ${PRIMARY_COLOR}11 100%); border: 1px solid ${PRIMARY_COLOR}44;">
+                <span class="text-sm">🤖</span>
+              </div>
+              <div class="flex-1">
+                <div class="px-4 py-3 rounded-2xl rounded-tl-sm" style="background: ${getSurfaceColor()}; border: 1px solid ${PRIMARY_COLOR}22;">
+                  <div class="text-sm" style="font-family: 'Space Grotesk', sans-serif; color: ${getTextColor()}; line-height: 1.6;">
+                    ${content}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
+      return wrapper;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatMessage(text) {
+      // Convert newlines to <br>
+      text = text.replace(/\n/g, '<br>');
+      
+      // Format markdown links [text](url)
+      text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color: #14b8a6; text-decoration: underline; font-weight: 500;">$1</a>');
+      
+      // Format bold text **text** or __text__
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong style="color: #14b8a6;">$1</strong>');
+      text = text.replace(/__(.*?)__/g, '<strong style="color: #14b8a6;">$1</strong>');
+      
+      // Format code blocks
+      text = text.replace(/`([^`]+)`/g, '<code style="background: #0d0d1a; padding: 2px 6px; border-radius: 4px; font-family: \'JetBrains Mono\', monospace; color: #14b8a6;">$1</code>');
+      
+      // Format bullet points
+      text = text.replace(/^• (.+)$/gm, '<div style="margin-left: 1rem;">• $1</div>');
+      text = text.replace(/^- (.+)$/gm, '<div style="margin-left: 1rem;">• $1</div>');
+      
+      // Format emojis for better visibility
+      text = text.replace(/(⚠️|✅|🔴|🟡|🟢|📊|💾|🌐|💿|🔥|⚙️|📥)/g, '<span style="font-size: 1.1em;">$1</span>');
+      
+      return text;
+    }
+
+    function showTypingIndicator() {
+      document.getElementById('typing-indicator').classList.remove('hidden');
+      scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+      document.getElementById('typing-indicator').classList.add('hidden');
+    }
+
+    function scrollToBottom() {
+      const chatMessages = document.getElementById('chat-messages');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function sendMessage(message) {
+      if (isProcessing) {
+        console.log('[CHATBOT] Already processing, ignoring new request');
+        return;
+      }
+      
+      const chatMessages = document.getElementById('chat-messages');
+      
+      // Add user message
+      chatMessages.appendChild(createMessageElement(message, true));
+      scrollToBottom();
+      
+      // Generate unique request ID
+      currentRequestId = generateRequestId();
+      console.log('[CHATBOT] Request ID:', currentRequestId);
+      
+      // Show typing indicator and disable input
+      showTypingIndicator();
+      setProcessingState(true);
+      
+      // Create new AbortController for this request
+      currentAbortController = new AbortController();
+      
+      try {
+        await handleRegularResponse(message, chatMessages);
+        
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('[CHATBOT] Request was cancelled by user');
+          // Already handled in stopProcessing(), don't show error
+        } else {
+          console.error('Error:', error);
+          console.error('Error stack:', error.stack);
+          hideTypingIndicator();
+          chatMessages.appendChild(createMessageElement(`Error: ${error.message}`, false));
+          scrollToBottom();
+        }
+      } finally {
+        setProcessingState(false);
+        currentAbortController = null;
+        currentRequestId = null;
+      }
+    }
+    
+    async function handleRegularResponse(message, chatMessages) {
+      try {
+        // Call Django streaming API for token-by-token SSE response
+        const response = await fetch('/api/chatbot/ask/stream/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ 
+            question: message,
+            request_id: currentRequestId
+          }),
+          signal: currentAbortController.signal
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        // Hide typing indicator and create bot message element immediately
+        hideTypingIndicator();
+        
+        const botWrapper = document.createElement('div');
+        botWrapper.className = 'flex justify-start mb-4 message-animate';
+        botWrapper.innerHTML = `
+          <div class="max-w-[90%] md:max-w-[80%]">
+            <div class="flex items-start gap-3">
+              <div class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, ${PRIMARY_COLOR}33 0%, ${PRIMARY_COLOR}11 100%); border: 1px solid ${PRIMARY_COLOR}44;">
+                <span class="text-sm">🤖</span>
+              </div>
+              <div class="flex-1">
+                <div class="px-4 py-3 rounded-2xl rounded-tl-sm" style="background: ${getSurfaceColor()}; border: 1px solid ${PRIMARY_COLOR}22;">
+                  <div class="text-sm streaming-content" style="font-family: 'Space Grotesk', sans-serif; color: ${getTextColor()}; line-height: 1.6;">
+                    <span class="streaming-cursor"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        chatMessages.appendChild(botWrapper);
+        scrollToBottom();
+        
+        const contentDiv = botWrapper.querySelector('.streaming-content');
+        
+        // Read SSE stream token by token
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedText = '';
+        let sseBuffer = '';
+        let metadata = {};
+        
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          
+          sseBuffer += decoder.decode(value, { stream: true });
+          
+          // Parse SSE events separated by double newlines
+          const events = sseBuffer.split('\n\n');
+          sseBuffer = events.pop(); // keep incomplete event in buffer
+          
+          for (const event of events) {
+            for (const line of event.split('\n')) {
+              if (!line.startsWith('data: ')) continue;
+              try {
+                const evt = JSON.parse(line.substring(6));
+                
+                if (evt.error) {
+                  contentDiv.innerHTML = formatMessage('Error: ' + evt.error);
+                  const data = { answer: 'Error: ' + evt.error };
+                  return;
+                }
+                
+                if (evt.done) {
+                  metadata = evt.metadata || {};
+                } else if (evt.token) {
+                  accumulatedText += evt.token;
+                  contentDiv.innerHTML = formatMessage(accumulatedText);
+                  scrollToBottom();
+                }
+              } catch (parseErr) {
+                console.warn('[STREAM] SSE parse error:', parseErr);
+              }
+            }
+          }
+        }
+        
+        // Final render of complete text
+        if (accumulatedText) {
+          contentDiv.innerHTML = formatMessage(accumulatedText);
+        }
+        
+        // Remove streaming cursor
+        const cursor = contentDiv.querySelector('.streaming-cursor');
+        if (cursor) cursor.remove();
+        
+        // Reconstruct data object for downstream widget/graph handlers
+        const data = { answer: accumulatedText, ...metadata };
+        
+        // Show autocorrect banner if the question was corrected
+        if (data.autocorrected && data.corrected_question) {
+          const correctedBanner = document.createElement('div');
+          correctedBanner.className = 'flex justify-start mb-2';
+          correctedBanner.innerHTML = `
+            <div class="max-w-[90%] md:max-w-[80%] ml-11">
+              <div class="text-xs px-3 py-1.5 rounded-lg" style="background: ${PRIMARY_COLOR}10; border: 1px solid ${PRIMARY_COLOR}22; color: ${PRIMARY_COLOR};">
+                <span style="opacity: 0.7;">Auto-corrected:</span> <span class="font-medium">${data.corrected_question}</span>
+              </div>
+            </div>
+          `;
+          // Insert before the bot response
+          botWrapper.parentNode.insertBefore(correctedBanner, botWrapper);
+        }
+        
+        // Add health score widget if it's a health intent
+        if (data.intent === 'health' && data.health_data) {
+          const healthData = data.health_data;
+          const healthWrapper = document.createElement('div');
+          healthWrapper.className = 'flex justify-start mb-4';
+          
+          // Determine status color
+          let statusBgColor, statusTextColor, statusIcon;
+          if (healthData.health_score >= 75) {
+            statusBgColor = '#22c55e22';
+            statusTextColor = '#22c55e';
+            statusIcon = '✓';
+          } else if (healthData.health_score >= 50) {
+            statusBgColor = '#eab30822';
+            statusTextColor = '#eab308';
+            statusIcon = '⚠';
+          } else {
+            statusBgColor = '#ef444422';
+            statusTextColor = '#ef4444';
+            statusIcon = '✗';
+          }
+          
+          healthWrapper.innerHTML = `
+            <div class="max-w-[90%] md:max-w-[80%] ml-11">
+              <div class="p-6 rounded-xl" style="background: ${getSurfaceColor()}; border: 2px solid ${healthData.color}33;">
+                <!-- Header -->
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-lg font-bold" style="color: ${getTextColor()};">Health Score Dashboard</h3>
+                  <div class="px-3 py-1 rounded-full text-sm font-semibold" style="background: ${statusBgColor}; color: ${statusTextColor};">
+                    ${statusIcon} ${healthData.status}
+                  </div>
+                </div>
+                
+                <!-- Score Circle -->
+                <div class="flex items-center gap-6 mb-6">
+                  <div class="relative w-32 h-32">
+                    <svg class="transform -rotate-90 w-32 h-32">
+                      <circle cx="64" cy="64" r="56" stroke="${PRIMARY_COLOR}22" stroke-width="8" fill="none"/>
+                      <circle cx="64" cy="64" r="56" stroke="${healthData.color}" stroke-width="8" fill="none"
+                              stroke-dasharray="${2 * Math.PI * 56}"
+                              stroke-dashoffset="${2 * Math.PI * 56 * (1 - healthData.health_score / 100)}"
+                              stroke-linecap="round"/>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center flex-col">
+                      <span class="text-3xl font-bold" style="color: ${healthData.color};">${healthData.health_score}</span>
+                      <span class="text-xs" style="color: ${getTextColor()};">/ 100</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Breakdown -->
+                  <div class="flex-1 space-y-2">
+                    ${Object.entries(healthData.breakdown).map(([key, value]) => `
+                      <div class="flex items-center justify-between text-sm">
+                        <span style="color: ${getTextColor()}; opacity: 0.8;">${key.toUpperCase()}</span>
+                        <div class="flex items-center gap-2">
+                          <div class="w-24 h-2 rounded-full" style="background: ${PRIMARY_COLOR}22;">
+                            <div class="h-full rounded-full" style="width: ${value.score}%; background: ${healthData.color};"></div>
+                          </div>
+                          <span class="w-12 text-right font-semibold" style="color: ${getTextColor()};">${value.score}/100</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+                
+                <!-- Footer -->
+                <div class="text-xs pt-4 border-t" style="color: ${getTextColor()}; opacity: 0.6; border-color: ${PRIMARY_COLOR}22;">
+                  Data from ${healthData.data_date || 'latest day'} | Updated: ${new Date().toLocaleString()}
+                </div>
+              </div>
+            </div>
+          `;
+          chatMessages.appendChild(healthWrapper);
+        }
+        
+        // Add download button for CSV export if it's a csv_data intent
+        if (data.intent === 'csv_data' && data.download_url) {
+          const downloadWrapper = document.createElement('div');
+          downloadWrapper.className = 'flex justify-start mb-4';
+          downloadWrapper.innerHTML = `
+            <div class="max-w-[90%] md:max-w-[80%] ml-11">
+              <a href="${data.download_url}" 
+                 target="_blank"
+                 class="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-white font-semibold text-sm transition-all hover:scale-105 shadow-lg"
+                 style="background: linear-gradient(135deg, ${PRIMARY_COLOR} 0%, #0d9488 100%);">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Download CSV File
+                ${data.row_count ? `<span class="text-xs opacity-80">(${data.row_count.toLocaleString()} rows)</span>` : ''}
+              </a>
+            </div>
+          `;
+          chatMessages.appendChild(downloadWrapper);
+        }
+        
+        // Add download button for PDF report if it's a pdf_report intent
+        if (data.intent === 'pdf_report' && data.download_url) {
+          const downloadWrapper = document.createElement('div');
+          downloadWrapper.className = 'flex justify-start mb-4';
+          downloadWrapper.innerHTML = `
+            <div class="max-w-[90%] md:max-w-[80%] ml-11">
+              <a href="${data.download_url}" 
+                 target="_blank"
+                 class="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-white font-semibold text-sm transition-all hover:scale-105 shadow-lg"
+                 style="background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                Download PDF Report
+                <span class="text-xs opacity-80">(Executive Summary)</span>
+              </a>
+            </div>
+          `;
+          chatMessages.appendChild(downloadWrapper);
+        }
+        
+        // Add follow-up suggestion buttons if available
+        if (data.follow_up_suggestions && data.follow_up_suggestions.length > 0) {
+          const suggestionsWrapper = document.createElement('div');
+          suggestionsWrapper.className = 'flex justify-start mb-4';
+          
+          const buttonsHtml = data.follow_up_suggestions.map(q => 
+            `<button class="follow-up-btn px-3 py-2 rounded-lg text-xs font-medium transition-all hover:scale-105 cursor-pointer"
+                    style="background: ${PRIMARY_COLOR}15; color: ${PRIMARY_COLOR}; border: 1px solid ${PRIMARY_COLOR}33; max-width: 220px; text-align: left; line-height: 1.3;"
+                    data-question="${q.replace(/"/g, '&quot;')}">${q}</button>`
+          ).join('');
+          
+          suggestionsWrapper.innerHTML = `
+            <div class="max-w-[90%] md:max-w-[80%] ml-11">
+              <div class="text-xs font-semibold mb-2" style="color: ${getTextColor()}; opacity: 0.6;">You might also ask:</div>
+              <div class="flex flex-wrap gap-2">
+                ${buttonsHtml}
+              </div>
+            </div>
+          `;
+          
+          chatMessages.appendChild(suggestionsWrapper);
+          
+          // Add click handlers to follow-up buttons
+          suggestionsWrapper.querySelectorAll('.follow-up-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              const question = this.getAttribute('data-question');
+              const input = document.getElementById('user-input');
+              input.value = question;
+              // Auto-send the follow-up question
+              if (!isProcessing) {
+                sendMessage(question);
+                input.value = '';
+              }
+            });
+          });
+        }
+        
+        scrollToBottom();
+        
+        // Add chart if included in the response (for trend queries)
+        if (data.graph_data && data.graph_data.length > 0) {
+          console.log('🔍 [FRONTEND] Graph data received:', data.graph_data);
+          console.log('📊 [FRONTEND] Number of metrics:', data.graph_data.length);
+          
+          data.graph_data.forEach(chartMetric => {
+            // Handle both single-line and dual-line graphs
+            const isDualLine = chartMetric.type === 'dual' && chartMetric.series;
+            
+            // Safety check for data availability
+            if (!isDualLine && (!chartMetric.data || chartMetric.data.length === 0)) {
+              console.warn('⚠️ [FRONTEND] Skipping chart - no data available for', chartMetric.metric);
+              return;
+            }
+            
+            if (isDualLine && (!chartMetric.series || chartMetric.series.length === 0 || !chartMetric.series[0].data)) {
+              console.warn('⚠️ [FRONTEND] Skipping chart - no series data available for', chartMetric.metric);
+              return;
+            }
+            
+            const dataPoints = isDualLine 
+              ? chartMetric.series[0].data.length 
+              : chartMetric.data.length;
+            
+            console.log('📈 [FRONTEND] Processing chart metric:', chartMetric.metric, 
+                        isDualLine ? '(dual-line)' : '(single-line)', 
+                        'with', dataPoints, 'data points');
+            
+            const chartWrapper = document.createElement('div');
+            chartWrapper.className = 'mt-3 p-3 rounded-lg';
+            chartWrapper.style.background = getSurfaceColor();
+            chartWrapper.style.border = `1px solid ${PRIMARY_COLOR}22`;
+            chartWrapper.style.maxWidth = '700px';
+            
+            const chartId = 'chart-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            
+            // Prepare data for ECharts
+            let timeLabels, seriesData;
+            
+            if (isDualLine) {
+              // Dual-line graph: use first series for time labels
+              timeLabels = chartMetric.series[0].data.map(item => {
+                const date = new Date(item.time);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+              });
+              
+              // Prepare series data for ECharts
+              seriesData = chartMetric.series.map(series => ({
+                name: series.name,
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 6,
+                lineStyle: { width: 3, color: series.color },
+                areaStyle: { 
+                  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                    offset: 0,
+                    color: series.color + '66'
+                  }, {
+                    offset: 1,
+                    color: series.color + '11'
+                  }])
+                },
+                data: series.data.map(item => item.value),
+                itemStyle: { color: series.color }
+              }));
+            } else {
+              // Single-line graph: original format
+              timeLabels = chartMetric.data.map(item => {
+                const date = new Date(item.time);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+              });
+              const values = chartMetric.data.map(item => item.value);
+              
+              seriesData = [{
+                name: chartMetric.label,
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 6,
+                lineStyle: { width: 3, color: PRIMARY_COLOR },
+                areaStyle: { 
+                  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                    offset: 0,
+                    color: PRIMARY_COLOR + '66'
+                  }, {
+                    offset: 1,
+                    color: PRIMARY_COLOR + '11'
+                  }])
+                },
+                data: values,
+                itemStyle: { color: PRIMARY_COLOR }
+              }];
+            }
+            
+            console.log('📊 [FRONTEND] Prepared chart data - labels:', timeLabels.length, 'series:', seriesData.length);
+            
+            const serverName = isDualLine 
+              ? (chartMetric.series[0].data[0]?.server || 'Server')
+              : (chartMetric.data[0]?.server || 'Server');
+            
+            chartWrapper.innerHTML = `
+              <div class="mb-2 text-xs font-semibold" style="color: ${PRIMARY_COLOR};">
+                📈 ${serverName} - ${chartMetric.label} Trend
+              </div>
+              <div id="${chartId}" style="height: 350px;"></div>
+            `;
+            
+            chatMessages.appendChild(chartWrapper);
+            
+            // Render ECharts after adding to DOM
+            requestAnimationFrame(() => {
+              const chartDiv = document.getElementById(chartId);
+              if (chartDiv && typeof echarts !== 'undefined') {
+                const chart = echarts.init(chartDiv);
+                
+                const option = {
+                  title: {
+                    text: 'Performance Trend Analysis',
+                    left: 'center',
+                    textStyle: { fontSize: 16, fontWeight: 'bold', color: PRIMARY_COLOR }
+                  },
+                  tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } },
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: PRIMARY_COLOR,
+                    borderWidth: 1,
+                    textStyle: { color: '#333' },
+                    formatter: function(params) {
+                      let result = params[0].axisValue + '<br/>';
+                      params.forEach(param => {
+                        result += `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${param.color};margin-right:5px;"></span>`;
+                        const unit = isDualLine ? '' : '%';
+                        result += `${param.seriesName}: <strong>${param.value.toFixed(2)}${unit}</strong><br/>`;
+                      });
+                      return result;
+                    }
+                  },
+                  legend: {
+                    data: seriesData.map(s => s.name),
+                    top: 35,
+                    textStyle: { fontSize: 11, color: getTextColor() }
+                  },
+                  grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '20%',
+                    containLabel: true
+                  },
+                  xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: timeLabels,
+                    axisLabel: {
+                      color: getTextColor(),
+                      fontSize: 10,
+                      rotate: 45,
+                      interval: Math.floor(timeLabels.length / 10)
+                    },
+                    axisLine: { lineStyle: { color: PRIMARY_COLOR + '44' } }
+                  },
+                  yAxis: {
+                    type: 'value',
+                    name: isDualLine ? chartMetric.label.split('(')[1]?.replace(')', '') || 'Value' : 'Usage (%)',
+                    nameTextStyle: { color: getTextColor(), fontSize: 11 },
+                    axisLabel: {
+                      color: getTextColor(),
+                      fontSize: 10,
+                      formatter: isDualLine ? '{value}' : '{value}%'
+                    },
+                    axisLine: { lineStyle: { color: PRIMARY_COLOR + '44' } },
+                    splitLine: { lineStyle: { color: PRIMARY_COLOR + '22' } }
+                  },
+                  dataZoom: [
+                    {
+                      type: 'inside',
+                      start: 0,
+                      end: 100,
+                      zoomOnMouseWheel: true,
+                      moveOnMouseMove: true
+                    },
+                    {
+                      start: 0,
+                      end: 100,
+                      handleIcon: 'path://M10.7,11.9H9.3c-4.9,0.3-8.8,4.4-8.8,9.4c0,5,3.9,9.1,8.8,9.4h1.3c4.9-0.3,8.8-4.4,8.8-9.4C19.5,16.3,15.6,12.2,10.7,11.9z M13.3,24.4H6.7V23h6.6V24.4z M13.3,19.6H6.7v-1.4h6.6V19.6z',
+                      handleSize: '80%',
+                      handleStyle: {
+                        color: PRIMARY_COLOR,
+                        shadowBlur: 3,
+                        shadowColor: 'rgba(0, 0, 0, 0.6)',
+                        shadowOffsetX: 2,
+                        shadowOffsetY: 2
+                      },
+                      textStyle: { color: getTextColor() }
+                    }
+                  ],
+                  toolbox: {
+                    feature: {
+                      saveAsImage: { 
+                        title: 'Save as Image',
+                        backgroundColor: getSurfaceColor()
+                      },
+                      restore: { title: 'Restore' },
+                      dataZoom: { title: { zoom: 'Zoom', back: 'Reset Zoom' } }
+                    },
+                    iconStyle: { borderColor: PRIMARY_COLOR }
+                  },
+                  series: seriesData
+                };
+                
+                chart.setOption(option);
+                
+                // Handle window resize
+                window.addEventListener('resize', function() {
+                  chart.resize();
+                });
+                
+                console.log('✅ [FRONTEND] ECharts graph rendered successfully');
+              } else {
+                console.error('❌ [FRONTEND] ECharts library not loaded or chart div not found');
+              }
+            });
+          });
+          scrollToBottom();
+        }
+        
+      } catch (error) {
+        // Don't show error if request was cancelled - that's expected
+        if (error.name !== 'AbortError') {
+          console.error('Chatbot error:', error);
+          hideTypingIndicator();
+          chatMessages.appendChild(createMessageElement('Error: ' + error.message, false));
+          scrollToBottom();
+        }
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const input = document.getElementById('user-input');
+      const message = input.value.trim();
+      
+      if (message && !isProcessing) {
+        sendMessage(message);
+        input.value = '';
+      }
+    });
+    
+    document.getElementById('stop-button').addEventListener('click', function(e) {
+      e.preventDefault();
+      stopProcessing();
+    });
+
+    function showWelcomeMessage() {
+      const chatMessages = document.getElementById('chat-messages');
+      // Don't clear - keep the HTML welcome section that's already in the template
+      // chatMessages.innerHTML = '';
+      
+      // No need for JavaScript welcome message anymore - it's in the HTML above
+    }
+
+    // Toggle between examples and help
+    document.getElementById('show-help-btn').addEventListener('click', function() {
+      document.getElementById('examples-section').classList.add('hidden');
+      document.getElementById('help-section').classList.remove('hidden');
+    });
+
+    document.getElementById('hide-help-btn').addEventListener('click', function() {
+      document.getElementById('help-section').classList.add('hidden');
+      document.getElementById('examples-section').classList.remove('hidden');
+    });
+
+    // Theme Toggle Function
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeIcon = document.getElementById('theme-icon');
+      const currentTheme = html.getAttribute('data-theme');
+      
+      if (currentTheme === 'light') {
+        html.removeAttribute('data-theme');
+        themeIcon.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>';
+        localStorage.setItem('theme', 'dark');
+      } else {
+        html.setAttribute('data-theme', 'light');
+        themeIcon.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>';
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    // Load saved theme on page load
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.getElementById('theme-icon').innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>';
+    }
+
+    // Show welcome message on load
+    showWelcomeMessage();
+  </script>
+</body>
+</html>

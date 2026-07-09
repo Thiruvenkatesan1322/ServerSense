@@ -1,0 +1,53 @@
+# ───────────── Python ─────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ───────────── Virtual environment ─────────────
+nmonenv/
+venv/
+env/
+.venv/
+
+# ───────────── Environment / secrets ─────────────
+.env
+.env.*
+!.env.example
+secrets.py
+
+# ───────────── Django ─────────────
+*.log
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+media/
+
+# Collected static files (regenerated via collectstatic)
+staticfiles/
+
+# ───────────── Project generated data ─────────────
+temp_exports/
+*.csv
+chroma/
+chroma_db/
+chromadb/
+*.chroma
+vector_store/
+
+# ───────────── IDE / OS ─────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ───────────── Testing / coverage ─────────────
+.pytest_cache/
+.coverage
+htmlcov/
+_guardrails_test_result.txt

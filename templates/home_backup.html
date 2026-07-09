@@ -1,0 +1,1741 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance Insights Monitoring System with AI &amp; Vector Intelligence</title>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            height: 100%;
+        }
+
+        :root {
+            /* Dark Theme (Default) */
+            --bg-primary: #0a0a14;
+            --bg-secondary: #12121f;
+            --bg-tertiary: #1a1a2e;
+            --accent-primary: #0f766e;
+            --accent-secondary: #14b8a6;
+            --accent-cyan: #06b6d4;
+            --accent-orange: #f97316;
+            --accent-llm: #2DD4BF;
+            --text-primary: #e6e6e6;
+            --text-secondary: #8892b0;
+            --text-tertiary: #64748b;
+            --border-color: rgba(15, 118, 110, 0.2);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        [data-theme="light"] {
+            /* Light Theme */
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e2e8f0;
+            --accent-primary: #0f766e;
+            --accent-secondary: #14b8a6;
+            --accent-cyan: #0891b2;
+            --accent-orange: #ea580c;
+            --accent-llm: #0891b2;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-tertiary: #64748b;
+            --border-color: rgba(15, 118, 110, 0.3);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            width: 100%;
+        }
+
+        /* Header & Navigation */
+        header {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow);
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            letter-spacing: -1px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--bg-primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-primary);
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: transparent;
+            border: 2px solid var(--accent-primary);
+            color: var(--accent-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .theme-toggle:hover {
+            background: var(--accent-primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 6rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            margin: 0 auto;
+            animation: slideUpFade 0.8s ease-out;
+        }
+
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-cyan) 50%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .hero .subtitle {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        .badges {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--accent-primary);
+            border-radius: 50px;
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .badge.green {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+        }
+
+        .badge.purple {
+            background: rgba(139, 92, 246, 0.1);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .badge-icon {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            display: inline-block;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-cyan) 100%);
+            color: var(--bg-primary);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent-primary);
+            border: 2px solid var(--accent-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateY(-3px);
+        }
+
+        /* Section Styles */
+        section {
+            padding: 5rem 2rem;
+            position: relative;
+        }
+
+        section h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        section > .section-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 3rem;
+            max-width: 600px;
+        }
+
+        /* Flow Section */
+        .flow-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            margin: 3rem 0;
+            flex-wrap: wrap;
+        }
+
+        .flow-item {
+            flex: 1;
+            min-width: 150px;
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .flow-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--accent-primary);
+            transform: translateY(-5px);
+        }
+
+        .flow-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-cyan) 100%);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1rem;
+        }
+
+        .flow-item h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .flow-item p {
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+        }
+
+        .flow-arrow {
+            font-size: 2rem;
+            color: var(--accent-primary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Architecture Section */
+        .architecture-diagram {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 3rem;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        .architecture-layer {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .architecture-layer:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .layer-label {
+            width: 180px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-size: 1.1rem;
+        }
+
+        .layer-content {
+            flex: 1;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .layer-item {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+            border: 1px solid var(--accent-primary);
+            border-radius: 0.5rem;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        /* Grid Section */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(30, 41, 59, 0.5) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan));
+        }
+
+        .card:hover {
+            border-color: var(--accent-primary);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(30, 41, 59, 0.6) 100%);
+            transform: translateY(-8px);
+            box-shadow: var(--shadow);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(59, 130, 246, 0.2);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        /* Chatbot Section */
+        .chatbot-demo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+            margin: 2rem 0;
+        }
+
+        .chat-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+
+        .chat-message {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            max-width: 90%;
+            word-wrap: break-word;
+        }
+
+        .chat-user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-cyan) 100%);
+            color: var(--bg-primary);
+            border-radius: 1rem 0.25rem 0.75rem 1rem;
+        }
+
+        .chat-ai {
+            align-self: flex-start;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid var(--accent-primary);
+            color: var(--text-primary);
+            border-radius: 0.25rem 1rem 1rem 0.75rem;
+        }
+
+        .chat-info {
+            font-size: 0.85rem;
+        }
+
+        .chat-info h4 {
+            color: var(--accent-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .chat-info p {
+            color: var(--text-tertiary);
+            margin-bottom: 0.25rem;
+        }
+
+        .chatbot-features {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .feature-item {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-cyan) 100%);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--bg-primary);
+            font-weight: bold;
+        }
+
+        .feature-text h4 {
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+            font-weight: 700;
+        }
+
+        .feature-text p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Dashboard Section */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(6, 182, 212, 0.05) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .metric-card:hover {
+            border-color: var(--accent-secondary);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+        }
+
+        .metric-label {
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+        }
+
+        .metric-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-secondary);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-secondary), var(--accent-cyan));
+            border-radius: 3px;
+        }
+
+        .metric-trend {
+            color: var(--accent-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Tech Stack */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .tech-item {
+            background: rgba(59, 130, 246, 0.08);
+            border: 2px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .tech-item:hover {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .tech-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .tech-desc {
+            color: var(--text-tertiary);
+            font-size: 0.85rem;
+        }
+
+        /* Roadmap */
+        .roadmap-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .roadmap-item {
+            background: rgba(59, 130, 246, 0.05);
+            border-left: 4px solid var(--accent-primary);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .roadmap-check {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-cyan) 100%);
+            border-radius: 0.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bg-primary);
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-top: 0.25rem;
+        }
+
+        .roadmap-text h4 {
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+            font-weight: 700;
+        }
+
+        .roadmap-text p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        footer {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.8) 100%);
+            border-top: 1px solid var(--border-color);
+            padding: 3rem 2rem;
+            margin-top: 5rem;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-section h3 {
+            color: var(--accent-primary);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .footer-section p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 0.75rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-primary);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid var(--border-color);
+            padding-top: 2rem;
+            text-align: center;
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+        }
+
+        .footer-author {
+            color: var(--accent-primary);
+            font-weight: 700;
+        }
+
+        .footer-date {
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1.2rem;
+            }
+
+            section h2 {
+                font-size: 1.8rem;
+            }
+
+            .flow-container {
+                gap: 1rem;
+            }
+
+            .flow-arrow {
+                display: none;
+            }
+
+            .chatbot-demo {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-box {
+                height: 300px;
+            }
+
+            nav {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .nav-links {
+                gap: 1rem;
+                flex-direction: column;
+            }
+
+            .badges {
+                gap: 0.75rem;
+            }
+
+            .architecture-layer {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .layer-label {
+                width: 100%;
+            }
+
+            .layer-content {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero {
+                padding: 3rem 1rem;
+            }
+
+            .hero h1 {
+                font-size: 1.75rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1rem;
+            }
+
+            section {
+                padding: 3rem 1rem;
+            }
+
+            .container {
+                padding: 0 1rem;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tech-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  {% load static %}
+  <script src="{% static 'css/tailwind.min.js' %}" type="text/javascript"></script>
+ </head>
+ <body><!-- Header -->
+  <header>
+   <nav><a href="/" class="logo">
+     <div class="logo-icon">
+      ◆
+     </div> Performance Insights </a>
+    <div class="nav-links"><a href="#what">What It Does</a> <a href="#architecture">Architecture</a> <a href="#features">Features</a> <a href="#tech">Tech Stack</a>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+      <span id="theme-icon">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" style="width: 20px; height: 20px;">
+          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+        </svg>
+      </span>
+    </button>
+    </div>
+   </nav>
+  </header><!-- Hero Section -->
+  <section class="hero">
+   <div class="hero-content">
+    <h1>Performance Insights Monitoring<br>
+     with AI &amp; Vector Intelligence</h1>
+    <p class="subtitle">Enterprise-grade monitoring with Hybrid AI architecture (Structured Python + LLM Insights), 11 intelligent intent types, trend forecasting, and semantic vector intelligence powered by nomic-embed-text</p>
+    <div class="badges">
+     <div class="badge"><span class="badge-icon"></span> Offline First
+     </div>
+     <div class="badge green"><span class="badge-icon"></span> AI Powered
+     </div>
+     <div class="badge purple"><span class="badge-icon"></span> Enterprise Ready
+     </div>
+    </div>
+    <div class="cta-buttons">
+      <a href="/chatbot/" class="btn btn-primary">Launch AI Assistant</a>
+    </div>
+   </div>
+  </section><!-- What This System Does -->
+  <section id="what">
+   <div class="container">
+    <h2>What This System Does</h2>
+    <p class="section-subtitle">End-to-end intelligent performance monitoring pipeline</p>
+    <div class="flow-container">
+     <div class="flow-item">
+      <div class="flow-icon">
+       📊
+      </div>
+      <h3>Performance Data</h3>
+      <p>Parse performance metrics from system data across multiple servers</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       🗄️
+      </div>
+      <h3>TimescaleDB</h3>
+      <p>Store metrics efficiently with time-series compression and continuous aggregates</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       🧠
+      </div>
+      <h3>Vector Database</h3>
+      <p>Index metrics as embeddings for semantic similarity and pattern matching</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       🤖
+      </div>
+      <h3>AI Chatbot with RAG</h3>
+      <p>Ask natural language questions and receive AI-powered recommendations using LangChain RAG framework</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       ✨
+      </div>
+      <h3>Insights</h3>
+      <p>Get actionable intelligence for capacity planning and troubleshooting</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- System Architecture -->
+  <section id="architecture">
+   <div class="container">
+    <h2>System Architecture</h2>
+    <p class="section-subtitle">Layered enterprise architecture for intelligent monitoring</p>
+    <div class="architecture-diagram">
+     <div class="architecture-layer">
+      <div class="layer-label">
+       UI Layer
+      </div>
+      <div class="layer-content">
+       <div class="layer-item">
+        Tailwind CSS Dashboard
+       </div>
+       <div class="layer-item">
+        Web Interface
+       </div>
+       <div class="layer-item">
+        Chat Interface
+       </div>
+      </div>
+     </div>
+     <div class="architecture-layer">
+      <div class="layer-label">
+       API Layer
+      </div>
+      <div class="layer-content">
+       <div class="layer-item">
+        Django REST Framework
+       </div>
+       <div class="layer-item">
+        REST API Endpoints
+       </div>
+       <div class="layer-item">
+        JSON Responses
+       </div>
+      </div>
+     </div>
+     <div class="architecture-layer">
+      <div class="layer-label">
+       Storage Layer
+      </div>
+      <div class="layer-content">
+       <div class="layer-item">
+        TimescaleDB (PostgreSQL)
+       </div>
+       <div class="layer-item">
+        Metrics &amp; Events
+       </div>
+       <div class="layer-item">
+        Historical Data
+       </div>
+      </div>
+     </div>
+     <div class="architecture-layer">
+      <div class="layer-label">
+       Intelligence Layer
+      </div>
+      <div class="layer-content">
+       <div class="layer-item">
+        ChromaDB (Cosine)
+       </div>
+       <div class="layer-item">
+        nomic-embed-text (768-dim)
+       </div>
+       <div class="layer-item">
+        Anomaly Detection
+       </div>
+      </div>
+     </div>
+     <div class="architecture-layer">
+      <div class="layer-label">
+       AI Layer
+      </div>
+      <div class="layer-content">
+       <div class="layer-item">
+        performance-insights Model
+       </div>
+       <div class="layer-item">
+        Hybrid AI (Python + LLM)
+       </div>
+       <div class="layer-item">
+        11 Intent Types
+       </div>
+       <div class="layer-item">
+        AI Insight + Priority + Follow-up
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Vector Intelligence -->
+  <section id="features">
+   <div class="container">
+    <h2>Vector Intelligence</h2>
+    <p class="section-subtitle">Advanced pattern recognition and incident management</p>
+    <div class="grid">
+     <div class="card">
+      <div class="card-icon">
+       🔍
+      </div>
+      <h3>Anomaly Detection</h3>
+      <p>Automatically identify abnormal patterns in CPU, memory, disk, and network metrics using 768-dimensional nomic-embed-text embeddings with cosine similarity against normal baselines.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       📚
+      </div>
+      <h3>Incident Matching</h3>
+      <p>Search against a knowledge base of similar incidents using semantic similarity to accelerate troubleshooting and root cause analysis.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       📊
+      </div>
+      <h3>Normal Pattern Learning</h3>
+      <p>System learns baseline metrics for each server and workload type to establish intelligent thresholds for deviation detection.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       🎯
+      </div>
+      <h3>Semantic Search</h3>
+      <p>Query metrics and incidents using natural language. nomic-embed-text converts your question into the same 768-dim space as stored patterns for accurate semantic matching.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       ⚡
+      </div>
+      <h3>RAG Enhancement</h3>
+      <p>Retrieval-Augmented Generation provides AI responses grounded in actual metrics and incident history for accurate recommendations.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       🔄
+      </div>
+      <h3>Self-Learning System</h3>
+      <p>Continuously improves detection accuracy and recommendation quality as new patterns and incidents are observed over time.</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- AI Chatbot -->
+  <section>
+   <div class="container">
+    <h2>AI Chatbot with Hybrid Intelligence Architecture</h2>
+<p class="section-subtitle">11 intelligent intent types with Hybrid AI - structured Python responses enriched by severity-adaptive AI Insights, Priority Assessment, deterministic follow-ups, Trend Forecasting, and Vector DB Anomaly Detection</p>
+    <div class="grid">
+     <div class="card">
+      <div class="card-icon">📊</div>
+      <h3>Metric Query Intent</h3>
+      <p>Quick data lookup. "What is CPU of server2?" → Numbers + 1-sentence Lite AI Insight (40 tokens). No Priority Assessment, no essays. <strong style="color: var(--accent-llm);">LLM Calls: 3 (classify + intent + lite insight)</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">📈</div>
+      <h3>Trend Analysis Intent</h3>
+      <p>Time-series graphs. "CPU trend jan4 2pm to jan5 6am" → Interactive ECharts + Trend Forecast + 1-sentence Lite AI Insight. No Priority. <strong style="color: var(--accent-llm);">LLM Calls: 3 (classify + intent + lite insight)</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">🔍</div>
+      <h3>Comparison Intent</h3>
+      <p>Server rankings. "Which server has highest CPU?" → RANK #1, #2, #3 across all servers. No AI Insight. <strong style="color: var(--accent-llm);">LLM Calls: 2 (classify + intent)</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">🎯</div>
+      <h3>Recommendation Intent</h3>
+      <p>Multi-tier actionable advice with Linux commands (sar, pmap, iostat, nethogs). Burst detection, "do not tune" for healthy metrics. + AI Insight + Priority (if critical) + Vector DB anomalies. <strong style="color: var(--accent-llm);">LLM Calls: 4-6</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">🔧</div>
+      <h3>Troubleshooting Intent</h3>
+      <p>Multi-tier diagnostic steps with specific commands (vmstat 1 10, smem -t, iotop -a, iftop). iowait guard on disk. + AI Insight + Priority (if critical) + Vector DB. <strong style="color: var(--accent-llm);">LLM Calls: 4-6</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">❓</div>
+      <h3>Root Cause Intent</h3>
+      <p>Multi-tier root cause: overload/contention/burst for CPU, exhaustion/growth/pressure for memory, saturation/moderate for disk. + AI Insight + Priority + Vector DB. <strong style="color: var(--accent-llm);">LLM Calls: 4-6</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">🚨</div>
+      <h3>Alerts/Issues Intent</h3>
+      <p>Problems list. "Show problems on server1" → Anomalies with severity + severity-adaptive AI Insight + Priority Assessment. <strong style="color: var(--accent-llm);">LLM Calls: 3-4</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">📝</div>
+      <h3>Full Analysis Intent</h3>
+      <p>All metrics + Multi-tier observations (CPU burst language, "do not add memory" for healthy) + Health Score + Trend Forecast + AI Insight + Priority + Vector DB. <strong style="color: var(--accent-llm);">LLM Calls: 4-6</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">🔗</div>
+      <h3>Compound Intent</h3>
+      <p>Data + multi-tier recommendations combined. "Show CPU and how to fix" → Performance data + threshold-based recommendations + AI Insight. <strong style="color: var(--accent-llm);">LLM Calls: 4-6</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">💚</div>
+      <h3>Health Score Intent</h3>
+      <p>Visual health dashboard. "Health of server1" → Circular score gauge with CPU/Memory/Disk/Network breakdown. Full LLM response. <strong style="color: var(--accent-llm);">LLM Calls: 3 (classify + intent + full LLM)</strong></p>
+     </div>
+     <div class="card">
+      <div class="card-icon">📄</div>
+      <h3>CSV Export Intent</h3>
+      <p>Download raw data. "Export CPU data for server1" → Generates downloadable CSV file with all data points.</p>
+     </div>
+    </div>
+    <div class="chatbot-features" style="margin-top: 3rem;">
+      <div class="feature-item">
+       <div class="feature-icon">�</div>
+       <div class="feature-text">
+        <h4>PDF Report Generation</h4>
+        <p>Professional multi-page reports. "generate report for server1" → Executive summary with 4 trend charts (CPU, Memory, Disk, Network), anomaly sections, daily breakdown. Built with ReportLab + Matplotlib.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🕐</div>
+       <div class="feature-text">
+        <h4>Time Period Comparison</h4>
+        <p>Historical analysis. "today vs yesterday" or "jan 1 vs jan 5" → Compare metrics across different time periods to identify trends and changes.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">⚡</div>
+       <div class="feature-text">
+        <h4>Query Caching (Django)</h4>
+        <p>Lightning-fast responses. Repeated queries use 5-minute cache with MD5 hash keys for instant results without re-processing.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🤖</div>
+       <div class="feature-text">
+        <h4>Hybrid AI Architecture</h4>
+        <p>Structured Python responses (no LLM hallucination) with multi-tier threshold logic and Linux diagnostic commands. Enriched with severity-adaptive AI Insights that have metric guard STRICT RULES (disk &lt;10% = healthy, memory &lt;30% = healthy). Post-generation regex safety filter strips false claims. Deterministic follow-up suggestions guide the admin to the next logical step.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">💡</div>
+       <div class="feature-text">
+        <h4>AI Insight (3-Tier Response Depth)</h4>
+        <p><strong>Lite</strong> (metric, comparison, trend): 40 tokens, 1 sentence, no Priority.<br><strong>Standard/Deep</strong> (all other intents): 80-220 tokens severity-adaptive. Priority Assessment only for warning/critical. Metric Guard STRICT RULES prevent false disk/memory claims. One deterministic follow-up suggestion per response.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">📈</div>
+       <div class="feature-text">
+        <h4>Trend Forecasting (Linear Regression)</h4>
+        <p>Predicts future metric values using linear regression on CPU, Memory, Disk, and Network data. Shows slope, rate of change, threshold breach dates, and overall risk level.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🔮</div>
+       <div class="feature-text">
+        <h4>Anomaly Explanation (LLM + Safety Filter)</h4>
+        <p>When Vector DB detects anomalies, LLM explains them in plain English with 9 strict prompt rules. Post-generation regex safety filter strips false disk claims (disk &lt;10%), false memory claims (memory &lt;30%), and cross-server causation phrases. Three-layer defence against hallucination.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🧬</div>
+       <div class="feature-text">
+        <h4>nomic-embed-text Embeddings</h4>
+        <p>Real 768-dimensional semantic embeddings via Ollama (fully offline). Metrics are converted to rich text descriptions with severity context, then embedded for cosine similarity matching.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🛑</div>
+       <div class="feature-text">
+        <h4>Stop Button &amp; Request Cancellation</h4>
+        <p>Cancel any in-progress query with the Stop button. Uses AbortController on frontend + Django cache-based tracking on backend for clean cancellation.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🔍</div>
+       <div class="feature-text">
+        <h4>Advanced Time Parsing</h4>
+        <p>Supports single dates (jan 5), date ranges (jan 4 to jan 7), hourly (10am to 2pm), and cross-day (jan4 2pm to jan5 6am).</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🧠</div>
+       <div class="feature-text">
+        <h4>Vector DB Intelligence (Cosine Similarity)</h4>
+        <p>ChromaDB with cosine distance metric. 60 records: 50 performance snapshots + 5 normal baselines + 5 incidents (realistic, data-matched). Runs ONLY for analysis intents - NOT for simple metric queries.</p>
+       </div>
+      </div>
+      <div class="feature-item">
+       <div class="feature-icon">🔒</div>
+       <div class="feature-text">
+        <h4>Fully Offline Operation</h4>
+        <p>All AI analysis runs locally. No cloud dependencies, no data leaving your infrastructure. Complete privacy and security.</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- LLM Call Chain -->
+  <section>
+   <div class="container">
+    <h2>LLM Call Chain</h2>
+    <p class="section-subtitle">Exactly which AI model calls happen for every user question</p>
+    <div class="flow-container" style="flex-wrap: wrap; gap: 1rem;">
+     <div class="flow-item" style="border-left: 3px solid var(--accent-llm);">
+      <div class="flow-icon">1</div>
+      <h3 style="color: var(--accent-llm);">Casual Check</h3>
+      <p><strong>Model:</strong> gemma3:1b<br><strong>Tokens:</strong> 5<br><strong>Purpose:</strong> Is this TECHNICAL or CASUAL?<br>Rejects non-server questions.</p>
+     </div>
+     <div class="flow-arrow">→</div>
+     <div class="flow-item" style="border-left: 3px solid var(--accent-llm);">
+      <div class="flow-icon">2</div>
+      <h3 style="color: var(--accent-llm);">Intent Classification</h3>
+      <p><strong>Model:</strong> gemma3:1b<br><strong>Tokens:</strong> 50<br><strong>Purpose:</strong> Extract SERVER, METRIC, TYPE (11 intents). Auto-corrects typos.</p>
+     </div>
+     <div class="flow-arrow">→</div>
+     <div class="flow-item" style="border-left: 3px solid var(--accent-secondary);">
+      <div class="flow-icon">3</div>
+      <h3 style="color: var(--accent-secondary);">Python Response</h3>
+      <p><strong>Model:</strong> None (deterministic)<br><strong>Purpose:</strong> Query TimescaleDB + ChromaDB. Multi-tier threshold logic builds structured response. No hallucination.</p>
+     </div>
+     <div class="flow-arrow">→</div>
+     <div class="flow-item" style="border-left: 3px solid var(--accent-llm);">
+      <div class="flow-icon">4</div>
+      <h3 style="color: var(--accent-llm);">AI Insight</h3>
+      <p><strong>Model:</strong> performance-insights<br><strong>Lite:</strong> 40 tokens (metric, trend, comparison)<br><strong>Standard:</strong> 80-220 tokens (severity-adaptive)<br>Has metric guard STRICT RULES.</p>
+     </div>
+    </div>
+    <div class="flow-container" style="flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
+     <div class="flow-item" style="border-left: 3px solid var(--accent-llm);">
+      <div class="flow-icon">5</div>
+      <h3 style="color: var(--accent-llm);">Priority Assessment</h3>
+      <p><strong>Model:</strong> performance-insights<br><strong>Tokens:</strong> 160<br><strong>Condition:</strong> Only fires for warning/critical AND non-lite intents. Skipped for metric, trend, comparison.</p>
+     </div>
+     <div class="flow-arrow">→</div>
+     <div class="flow-item" style="border-left: 3px solid var(--accent-llm);">
+      <div class="flow-icon">6</div>
+      <h3 style="color: var(--accent-llm);">Anomaly Explanation</h3>
+      <p><strong>Model:</strong> performance-insights<br><strong>Tokens:</strong> 200<br><strong>Condition:</strong> Only when Vector DB detects anomalies. Has 9 strict rules + post-generation regex safety filter.</p>
+     </div>
+     <div class="flow-arrow">→</div>
+     <div class="flow-item" style="border-left: 3px solid var(--accent-secondary);">
+      <div class="flow-icon">7</div>
+      <h3 style="color: var(--accent-secondary);">Follow-up Suggestion</h3>
+      <p><strong>Model:</strong> None (deterministic)<br><strong>Purpose:</strong> Pure Python dict mapping. One follow-up button per response. No LLM call.</p>
+     </div>
+    </div>
+    <div style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+     <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 1.5rem; border: 1px solid var(--border-color);">
+      <h4 style="color: var(--accent-llm); margin-bottom: 0.5rem;">Lite Query Example</h4>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;"><em>"What is the CPU of server2?"</em></p>
+      <p style="font-size: 0.85rem;">1. gemma3:1b → casual check (5 tokens)<br>2. gemma3:1b → intent: metric (50 tokens)<br>3. Python → query DB, format numbers<br>4. performance-insights → 1-sentence insight (40 tokens)<br><strong style="color: var(--accent-llm);">Total: 3 LLM calls, ~95 tokens</strong></p>
+     </div>
+     <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 1.5rem; border: 1px solid var(--border-color);">
+      <h4 style="color: var(--accent-llm); margin-bottom: 0.5rem;">Deep Query Example</h4>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;"><em>"Recommendations for server4"</em></p>
+      <p style="font-size: 0.85rem;">1. gemma3:1b → casual check (5 tokens)<br>2. gemma3:1b → intent: recommendation (50 tokens)<br>3. Python → query DB + ChromaDB + multi-tier logic<br>4. performance-insights → AI Insight (80-220 tokens)<br>5. performance-insights → Priority (160 tokens, if critical)<br>6. performance-insights → Anomaly Explain (200 tokens, if anomaly)<br><strong style="color: var(--accent-llm);">Total: 4-6 LLM calls, ~500 tokens</strong></p>
+     </div>
+    </div>
+   </div>
+  </section><!-- Technology Stack -->
+  <section id="tech">
+   <div class="container">
+    <h2>Technology Stack</h2>
+    <p class="section-subtitle">Modern tools and frameworks powering the system</p>
+    <div class="tech-grid">
+     <div class="tech-item">
+      <div class="tech-name">
+       Django + DRF
+      </div>
+      <div class="tech-desc">
+       REST API framework for backend services
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       Python 3.13
+      </div>
+      <div class="tech-desc">
+       Core application language
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       TimescaleDB
+      </div>
+      <div class="tech-desc">
+       PostgreSQL time-series extension
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       PostgreSQL
+      </div>
+      <div class="tech-desc">
+       Primary relational database
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       ChromaDB (Cosine)
+      </div>
+      <div class="tech-desc">
+       Vector database with cosine similarity
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       nomic-embed-text
+      </div>
+      <div class="tech-desc">
+       768-dim embedding model (274MB, offline)
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       performance-insights
+      </div>
+      <div class="tech-desc">
+       Custom Ollama model (gemma3:1b base)
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       ReportLab + Matplotlib
+      </div>
+      <div class="tech-desc">
+       PDF report generation with charts
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       Linear Regression
+      </div>
+      <div class="tech-desc">
+       Trend forecasting engine (no numpy)
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       LangChain
+      </div>
+      <div class="tech-desc">
+       RAG framework for advanced AI orchestration
+      </div>
+     </div>
+     <div class="tech-item">
+      <div class="tech-name">
+       Tailwind CSS + ECharts
+      </div>
+      <div class="tech-desc">
+       Frontend styling and interactive trend graphs
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Why This System is Different -->
+  <section>
+   <div class="container">
+    <h2>Why This System is Different</h2>
+    <p class="section-subtitle">Enterprise monitoring reimagined with vector intelligence</p>
+    <div class="grid">
+     <div class="card">
+      <div class="card-icon">
+       🔐
+      </div>
+      <h3>Offline AI</h3>
+      <p>All artificial intelligence runs locally with no cloud dependencies. Your data never leaves your infrastructure, ensuring maximum security and privacy.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       🧬
+      </div>
+      <h3>Hybrid AI Architecture</h3>
+      <p>Structured Python responses ensure accuracy (no hallucination) while severity-adaptive AI Insights add intelligence. Three-layer metric guard system: deterministic threshold logic + LLM prompt STRICT RULES + post-generation regex safety filter. Priority Assessment highlights the single most critical issue. nomic-embed-text provides 768-dim semantic embeddings for vector intelligence.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       📚
+      </div>
+      <h3>Incident Memory</h3>
+      <p>Remembers every incident and resolution. Leverages historical patterns to accelerate troubleshooting and prevent recurrence.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       🎓
+      </div>
+      <h3>Self-Learning System</h3>
+      <p>Continuously improves detection accuracy and recommendations. Adapts to changing workloads and traffic patterns automatically over time.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       🏢
+      </div>
+      <h3>Enterprise Architecture</h3>
+      <p>Built for production. Designed for scaling across multi-node infrastructure with persistent storage and high-availability patterns.</p>
+     </div>
+     <div class="card">
+      <div class="card-icon">
+       💬
+      </div>
+      <h3>Natural Language Interface</h3>
+      <p>Stop wrestling with dashboards. Ask questions in plain English and receive AI-powered analysis grounded in real metrics and incident history.</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- Future Roadmap -->
+  <section>
+   <div class="container">
+    <h2>Future Roadmap</h2>
+    <p class="section-subtitle">Planned features and enhancements</p>
+    <div class="roadmap-items">
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Multi-Node Clustering</h4>
+       <p>Distributed monitoring across multiple servers with peer-to-peer synchronization.</p>
+      </div>
+     </div>
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Advanced Forecasting</h4>
+       <p>Time-series forecasting models for predictive capacity planning and resource optimization.</p>
+      </div>
+     </div>
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Semantic Embeddings (nomic-embed-text)</h4>
+       <p>Real 768-dimensional embeddings for vector DB. Metrics converted to rich text descriptions with severity context before embedding.</p>
+      </div>
+     </div>
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Integration Plugins</h4>
+       <p>Webhooks and APIs for integration with ticketing systems, Slack, PagerDuty, and other tools.</p>
+      </div>
+     </div>
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Mobile Companion App</h4>
+       <p>iOS and Android app for monitoring and receiving alerts on the go with offline-first capabilities.</p>
+      </div>
+     </div>
+     <div class="roadmap-item">
+      <div class="roadmap-check">
+       ✓
+      </div>
+      <div class="roadmap-text">
+       <h4>Grafana Datasource Plugin</h4>
+       <p>Native Grafana datasource plugin for seamless integration with existing visualization workflows.</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Deployment Plan -->
+  <section>
+   <div class="container">
+    <h2>Deployment Plan</h2>
+    <p class="section-subtitle">Production deployment architecture and strategy</p>
+    <p style="text-align: center; color: #64748b; font-size: 0.9rem; margin-top: -10px; margin-bottom: 20px; font-style: italic;">
+      Note: This is a draft plan and may be adjusted based on requirements
+    </p>
+    <div class="flow-container">
+     <div class="flow-item">
+      <div class="flow-icon">
+       🔧
+      </div>
+      <h3>Phase 1: Docker Compose</h3>
+      <p>Production-ready orchestration for all services with secure environment configuration</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       ☁️
+      </div>
+      <h3>Phase 2: Azure VM</h3>
+      <p>Provision Ubuntu 22.04 LTS VM with Docker and network security groups</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       🚀
+      </div>
+      <h3>Phase 3: Deployment</h3>
+      <p>Clone repo, initialize services, run migrations, populate vector database</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       🌐
+      </div>
+      <h3>Phase 4: Nginx & SSL</h3>
+      <p>Reverse proxy, Let's Encrypt certificates, HTTPS redirects</p>
+     </div>
+    </div>
+    <div class="flow-container" style="margin-top: 1.5rem;">
+     <div class="flow-item">
+      <div class="flow-icon">
+       🔍
+      </div>
+      <h3>Phase 5: Monitoring</h3>
+      <p>Health checks, automated backups, log aggregation and rotation</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       📈
+      </div>
+      <h3>Phase 6: Performance</h3>
+      <p>Database optimization, Redis caching, resource limits, load testing</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       ✨
+      </div>
+      <h3>Phase 7: Hardening</h3>
+      <p>Production settings, rate limiting, firewall rules, security audit</p>
+     </div>
+     <div class="flow-arrow">
+      →
+     </div>
+     <div class="flow-item">
+      <div class="flow-icon">
+       ✅
+      </div>
+      <h3>Production Ready</h3>
+      <p>Fully deployed, secured, monitored, and optimized system</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- Footer -->
+  <footer>
+   <div class="footer-content">
+    <div class="footer-section">
+     <h3>About This System</h3>
+     <p>Performance Monitoring with AI &amp; Vector Intelligence represents a new generation of enterprise monitoring. Combining time-series analytics, vector embeddings, and local AI for intelligent, offline-first infrastructure monitoring.</p>
+    </div>
+    <div class="footer-section">
+     <h3>Quick Links</h3>
+     <ul class="footer-links">
+      <li><a href="#what">What It Does</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#tech">Tech Stack</a></li>
+     </ul>
+    </div>
+    <div class="footer-section">
+     <h3>Resources</h3>
+     <ul class="footer-links">
+      <li><a href="#" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+      <li><a href="#" target="_blank" rel="noopener noreferrer">Documentation</a></li>
+      <li><a href="#" target="_blank" rel="noopener noreferrer">API Reference</a></li>
+      <li><a href="mailto:contact@example.com">Get Support</a></li>
+     </ul>
+    </div>
+    <div class="footer-section">
+     <h3>Creator</h3>
+     <p><span class="footer-author">Built by Thiru</span></p>
+     <p>Systems Engineer | DevOps Architect | AI Engineering</p>
+     <p>Passionate about building production-grade monitoring and intelligence systems.</p>
+    </div>
+   </div>
+   <div class="footer-bottom">
+    <p>© 2026 System Performance Monitoring System. All rights reserved.</p>
+    <p class="footer-date">February 2026</p>
+   </div>
+  </footer>
+  <script>
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#') {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            });
+        });
+
+        // Animate elements on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animation = 'slideUpFade 0.6s ease-out forwards';
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        // Observe all cards
+        document.querySelectorAll('.card, .flow-item, .metric-card, .tech-item, .roadmap-item').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Theme Toggle Function
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            const currentTheme = html.getAttribute('data-theme');
+            
+            if (currentTheme === 'light') {
+                html.removeAttribute('data-theme');
+                themeIcon.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" style="width: 20px; height: 20px;"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                html.setAttribute('data-theme', 'light');
+                themeIcon.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" style="width: 20px; height: 20px;"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.getElementById('theme-icon').innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" style="width: 20px; height: 20px;"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>';
+        }
+    </script>
+</body>
+</html>
+
+

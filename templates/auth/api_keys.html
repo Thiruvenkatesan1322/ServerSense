@@ -1,0 +1,82 @@
+{% extends "auth/admin_base.html" %}
+{% block title %}API Keys · ServerSense{% endblock %}
+{% block nav_keys %}active{% endblock %}
+{% block body %}
+<h1>API Keys</h1>
+
+<div class="card">
+  <h2>Create new key</h2>
+  <p style="color: var(--text-secondary); font-size: 13px;">Keys expire after 90 days. The full key is shown only once on creation.</p>
+  <div style="display: flex; gap: 10px;">
+    <input type="text" id="key-name" placeholder="e.g., Grafana integration" maxlength="100"
+           style="flex:1; padding:9px 12px; border-radius:6px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-color);">
+    <button class="btn btn-primary" onclick="createKey()">Generate Key</button>
+  </div>
+  <div id="new-key-display" style="display:none; margin-top: 16px; padding: 14px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: 8px;">
+    <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Save this key now — it will not be shown again:</div>
+    <code id="new-key-value" style="word-break: break-all; font-size: 13px; color: var(--accent-green);"></code>
+    <button class="btn" style="margin-left: 12px;" onclick="copyKey()">Copy</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Active Keys</h2>
+  {% if keys %}
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Prefix</th><th>Created</th><th>Expires</th><th>Last Used</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for k in keys %}
+      <tr id="key-{{ k.id }}">
+        <td><strong>{{ k.name }}</strong></td>
+        <td><code>{{ k.key_prefix }}…</code></td>
+        <td>{{ k.created_at|date:"Y-m-d" }}</td>
+        <td>{{ k.expires_at|date:"Y-m-d" }}</td>
+        <td>{{ k.last_used_at|date:"Y-m-d H:i"|default:"Never" }}</td>
+        <td>
+          {% if k.is_active %}
+            <span class="badge badge-viewer">active</span>
+          {% else %}
+            <span class="badge badge-admin" style="background: rgba(239,68,68,0.15); color: #fca5a5;">expired</span>
+          {% endif %}
+        </td>
+        <td><button class="btn btn-danger" onclick="revokeKey({{ k.id }}, '{{ k.name }}')">Revoke</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">No API keys yet.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>How to use</h2>
+  <p style="font-size: 13px; color: var(--text-secondary);">Send the key in the <code>X-API-Key</code> header on every request:</p>
+  <pre style="background: var(--bg-tertiary); padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;">curl -H "X-API-Key: sk_xxxxxx" https://your-host/api/cpu-summary/</pre>
+</div>
+
+<script>
+async function createKey() {
+  const name = document.getElementById('key-name').value.trim();
+  if (!name) { alert('Please enter a name'); return; }
+  const r = await postJson('/auth/keys/create/', {name});
+  if (!r.success) { alert('Error: ' + (r.error || 'unknown')); return; }
+  document.getElementById('new-key-value').textContent = r.key;
+  document.getElementById('new-key-display').style.display = 'block';
+  document.getElementById('key-name').value = '';
+  setTimeout(() => location.reload(), 8000);
+}
+function copyKey() {
+  const txt = document.getElementById('new-key-value').textContent;
+  navigator.clipboard.writeText(txt);
+}
+async function revokeKey(id, name) {
+  if (!confirm(`Revoke key "${name}"? Tools using it will stop working immediately.`)) return;
+  const r = await postJson(`/auth/keys/${id}/revoke/`);
+  if (r.success) document.getElementById('key-' + id).remove();
+  else alert('Error: ' + (r.error || 'unknown'));
+}
+</script>
+{% endblock %}

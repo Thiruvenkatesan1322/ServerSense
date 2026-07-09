@@ -1,0 +1,89 @@
+{% extends "auth/admin_base.html" %}
+{% block title %}User Management · ServerSense{% endblock %}
+{% block nav_users %}active{% endblock %}
+{% block body %}
+<h1>User Management</h1>
+
+<div class="card">
+  <h2>Pending Approval ({{ pending_users|length }})</h2>
+  {% if pending_users %}
+  <table>
+    <thead>
+      <tr><th>Username</th><th>Name</th><th>Email</th><th>Requested</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for p in pending_users %}
+      <tr id="user-{{ p.user.id }}">
+        <td><strong>{{ p.user.username }}</strong></td>
+        <td>{{ p.user.first_name }} {{ p.user.last_name }}</td>
+        <td>{{ p.user.email|default:"—" }}</td>
+        <td>{{ p.created_at|date:"Y-m-d H:i" }}</td>
+        <td>
+          <button class="btn btn-success" onclick="approveUser({{ p.user.id }})">Approve</button>
+          <button class="btn btn-danger" onclick="rejectUser({{ p.user.id }})">Reject</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">No pending registrations.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>All Users ({{ all_users|length }})</h2>
+  <table>
+    <thead>
+      <tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Approved</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for p in all_users %}
+      <tr id="user-{{ p.user.id }}">
+        <td><strong>{{ p.user.username }}</strong>{% if p.user.is_superuser %} <span class="badge badge-admin">superuser</span>{% endif %}</td>
+        <td>{{ p.user.first_name }} {{ p.user.last_name }}</td>
+        <td>{{ p.user.email|default:"—" }}</td>
+        <td>
+          <select onchange="changeRole({{ p.user.id }}, this.value)">
+            <option value="admin" {% if p.role == "admin" %}selected{% endif %}>Admin</option>
+            <option value="viewer" {% if p.role == "viewer" %}selected{% endif %}>Viewer</option>
+          </select>
+        </td>
+        <td>{{ p.approved_at|date:"Y-m-d"|default:"—" }}</td>
+        <td>
+          {% if p.user != request.user %}
+          <button class="btn btn-danger" onclick="deleteUser({{ p.user.id }}, '{{ p.user.username }}')">Delete</button>
+          {% else %}
+          <span style="color: var(--text-secondary); font-size: 12px;">(you)</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+async function approveUser(id) {
+  const r = await postJson(`/auth/admin/users/${id}/approve/`);
+  if (r.success) document.getElementById('user-' + id).remove();
+  else alert('Error: ' + (r.error || 'unknown'));
+}
+async function rejectUser(id) {
+  if (!confirm('Reject and delete this registration?')) return;
+  const r = await postJson(`/auth/admin/users/${id}/reject/`);
+  if (r.success) document.getElementById('user-' + id).remove();
+  else alert('Error: ' + (r.error || 'unknown'));
+}
+async function changeRole(id, role) {
+  const r = await postJson(`/auth/admin/users/${id}/role/`, {role});
+  if (!r.success) alert('Error: ' + (r.error || 'unknown'));
+}
+async function deleteUser(id, name) {
+  if (!confirm(`Delete user "${name}"? This is permanent.`)) return;
+  const r = await postJson(`/auth/admin/users/${id}/delete/`);
+  if (r.success) document.getElementById('user-' + id).remove();
+  else alert('Error: ' + (r.error || 'unknown'));
+}
+</script>
+{% endblock %}

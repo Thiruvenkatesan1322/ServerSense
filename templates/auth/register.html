@@ -1,0 +1,56 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Request Access · ServerSense AI{% endblock %}
+{% block content %}
+  <h1>Request Access</h1>
+  <p class="subtitle">Create an account. An admin will approve before you can sign in.</p>
+
+  {% if errors %}
+    <div class="alert alert-error">
+      <strong>Please fix the following:</strong>
+      <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{% url 'auth-register' %}">
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="username">Username *</label>
+      <input type="text" id="username" name="username" value="{{ username|default:'' }}" required autofocus
+             pattern="[a-zA-Z0-9_.\-]{3,30}" title="3-30 chars: letters, digits, _, ., -">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="first_name">First name</label>
+        <input type="text" id="first_name" name="first_name" value="{{ first_name|default:'' }}">
+      </div>
+      <div class="field">
+        <label for="last_name">Last name</label>
+        <input type="text" id="last_name" name="last_name" value="{{ last_name|default:'' }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" value="{{ email|default:'' }}">
+    </div>
+
+    <div class="field">
+      <label for="password">Password *</label>
+      <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+      <div class="help">Min 8 chars · 1 uppercase · 1 digit</div>
+    </div>
+
+    <div class="field">
+      <label for="password2">Confirm password *</label>
+      <input type="password" id="password2" name="password2" required autocomplete="new-password">
+    </div>
+
+    <button type="submit" class="btn-primary">Request Account</button>
+  </form>
+
+  <div class="footer-link">
+    Already have an account? <a href="{% url 'auth-login' %}">Sign in</a>
+  </div>
+{% endblock %}

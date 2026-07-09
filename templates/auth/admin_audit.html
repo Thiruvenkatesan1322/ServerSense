@@ -1,0 +1,81 @@
+{% extends "auth/admin_base.html" %}
+{% block title %}Audit Log · ServerSense{% endblock %}
+{% block nav_audit %}active{% endblock %}
+{% block body %}
+<h1>Audit Log</h1>
+
+<div class="card">
+  <div style="display:flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+    <input type="text" id="filter-user" placeholder="Filter by username..."
+           style="padding:8px 12px; border-radius:6px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-color); font-size:13px;">
+    <select id="filter-action" style="padding:8px 12px; border-radius:6px; background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-color); font-size:13px;">
+      <option value="">All actions</option>
+      <option value="login">Login</option>
+      <option value="logout">Logout</option>
+      <option value="login_failed">Login Failed</option>
+      <option value="register">Register</option>
+      <option value="approve_user">Approve User</option>
+      <option value="reject_user">Reject User</option>
+      <option value="delete_user">Delete User</option>
+      <option value="role_change">Role Change</option>
+      <option value="chatbot_query">Chatbot Query</option>
+      <option value="export_csv">Export CSV</option>
+      <option value="export_pdf">Export PDF</option>
+      <option value="api_key_create">API Key Create</option>
+      <option value="api_key_delete">API Key Delete</option>
+      <option value="api_key_used">API Key Used</option>
+    </select>
+    <button class="btn btn-primary" onclick="loadAudit()">Filter</button>
+    <button class="btn" onclick="document.getElementById('filter-user').value=''; document.getElementById('filter-action').value=''; loadAudit();">Reset</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>IP</th><th>Details</th></tr>
+    </thead>
+    <tbody id="audit-rows">
+      <tr><td colspan="6" class="empty">Loading...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+async function loadAudit() {
+  const u = document.getElementById('filter-user').value.trim();
+  const a = document.getElementById('filter-action').value;
+  const params = new URLSearchParams();
+  if (u) params.set('username', u);
+  if (a) params.set('action', a);
+  params.set('limit', '300');
+
+  const tbody = document.getElementById('audit-rows');
+  tbody.innerHTML = '<tr><td colspan="6" class="empty">Loading...</td></tr>';
+
+  try {
+    const res = await fetch('/auth/admin/audit/api/?' + params.toString());
+    const data = await res.json();
+    if (!data.logs || data.logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No audit entries match.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.logs.map(log => `
+      <tr>
+        <td style="white-space:nowrap; font-family: monospace; font-size: 11px;">${new Date(log.timestamp).toLocaleString()}</td>
+        <td><strong>${escapeHtml(log.username)}</strong></td>
+        <td>${escapeHtml(log.action_display)}</td>
+        <td>${escapeHtml(log.target || '—')}</td>
+        <td style="font-family: monospace; font-size: 11px;">${escapeHtml(log.ip || '—')}</td>
+        <td><code style="font-size: 11px;">${escapeHtml(JSON.stringify(log.details))}</code></td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">Error loading audit log: ' + e + '</td></tr>';
+  }
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+loadAudit();
+</script>
+{% endblock %}

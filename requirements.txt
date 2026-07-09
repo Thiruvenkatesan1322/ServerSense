@@ -1,0 +1,36 @@
+# Django and Web Framework
+Django==5.0.1
+djangorestframework==3.14.0
+django-cors-headers==4.3.1
+
+# Database
+psycopg2-binary==2.9.11
+
+# Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+python-dateutil==2.8.2
+
+# AI and Machine Learning
+langchain>=0.1.0
+langchain-community>=0.0.13
+langchain-experimental>=0.0.47
+ollama>=0.1.0
+
+# Vector Database
+chromadb>=0.4.0
+
+# Database ORM
+sqlalchemy>=2.0.0
+
+# Presentation Generation
+python-pptx>=0.6.21
+
+# PDF Generation
+reportlab>=4.0.0
+matplotlib>=3.8.0
+
+# Utilities
+requests>=2.31.0
+pyspellchecker>=0.8.0
+python-dotenv>=1.0.0
