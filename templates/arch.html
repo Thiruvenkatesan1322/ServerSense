@@ -1,595 +1,1518 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SenseServer AI Architecture - Professional Diagram</title>
-  {% load static %}
-  <script src="{% static 'js/theme.js' %}"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Front-End Architecture — ServerSense</title>
+{% load static %}
+<script src="{% static 'js/theme.js' %}"></script>
+<link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+<style>
+/* ─── Reset & Base ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--fg);transition:background .2s,color .2s}
 
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 40px 20px;
-            min-height: 100vh;
-        }
+/* ─── Theme Variables ─── */
+:root{
+  --bg:#020617;--bg2:#0f172a;--bg3:#1e293b;--bg4:#0d1f3c;
+  --fg:#f1f5f9;--fg2:#94a3b8;--fg3:#64748b;
+  --accent:#06b6d4;--accent2:#3b82f6;--accent-glow:rgba(6,182,212,.25);
+  --border:rgba(148,163,184,.1);--border2:rgba(148,163,184,.18);
+  --shadow:0 4px 24px rgba(0,0,0,.5);
+  --drawer-bg:#0f172a;
+  --tb-bg:#0a1628;
+  --tag-bg:rgba(148,163,184,.1);
+  /* layer colours */
+  --lc1:#3b82f6;--lb1:rgba(30,64,175,.22);--lbr1:rgba(59,130,246,.35);
+  --lc2:#10b981;--lb2:rgba(6,78,59,.22);  --lbr2:rgba(16,185,129,.35);
+  --lc3:#8b5cf6;--lb3:rgba(91,33,182,.22);--lbr3:rgba(139,92,246,.35);
+  --lc4:#f59e0b;--lb4:rgba(146,64,14,.22);--lbr4:rgba(245,158,11,.35);
+  --lc5:#ef4444;--lb5:rgba(159,18,57,.22); --lbr5:rgba(239,68,68,.35);
+  --lc6:#14b8a6;--lb6:rgba(19,78,74,.22); --lbr6:rgba(20,184,166,.35);
+  --conn:#334155;--conn-hover:#64748b;
+}
+html.light{
+  --bg:#f1f5f9;--bg2:#ffffff;--bg3:#e2e8f0;--bg4:#dbeafe;
+  --fg:#0f172a;--fg2:#475569;--fg3:#94a3b8;
+  --border:rgba(148,163,184,.2);--border2:rgba(148,163,184,.35);
+  --shadow:0 4px 24px rgba(0,0,0,.12);
+  --drawer-bg:#ffffff;--tb-bg:#f8fafc;--tag-bg:rgba(0,0,0,.06);
+  --lb1:rgba(219,234,254,.85);--lbr1:rgba(59,130,246,.4);
+  --lb2:rgba(209,250,229,.85);--lbr2:rgba(16,185,129,.4);
+  --lb3:rgba(237,233,254,.85);--lbr3:rgba(139,92,246,.4);
+  --lb4:rgba(254,243,199,.85);--lbr4:rgba(245,158,11,.4);
+  --lb5:rgba(255,228,230,.85);--lbr5:rgba(239,68,68,.4);
+  --lb6:rgba(204,251,241,.85);--lbr6:rgba(20,184,166,.4);
+  --conn:#cbd5e1;
+}
 
-        .container {
-            max-width: 1800px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            padding: 50px;
-        }
+/* ─── App Layout ─── */
+#app{display:flex;flex-direction:column;height:100vh;width:100vw;overflow:hidden}
 
-        .header {
-            text-align: center;
-            margin-bottom: 50px;
-        }
+/* ─── Toolbar ─── */
+#tb{
+  display:flex;align-items:center;gap:6px;padding:0 10px;
+  height:50px;flex-shrink:0;
+  background:var(--tb-bg);border-bottom:1px solid var(--border2);
+  z-index:40;flex-wrap:nowrap;overflow:hidden;
+}
+.tb-brand{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-right:4px}
+.tb-brand-text{font-size:13px;font-weight:700;color:var(--fg);white-space:nowrap}
+.tb-sep-v{width:1px;height:22px;background:var(--border2);flex-shrink:0;margin:0 2px}
+.tb-mid{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow:hidden}
+.tb-right{display:flex;align-items:center;gap:3px;flex-shrink:0;margin-left:4px}
 
-        h1 {
-            color: #1a1a2e;
-            font-size: 36px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            letter-spacing: -0.5px;
-        }
+/* Search */
+.tb-search-wrap{position:relative;min-width:0;flex:1;max-width:240px}
+.tb-search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--fg3);pointer-events:none}
+#search-inp{
+  width:100%;height:32px;padding:0 8px 0 28px;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:7px;
+  color:var(--fg);font-size:12px;outline:none;
+}
+#search-inp::placeholder{color:var(--fg3)}
+#search-inp:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
 
-        .subtitle {
-            color: #64748b;
-            font-size: 18px;
-            font-weight: 400;
-        }
+/* Selects */
+.tb-select{
+  height:32px;padding:0 8px;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:7px;color:var(--fg);font-size:11px;cursor:pointer;outline:none;
+  max-width:150px;
+}
+.tb-select:focus{border-color:var(--accent)}
+.tb-flow-wrap{display:flex;align-items:center;gap:3px}
 
-        .diagram-wrapper {
-            overflow-x: auto;
-            margin-bottom: 40px;
-        }
+/* Buttons */
+.btn-icon{
+  display:flex;align-items:center;justify-content:center;
+  min-width:30px;height:30px;padding:0 6px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  color:var(--fg2);font-size:13px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.btn-icon:hover{background:var(--bg4);color:var(--accent);border-color:var(--accent)}
+.btn-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-icon.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-sm{
+  height:26px;padding:0 10px;border-radius:6px;font-size:11px;font-weight:600;
+  background:var(--bg3);border:1px solid var(--border2);color:var(--fg2);
+  cursor:pointer;transition:background .15s;
+}
+.btn-sm:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-sm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-        svg {
-            display: block;
-            margin: 0 auto;
-        }
+/* ─── Main Area ─── */
+#main{display:flex;flex:1;overflow:hidden;position:relative}
 
-        /* Component Styles */
-        .component-box {
-            fill: white;
-            stroke-width: 2.5;
-        }
+/* ─── Canvas ─── */
+#canvas-wrap{
+  flex:1;overflow:hidden;position:relative;cursor:grab;background:var(--bg);
+}
+#canvas-wrap.panning{cursor:grabbing}
+#arch-svg{width:100%;height:100%;display:block;user-select:none;touch-action:none}
 
-        .component-shadow {
-            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
-        }
+/* ─── Drawer ─── */
+#drawer{
+  width:390px;flex-shrink:0;
+  background:var(--drawer-bg);border-left:1px solid var(--border2);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+  position:absolute;right:0;top:0;bottom:0;z-index:30;
+}
+#drawer.open{transform:translateX(0)}
+.drawer-hdr{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.d-icon{font-size:26px;line-height:1;flex-shrink:0}
+.d-title-wrap{flex:1;min-width:0}
+.d-title{font-size:15px;font-weight:700;color:var(--fg);line-height:1.2}
+.d-layer-tag{
+  display:inline-block;margin-top:4px;
+  padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;
+}
+.drawer-body{flex:1;overflow-y:auto;padding:14px 16px}
+.drawer-body::-webkit-scrollbar{width:5px}
+.drawer-body::-webkit-scrollbar-track{background:transparent}
+.drawer-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.d-section{margin-bottom:16px}
+.d-section-title{
+  font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fg3);margin-bottom:7px;
+}
+.d-text{font-size:12px;color:var(--fg2);line-height:1.6}
+.d-tags{display:flex;flex-wrap:wrap;gap:5px}
+.d-tag{
+  padding:3px 8px;border-radius:10px;font-size:10px;font-weight:600;
+  background:var(--tag-bg);color:var(--fg2);border:1px solid var(--border);
+}
+.d-files{list-style:none}
+.d-files li{
+  font-size:11px;font-family:'JetBrains Mono','Fira Code',monospace;
+  color:var(--accent2);padding:2px 0;border-bottom:1px solid var(--border);
+}
+.d-files li:last-child{border:none}
+.d-endpoints{list-style:none}
+.d-endpoints li{
+  font-size:11px;font-family:'JetBrains Mono','Fira Code',monospace;
+  color:#10b981;padding:2px 0;
+}
+.d-inout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.d-io-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.d-io-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--fg3);margin-bottom:4px}
+.d-io-text{font-size:11px;color:var(--fg2);line-height:1.5}
 
-        .arrow {
-            stroke-width: 2.5;
-            fill: none;
-            marker-end: url(#arrowhead);
-        }
+/* ─── Legend ─── */
+#legend{
+  height:38px;flex-shrink:0;background:var(--tb-bg);
+  border-top:1px solid var(--border);display:flex;align-items:center;
+  padding:0 12px;gap:0;overflow-x:auto;position:relative;z-index:10;
+}
+#legend::-webkit-scrollbar{height:3px}
+#legend::-webkit-scrollbar-thumb{background:var(--border2)}
+.legend-lbl{font-size:10px;color:var(--fg3);font-weight:600;margin-right:10px;flex-shrink:0}
+.legend-items{display:flex;gap:14px;align-items:center;flex:1}
+.legend-item{
+  display:flex;align-items:center;gap:5px;
+  font-size:10px;color:var(--fg2);white-space:nowrap;cursor:pointer;
+  padding:2px 6px;border-radius:5px;transition:background .15s;
+}
+.legend-item:hover{background:var(--bg3)}
+.legend-item.active{background:var(--bg3);font-weight:700;color:var(--fg)}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.legend-sep{width:1px;height:18px;background:var(--border2);flex-shrink:0;margin:0 10px}
+#stats-bar{display:flex;gap:16px;font-size:10px;color:var(--fg3);flex-shrink:0}
+.stat-item{display:flex;gap:4px;align-items:center}
+.stat-val{font-weight:700;color:var(--fg2)}
 
-        .arrow-label {
-            font-size: 11px;
-            fill: #64748b;
-            font-weight: 500;
-        }
+/* ─── Flow Panel ─── */
+#flow-panel{
+  position:absolute;bottom:48px;left:50%;transform:translateX(-50%);
+  background:var(--bg3);border:1px solid rgba(245,158,11,.5);border-radius:12px;
+  padding:10px 14px;z-index:50;display:flex;flex-direction:column;gap:7px;
+  max-width:640px;width:calc(100% - 80px);box-shadow:var(--shadow);
+}
+.fp-header{display:flex;align-items:center;justify-content:space-between}
+.fp-name{font-size:11px;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.05em}
+.fp-text{font-size:12px;color:var(--fg);line-height:1.5}
+.fp-nav{display:flex;align-items:center;gap:8px}
+.fp-count{font-size:11px;color:var(--fg3);flex:1;text-align:center}
 
-        /* Typography */
-        .title-text {
-            font-size: 17px;
-            font-weight: 700;
-            fill: #1a1a2e;
-        }
+/* ─── Zoom hint ─── */
+#zoom-hint{
+  position:absolute;bottom:52px;right:12px;
+  font-size:10px;color:var(--fg3);background:var(--bg3);
+  padding:3px 8px;border-radius:5px;pointer-events:none;opacity:.7;
+}
 
-        .body-text {
-            font-size: 13px;
-            fill: #475569;
-            font-weight: 500;
-        }
+/* ─── SVG node & connection styles (also embedded in SVG defs for export) ─── */
+.node-rect{cursor:pointer;transition:filter .15s}
+.node-rect:hover,.node-g:focus .node-rect{filter:brightness(1.25)}
+.node-g:focus-visible .node-rect{stroke-width:3 !important;filter:brightness(1.3)}
+.node-g:focus{outline:none}
+.node-title{pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.node-sub{pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,sans-serif;opacity:.75}
+.node-icon{pointer-events:none;font-family:system-ui,sans-serif}
 
-        .detail-text {
-            font-size: 12px;
-            fill: #64748b;
-            font-weight: 400;
-        }
+.conn-path{fill:none;stroke:var(--conn);stroke-width:1.4;opacity:.55;
+  marker-end:url(#arrowhead);transition:stroke .2s,opacity .2s;pointer-events:none}
+.conn-path.skip{stroke-dasharray:5 3;opacity:.35}
+.conn-path.active-flow{stroke:var(--lc4) !important;stroke-width:2.5;opacity:1 !important;
+  marker-end:url(#arrowhead-flow);stroke-dasharray:none}
+.conn-path.flow-anim{stroke-dasharray:10 5;
+  animation:flow-anim .8s linear infinite}
+.conn-path.faded{opacity:.08 !important}
+.node-g.faded .node-rect{opacity:.2}
+.node-g.faded .node-title,.node-g.faded .node-sub,.node-g.faded .node-icon{opacity:.2}
+.node-g.highlighted .node-rect{filter:brightness(1.3);stroke-width:2.5 !important}
+.layer-bg{pointer-events:none}
 
-        .badge-text {
-            font-size: 11px;
-            fill: white;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
+@keyframes flow-anim{from{stroke-dashoffset:15}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){
+  .conn-path.flow-anim{animation:none;stroke-dasharray:8 4}
+}
 
-        /* Color Palette */
-        .layer-user { 
-            stroke: #3b82f6;
-            fill: #eff6ff;
-        }
-        
-        .layer-ai { 
-            stroke: #f59e0b;
-            fill: #fffbeb;
-        }
-        
-        .layer-data { 
-            stroke: #8b5cf6;
-            fill: #f5f3ff;
-        }
-        
-        .layer-storage { 
-            stroke: #10b981;
-            fill: #ecfdf5;
-        }
-        
-        .layer-output { 
-            stroke: #ec4899;
-            fill: #fdf2f8;
-        }
+/* ─── Focus ring for keyboard nav ─── */
+.node-g:focus-visible{outline:none}
+.node-g:focus-visible .node-rect{stroke:#ffffff !important;stroke-width:3 !important;filter:drop-shadow(0 0 6px var(--accent))}
 
-        .layer-special {
-            stroke: #06b6d4;
-            fill: #ecfeff;
-        }
+/* ─── Print ─── */
+@media print{
+  #tb,#legend,#drawer,#flow-panel,#zoom-hint{display:none !important}
+  #main{display:block;height:auto}
+  #canvas-wrap{overflow:visible;height:auto;cursor:default}
+  #arch-svg{width:100%;height:auto}
+  body{overflow:visible}
+  #app{height:auto;overflow:visible}
+}
 
-        /* Badges */
-        .badge {
-            rx: 4;
-        }
-
-        .badge-primary { fill: #3b82f6; }
-        .badge-warning { fill: #f59e0b; }
-        .badge-success { fill: #10b981; }
-        .badge-purple { fill: #8b5cf6; }
-        .badge-pink { fill: #ec4899; }
-        .badge-cyan { fill: #06b6d4; }
-
-        /* Arrows */
-        .arrow-primary { stroke: #475569; }
-        .arrow-warning { stroke: #475569; }
-        .arrow-success { stroke: #475569; }
-        .arrow-purple { stroke: #475569; }
-
-        /* Legend */
-        .legend {
-            margin-top: 50px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            padding: 0 20px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
-            background: #f8fafc;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-        }
-
-        .legend-icon {
-            width: 40px;
-            height: 32px;
-            border-radius: 6px;
-            border: 2.5px solid;
-            flex-shrink: 0;
-        }
-
-        .legend-label {
-            font-size: 14px;
-            color: #334155;
-            font-weight: 600;
-        }
-
-        /* Stats Section */
-        .stats {
-            margin-top: 40px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-            padding: 0 20px;
-        }
-
-        .stat-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 24px;
-            border-radius: 12px;
-            color: white;
-        }
-
-        .stat-value {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-
-        .stat-label {
-            font-size: 14px;
-            opacity: 0.9;
-            font-weight: 500;
-        }
-
-        .tech-stack {
-            margin-top: 40px;
-            padding: 24px;
-            background: #f8fafc;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-        }
-
-        .tech-stack h3 {
-            color: #1a1a2e;
-            font-size: 18px;
-            margin-bottom: 16px;
-            font-weight: 700;
-        }
-
-        .tech-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-        }
-
-        .tech-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 14px;
-            background: white;
-            border-radius: 8px;
-            font-size: 13px;
-            color: #475569;
-            font-weight: 500;
-            border: 1px solid #e2e8f0;
-        }
-
-        .tech-icon {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-
-        @media print {
-            body {
-                background: white;
-                padding: 0;
-            }
-            .container {
-                box-shadow: none;
-            }
-        }
-    </style>
+/* ─── Responsive ─── */
+@media(max-width:768px){
+  .tb-brand-text{display:none}
+  .tb-search-wrap{max-width:140px}
+  .tb-select{max-width:110px}
+  #drawer{width:100%;position:absolute;right:0;left:0}
+  #flow-panel{width:calc(100% - 20px)}
+}
+@media(max-width:500px){
+  #btn-fit,#btn-reset{display:none}
+  .tb-select{display:none}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>SenseServer AI Performance Monitoring System</h1>
-            <p class="subtitle">Hybrid Architecture: Deterministic Python + LLM Intelligence</p>
-        </div>
+<div id="app">
 
-        <div class="diagram-wrapper">
-            <svg width="1600" height="1350" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1350">
-                <defs>
-                    <!-- Arrow markers - all same color -->
-                    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-                        <polygon points="0 0, 10 3, 0 6" fill="#475569" />
-                    </marker>
-                </defs>
-
-                <!-- LAYER 1: User Input -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-user" x="630" y="20" width="380" height="95" rx="12"/>
-                    <rect class="badge badge-primary" x="650" y="32" width="85" height="22"/>
-                    <text class="badge-text" x="692" y="47" text-anchor="middle">LAYER 1</text>
-                    <text class="title-text" x="820" y="75" text-anchor="middle">User Input</text>
-                    <text class="detail-text" x="820" y="95" text-anchor="middle">"Show recommendations for prod-server-01"</text>
-                </g>
-
-                <!-- Arrow -->
-                <path class="arrow arrow-primary" d="M 820 115 L 820 145" marker-end="url(#arrowhead)"/>
-
-                <!-- LAYER 1.5: Conversation Memory -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-special" x="530" y="145" width="580" height="100" rx="12"/>
-                    <rect class="badge badge-cyan" x="550" y="157" width="130" height="22"/>
-                    <text class="badge-text" x="615" y="172" text-anchor="middle">MEMORY</text>
-                    <text class="title-text" x="820" y="195" text-anchor="middle">Conversation Memory (Session-Based)</text>
-                    <text class="detail-text" x="820" y="215" text-anchor="middle">5 Follow-up Patterns • 20 Exchanges/Session • 1-Hour TTL • Django Cache</text>
-                    <text class="detail-text" x="820" y="232" text-anchor="middle">Resolves: "what about memory?" • "and for Server2?" • "more details"</text>
-                </g>
-
-                <!-- Arrow -->
-                <path class="arrow arrow-primary" d="M 820 245 L 820 285" marker-end="url(#arrowhead)"/>
-
-                <!-- LAYER 2: NLP Autocorrect -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-ai" x="500" y="285" width="640" height="120" rx="12"/>
-                    <rect class="badge badge-warning" x="520" y="297" width="85" height="22"/>
-                    <text class="badge-text" x="562" y="312" text-anchor="middle">LAYER 2</text>
-                    <text class="title-text" x="820" y="335" text-anchor="middle">NLP Autocorrect (Pre-Processing)</text>
-                    <text class="detail-text" x="820" y="358" text-anchor="middle">Fuzzy String Matching • Adaptive Cutoffs (0.55-0.75) • ~100 Domain Terms</text>
-                    <text class="detail-text" x="820" y="378" text-anchor="middle">Technology: Python difflib.SequenceMatcher</text>
-                    <text class="detail-text" x="820" y="395" text-anchor="middle">No Hardcoded Typo Maps • Intelligent Pattern Detection</text>
-                </g>
-
-                <!-- Arrow -->
-                <path class="arrow arrow-warning" d="M 820 405 L 820 440" marker-end="url(#arrowhead-warning)"/>
-
-                <!-- LAYER 3: Intent Classification + Tool Router -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-ai" x="420" y="440" width="800" height="165" rx="12"/>
-                    <rect class="badge badge-warning" x="440" y="452" width="85" height="22"/>
-                    <text class="badge-text" x="482" y="467" text-anchor="middle">LAYER 3</text>
-                    <text class="title-text" x="820" y="490" text-anchor="middle">Intent Classification + Tool Router (LLM)</text>
-                    <text class="detail-text" x="820" y="512" text-anchor="middle">Model: performance-insights (gemma3:1b-it-q4_K_M custom) • Temperature: 0.1 • Ollama Runtime</text>
-                    <text class="body-text" x="820" y="537" text-anchor="middle">12 Intent Types: metric | comparison | alerts | trend | full_analysis | recommendation</text>
-                    <text class="body-text" x="820" y="558" text-anchor="middle">troubleshooting | root_cause | compound | health | csv_data | pdf_report</text>
-                    <text class="detail-text" x="820" y="577" text-anchor="middle">Tool Router: 12 tools • JSON definitions • Auto parameter extraction • Heuristic pre-filter</text>
-                    <text class="detail-text" x="820" y="595" text-anchor="middle">Classifies: TECHNICAL vs CASUAL • Extracts: servers, metrics, date ranges</text>
-                </g>
-
-                <!-- Branching arrows to data sources -->
-                <path class="arrow arrow-primary" d="M 820 605 L 820 650" marker-end="url(#arrowhead)"/>
-                <path class="arrow arrow-success" d="M 820 650 L 250 650 L 250 690" marker-end="url(#arrowhead-success)"/>
-                <path class="arrow arrow-purple" d="M 820 650 L 550 650 L 550 690" marker-end="url(#arrowhead-purple)"/>
-                <path class="arrow arrow-success" d="M 820 650 L 1090 650 L 1090 690" marker-end="url(#arrowhead-success)"/>
-                <path class="arrow arrow-purple" d="M 820 650 L 1320 650 L 1320 690" marker-end="url(#arrowhead-purple)"/>
-
-                <!-- LAYER 4: Data Sources -->
-                
-                <!-- TimescaleDB -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-storage" x="80" y="690" width="340" height="155" rx="12"/>
-                    <rect class="badge badge-success" x="100" y="702" width="120" height="22"/>
-                    <text class="badge-text" x="160" y="717" text-anchor="middle">TIMESCALEDB</text>
-                    <text class="title-text" x="250" y="745" text-anchor="middle">Time-Series Metrics</text>
-                    <text class="detail-text" x="250" y="767" text-anchor="middle">PostgreSQL 16 + TimescaleDB Extension</text>
-                    <text class="body-text" x="100" y="792" text-anchor="start">• nmon_cpu_analytics</text>
-                    <text class="body-text" x="100" y="811" text-anchor="start">• nmon_memory_analytics</text>
-                    <text class="body-text" x="100" y="830" text-anchor="start">• nmon_disk_analytics</text>
-                </g>
-
-                <!-- Python Processing -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-data" x="450" y="690" width="320" height="155" rx="12"/>
-                    <rect class="badge badge-purple" x="470" y="702" width="140" height="22"/>
-                    <text class="badge-text" x="540" y="717" text-anchor="middle">DATA PROCESSING</text>
-                    <text class="title-text" x="610" y="745" text-anchor="middle">Python Engine</text>
-                    <text class="body-text" x="470" y="770" text-anchor="start">• SQL Queries (psycopg2)</text>
-                    <text class="body-text" x="470" y="789" text-anchor="start">• Regex Pattern Matching</text>
-                    <text class="body-text" x="470" y="808" text-anchor="start">• Threshold Detection Logic</text>
-                    <text class="body-text" x="470" y="827" text-anchor="start">• Linear Regression Forecast</text>
-                </g>
-
-                <!-- ChromaDB -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-storage" x="800" y="690" width="340" height="155" rx="12"/>
-                    <rect class="badge badge-success" x="820" y="702" width="115" height="22"/>
-                    <text class="badge-text" x="877" y="717" text-anchor="middle">VECTOR STORE</text>
-                    <text class="title-text" x="970" y="745" text-anchor="middle">ChromaDB</text>
-                    <text class="detail-text" x="970" y="767" text-anchor="middle">Embeddings: nomic-embed-text (768-dim)</text>
-                    <text class="body-text" x="820" y="792" text-anchor="start">• Anomaly Detection (70% threshold)</text>
-                    <text class="body-text" x="820" y="811" text-anchor="start">• Top 3 Similar Incidents</text>
-                    <text class="body-text" x="820" y="830" text-anchor="start">• Baseline Pattern Comparison</text>
-                </g>
-
-                <!-- LangChain RAG -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-data" x="1170" y="690" width="300" height="155" rx="12"/>
-                    <rect class="badge badge-purple" x="1190" y="702" width="120" height="22"/>
-                    <text class="badge-text" x="1250" y="717" text-anchor="middle">RAG PIPELINE</text>
-                    <text class="title-text" x="1320" y="745" text-anchor="middle">LangChain</text>
-                    <text class="body-text" x="1190" y="770" text-anchor="start">• LCEL Chains (4 Prompts)</text>
-                    <text class="body-text" x="1190" y="789" text-anchor="start">• Conversational Analysis</text>
-                    <text class="body-text" x="1190" y="808" text-anchor="start">• Cross-Server Patterns</text>
-                    <text class="body-text" x="1190" y="827" text-anchor="start">• Historical Context</text>
-                </g>
-
-                <!-- Converging arrows -->
-                <path class="arrow arrow-success" d="M 250 845 L 250 885 L 540 885 L 540 920" marker-end="url(#arrowhead-success)"/>
-                <path class="arrow arrow-purple" d="M 610 845 L 610 920" marker-end="url(#arrowhead-purple)"/>
-                <path class="arrow arrow-success" d="M 970 845 L 970 885 L 730 885 L 730 920" marker-end="url(#arrowhead-success)"/>
-                <path class="arrow arrow-purple" d="M 1320 845 L 1320 885 L 880 885 L 880 920" marker-end="url(#arrowhead-purple)"/>
-
-                <!-- LAYER 5: Response Generation -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-output" x="240" y="920" width="740" height="175" rx="12"/>
-                    <rect class="badge badge-pink" x="260" y="932" width="160" height="22"/>
-                    <text class="badge-text" x="340" y="947" text-anchor="middle">RESPONSE ENGINE</text>
-                    <text class="title-text" x="610" y="970" text-anchor="middle">Hybrid Response Generation</text>
-                    
-                    <rect class="badge badge-primary" x="260" y="990" width="200" height="20"/>
-                    <text class="badge-text" x="360" y="1004" text-anchor="middle" font-size="10">PYTHON STRUCTURED (9 INTENTS)</text>
-                    <text class="body-text" x="260" y="1025" text-anchor="start">• Deterministic Logic - Zero Hallucinations</text>
-                    <text class="body-text" x="260" y="1044" text-anchor="start">• Enhanced Recommendations (Status + Correlation + Projection)</text>
-                    <text class="body-text" x="260" y="1063" text-anchor="start">• Peak-Aware Severity (CPU≥95%, Saturation>500=CRITICAL)</text>
-                    <text class="body-text" x="260" y="1082" text-anchor="start">• Linux Commands (sar, vmstat, iostat, iftop)</text>
-                </g>
-
-                <!-- AI Insight Box -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-ai" x="1010" y="920" width="360" height="175" rx="12"/>
-                    <rect class="badge badge-warning" x="1030" y="932" width="140" height="22"/>
-                    <text class="badge-text" x="1100" y="947" text-anchor="middle">LLM ENRICHMENT</text>
-                    <text class="title-text" x="1190" y="970" text-anchor="middle">AI Insight Layer</text>
-                    <text class="detail-text" x="1190" y="992" text-anchor="middle">Temperature: 0.3 • Adaptive Tokens</text>
-                    
-                    <text class="body-text" x="1030" y="1017" text-anchor="start">Response Depth Tiers:</text>
-                    <text class="detail-text" x="1030" y="1037" text-anchor="start">• Lite (40 tokens): metric, trend</text>
-                    <text class="detail-text" x="1030" y="1055" text-anchor="start">• Standard (80-220): alerts, health</text>
-                    <text class="detail-text" x="1030" y="1073" text-anchor="start">• Deep (80-220): full analysis</text>
-                    <text class="detail-text" x="1030" y="1090" text-anchor="start">+ Priority + Anomaly Explanation</text>
-                </g>
-
-                <!-- Final arrow -->
-                <path class="arrow arrow-pink" d="M 610 1095 L 610 1145" marker-end="url(#arrowhead)"/>
-                <path class="arrow arrow-warning" d="M 1190 1095 L 1190 1125 L 850 1125 L 850 1145" marker-end="url(#arrowhead-warning)"/>
-
-                <!-- LAYER 6: Output -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-user" x="150" y="1145" width="1300" height="130" rx="12"/>
-                    <rect class="badge badge-primary" x="170" y="1157" width="160" height="22"/>
-                    <text class="badge-text" x="250" y="1172" text-anchor="middle">FINAL OUTPUT</text>
-                    <text class="title-text" x="800" y="1195" text-anchor="middle">User Response (SSE Streaming)</text>
-                    <text class="body-text" x="800" y="1218" text-anchor="middle">✓ Structured Data (Python) • ✓ AI Insight Summary • ✓ Priority Assessment • ✓ Trend Forecast (Linear Regression)</text>
-                    <text class="body-text" x="800" y="1238" text-anchor="middle">✓ Interactive Graphs (ECharts) • ✓ Download Links (CSV/PDF via ReportLab+Matplotlib) • ✓ Follow-up Suggestions</text>
-                    <text class="body-text" x="800" y="1258" text-anchor="middle">✓ Conversation Memory (Session Context) • ✓ New Chat Button • ✓ Context Resolution Banner</text>
-                </g>
-
-                <!-- Side Panel: Intent Breakdown -->
-                <g class="component-shadow">
-                    <rect class="component-box layer-special" x="1280" y="60" width="300" height="500" rx="12"/>
-                    <rect class="badge badge-cyan" x="1300" y="67" width="110" height="22"/>
-                    <text class="badge-text" x="1355" y="82" text-anchor="middle">INTENT TYPES</text>
-                    <text class="title-text" x="1430" y="110" text-anchor="middle">12 Categories</text>
-                    
-                    <text class="body-text" x="1300" y="140" text-anchor="start">Pass-Through (4):</text>
-                    <text class="detail-text" x="1305" y="159" text-anchor="start">• metric</text>
-                    <text class="detail-text" x="1305" y="175" text-anchor="start">• comparison</text>
-                    <text class="detail-text" x="1305" y="191" text-anchor="start">• alerts</text>
-                    <text class="detail-text" x="1305" y="207" text-anchor="start">• trend</text>
-                    
-                    <text class="body-text" x="1300" y="235" text-anchor="start">Python-Built (5):</text>
-                    <text class="detail-text" x="1305" y="254" text-anchor="start">• full_analysis</text>
-                    <text class="detail-text" x="1305" y="270" text-anchor="start">• recommendation</text>
-                    <text class="detail-text" x="1305" y="286" text-anchor="start">• troubleshooting</text>
-                    <text class="detail-text" x="1305" y="302" text-anchor="start">• root_cause</text>
-                    <text class="detail-text" x="1305" y="318" text-anchor="start">• compound</text>
-                    
-                    <text class="body-text" x="1300" y="346" text-anchor="start">LLM-Full Response (1):</text>
-                    <text class="detail-text" x="1305" y="365" text-anchor="start">• health (+ widget)</text>
-                    
-                    <text class="body-text" x="1300" y="393" text-anchor="start">Special Export (2):</text>
-                    <text class="detail-text" x="1305" y="412" text-anchor="start">• csv_data</text>
-                    <text class="detail-text" x="1305" y="428" text-anchor="start">• pdf_report</text>
-                    
-                    <text class="body-text" x="1300" y="460" text-anchor="start">AI Modules:</text>
-                    <text class="detail-text" x="1305" y="479" text-anchor="start">• Conversation Memory</text>
-                    <text class="detail-text" x="1305" y="495" text-anchor="start">• Tool Router (12 tools)</text>
-                    <text class="detail-text" x="1305" y="511" text-anchor="start">• LangChain LCEL (4 chains)</text>
-                    <text class="detail-text" x="1305" y="527" text-anchor="start">• NLP Autocorrect</text>
-                    <text class="detail-text" x="1305" y="543" text-anchor="start">• Peak-Aware Severity</text>
-                </g>
-
-            </svg>
-        </div>
-
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-icon layer-user" style="background: #eff6ff; border-color: #3b82f6;"></div>
-                <span class="legend-label">User Interface Layer</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon layer-ai" style="background: #fffbeb; border-color: #f59e0b;"></div>
-                <span class="legend-label">AI/LLM Processing</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon layer-data" style="background: #f5f3ff; border-color: #8b5cf6;"></div>
-                <span class="legend-label">Data Processing</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon layer-storage" style="background: #ecfdf5; border-color: #10b981;"></div>
-                <span class="legend-label">Storage & Retrieval</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon layer-output" style="background: #fdf2f8; border-color: #ec4899;"></div>
-                <span class="legend-label">Response Generation</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon layer-special" style="background: #ecfeff; border-color: #06b6d4;"></div>
-                <span class="legend-label">Memory & Tool Routing</span>
-            </div>
-        </div>
-
-        <div class="stats">
-            <div class="stat-card">
-                <div class="stat-value">0€</div>
-                <div class="stat-label">API Costs (Offline Ollama)</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-value">12</div>
-                <div class="stat-label">Intent Types Classified</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-value">9/12</div>
-                <div class="stat-label">Python-Driven (No Hallucinations)</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-value">70%</div>
-                <div class="stat-label">Anomaly Detection Threshold</div>
-            </div>
-        </div>
-
-        <div class="tech-stack">
-            <h3>Technology Stack</h3>
-            <div class="tech-grid">
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #3b82f6;"></div>
-                    Django 5.0.1 + DRF
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #10b981;"></div>
-                    PostgreSQL 16
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #10b981;"></div>
-                    TimescaleDB Extension
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #8b5cf6;"></div>
-                    ChromaDB Vector DB
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #f59e0b;"></div>
-                    Ollama (gemma3:1b-it-q4_K_M)
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #f59e0b;"></div>
-                    nomic-embed-text
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #8b5cf6;"></div>
-                    LangChain RAG
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #06b6d4;"></div>
-                    Conversation Memory
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #ec4899;"></div>
-                    Tool Router (12 Tools)
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #ec4899;"></div>
-                    ReportLab PDF
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #ec4899;"></div>
-                    Matplotlib Charts
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #3b82f6;"></div>
-                    Tailwind CSS
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #06b6d4;"></div>
-                    ECharts Interactive
-                </div>
-                <div class="tech-item">
-                    <div class="tech-icon" style="background: #64748b;"></div>
-                    SSE Streaming
-                </div>
-            </div>
-        </div>
+<!-- ─── Toolbar ─── -->
+<header id="tb" role="toolbar" aria-label="Architecture explorer controls">
+  <div class="tb-brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="10" height="10" rx="2.5" fill="#06b6d4"/>
+      <rect x="15" y="1" width="10" height="10" rx="2.5" fill="#3b82f6"/>
+      <rect x="1" y="15" width="10" height="10" rx="2.5" fill="#8b5cf6"/>
+      <rect x="15" y="15" width="10" height="10" rx="2.5" fill="#06b6d4" opacity=".45"/>
+      <line x1="6" y1="11" x2="6" y2="15" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="20" y1="11" x2="20" y2="15" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="6" y1="15" x2="20" y2="15" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="13" y1="15" x2="13" y2="25" stroke="#94a3b8" stroke-width="1.5"/>
+    </svg>
+    <span class="tb-brand-text">FE Architecture</span>
+  </div>
+  <div class="tb-sep-v" aria-hidden="true"></div>
+  <div class="tb-mid">
+    <div class="tb-search-wrap">
+      <svg class="tb-search-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="6.5" cy="6.5" r="4" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10 10L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <input id="search-inp" type="search" placeholder="Search nodes, files, tech…"
+             aria-label="Search architecture nodes" autocomplete="off" spellcheck="false">
     </div>
+    <select id="layer-filter" class="tb-select" aria-label="Filter by layer">
+      <option value="">All Layers</option>
+    </select>
+    <div class="tb-flow-wrap">
+      <select id="flow-select" class="tb-select" aria-label="Select explorable flow" style="max-width:170px">
+        <option value="">— Explore a Flow —</option>
+      </select>
+      <button class="btn-icon" id="flow-stop" title="Exit flow" aria-label="Exit flow" hidden>✕</button>
+    </div>
+  </div>
+  <div class="tb-sep-v" aria-hidden="true"></div>
+  <div class="tb-right" role="group" aria-label="Canvas controls">
+    <button class="btn-icon" id="btn-zi"    title="Zoom in"     aria-label="Zoom in">＋</button>
+    <button class="btn-icon" id="btn-zo"    title="Zoom out"    aria-label="Zoom out">－</button>
+    <button class="btn-icon" id="btn-fit"   title="Fit to view" aria-label="Fit diagram to view">⊞</button>
+    <button class="btn-icon" id="btn-reset" title="Reset view"  aria-label="Reset zoom to default">⊙</button>
+    <div class="tb-sep-v" aria-hidden="true"></div>
+    <button class="btn-icon" id="btn-fs"     title="Fullscreen"    aria-label="Toggle fullscreen">⛶</button>
+    <button class="btn-icon" id="btn-export" title="Export as SVG" aria-label="Export diagram as SVG" style="font-size:11px;gap:3px">⬇ SVG</button>
+    <button class="btn-icon" data-theme-toggle title="Toggle theme" aria-label="Toggle light/dark theme">🌙</button>
+  </div>
+</header>
+
+<!-- ─── Main ─── -->
+<div id="main">
+
+  <!-- Canvas -->
+  <div id="canvas-wrap" tabindex="-1"
+       aria-label="Architecture diagram canvas. Drag to pan, scroll to zoom, click nodes for details.">
+    <svg id="arch-svg" role="img" xmlns="http://www.w3.org/2000/svg"
+         aria-labelledby="svg-title svg-desc">
+      <title id="svg-title">ServerSense Front-End Architecture</title>
+      <desc id="svg-desc">Interactive layered diagram of the ServerSense front-end, covering User/Browser, Navigation/Pages, UI Components, Client State, Django API and Persistence layers.</desc>
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0,8 3,0 6" fill="#475569"/>
+        </marker>
+        <marker id="arrowhead-flow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <polygon points="0 0,9 3.5,0 7" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrowhead-active" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <polygon points="0 0,9 3.5,0 7" fill="#06b6d4"/>
+        </marker>
+        <filter id="f-glow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/>
+          <feFlood flood-color="#06b6d4" flood-opacity=".35" result="col"/>
+          <feComposite in="col" in2="blur" operator="in" result="glow"/>
+          <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <g id="vp"></g>
+    </svg>
+    <div id="zoom-hint" aria-hidden="true">Scroll to zoom · Drag to pan</div>
+  </div>
+
+  <!-- Detail Drawer -->
+  <aside id="drawer" hidden aria-label="Node details" role="complementary">
+    <div class="drawer-hdr">
+      <div class="d-icon" id="d-icon" aria-hidden="true"></div>
+      <div class="d-title-wrap">
+        <div class="d-title" id="d-title"></div>
+        <div class="d-layer-tag" id="d-layer-tag"></div>
+      </div>
+      <button class="btn-icon" id="drawer-close" aria-label="Close node details">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</div>
+
+<!-- ─── Legend ─── -->
+<footer id="legend" role="contentinfo" aria-label="Layer colour legend and diagram statistics">
+  <span class="legend-lbl">Layers:</span>
+  <div class="legend-items" id="legend-items" role="list"></div>
+  <div class="legend-sep" aria-hidden="true"></div>
+  <div id="stats-bar" role="status" aria-live="polite"></div>
+</footer>
+
+<!-- ─── Flow Step Panel ─── -->
+<div id="flow-panel" hidden role="status" aria-live="polite" aria-label="Flow step details">
+  <div class="fp-header">
+    <span class="fp-name" id="fp-name"></span>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button class="btn-sm" id="fp-prev" aria-label="Previous step">← Prev</button>
+      <span class="fp-count" id="fp-count" style="font-size:11px;color:var(--fg3);min-width:50px;text-align:center"></span>
+      <button class="btn-sm" id="fp-next" aria-label="Next step">Next →</button>
+    </div>
+  </div>
+  <div class="fp-text" id="fp-text"></div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════════════════
+const NW=180,NH=60,NR=8;   // node width/height/radius
+const CW=2440,CH=1100;     // canvas dimensions
+
+const LAYERS=[
+  {id:'L1',title:'User / Browser Layer',          short:'User',       color:'#3b82f6',lbVar:'--lb1',lbrVar:'--lbr1',lcVar:'--lc1'},
+  {id:'L2',title:'Navigation / Page Layer',        short:'Pages',      color:'#10b981',lbVar:'--lb2',lbrVar:'--lbr2',lcVar:'--lc2'},
+  {id:'L3',title:'UI Component Layer',             short:'Components', color:'#8b5cf6',lbVar:'--lb3',lbrVar:'--lbr3',lcVar:'--lc3'},
+  {id:'L4',title:'Client Behavior / State Layer',  short:'State',      color:'#f59e0b',lbVar:'--lb4',lbrVar:'--lbr4',lcVar:'--lc4'},
+  {id:'L5',title:'Django Delivery / API Layer',    short:'Django',     color:'#ef4444',lbVar:'--lb5',lbrVar:'--lbr5',lcVar:'--lc5'},
+  {id:'L6',title:'Persistence / Downstream Layer', short:'Storage',    color:'#14b8a6',lbVar:'--lb6',lbrVar:'--lbr6',lcVar:'--lc6'},
+];
+
+// Layer background rect definitions
+const LRECTS=[
+  {l:'L1',x:20,y:50, w:CW-40,h:100},
+  {l:'L2',x:20,y:200,w:CW-40,h:175},
+  {l:'L3',x:20,y:420,w:CW-40,h:175},
+  {l:'L4',x:20,y:640,w:CW-40,h:100},
+  {l:'L5',x:20,y:786,w:CW-40,h:100},
+  {l:'L6',x:20,y:930,w:CW-40,h:100},
+];
+
+const NODES=[
+// ── L1: User / Browser ──────────────────────────────────────────────
+{id:'n-desktop',   l:'L1',x:750, y:65,  icon:'🖥',  title:'Desktop Browser',    sub:'Chrome · Firefox · Edge',
+ d:{resp:'Renders server-delivered HTML, executes JS, issues Fetch/SSE requests and manages the DOM.',
+    files:['templates/*.html','static/js/chatbot.js','static/js/theme.js'],
+    tech:['HTML5','CSS3','ES2022','Fetch API','ReadableStream','sessionStorage','localStorage'],
+    eps:[],
+    inp:'URL navigation, user input, OS theme',
+    out:'HTTP requests, rendered UI, DOM events',
+    notes:'No build step required. All JS is vanilla with no bundler. Local ECharts/Tailwind/Chart.js assets are served from /static/.'}},
+{id:'n-mobile',    l:'L1',x:1010,y:65,  icon:'📱',  title:'Mobile Browser',     sub:'Responsive · touch-enabled',
+ d:{resp:'Same capabilities as desktop with touch/pointer events and CSS responsive breakpoints.',
+    files:['templates/chatbot.html','static/css/chatbot.css'],
+    tech:['Touch Events','Pointer Events','viewport meta','CSS media queries','pinch-to-zoom'],
+    eps:[],
+    inp:'Touch gestures, device orientation, mobile viewport',
+    out:'Adapted layout, resized charts, touch interactions',
+    notes:'Sidebar/drawer collapse on small screens. ECharts ResizeObserver re-renders charts on any dimension change.'}},
+{id:'n-devops',    l:'L1',x:1270,y:65,  icon:'👤',  title:'DevOps / Admin',     sub:'Authenticated system admin',
+ d:{resp:'Monitors server metrics, reviews analytics, plans capacity and manages the Django admin panel.',
+    files:['nmon_monitor/auth_pkg/views.py','nmon_monitor/managed_models.py'],
+    tech:['Django session auth','Role-based access','Approval workflow'],
+    eps:['GET /','GET /analytics/','GET /capacity/','GET /admin/'],
+    inp:'Username/password credentials',
+    out:'Authenticated session cookie, admin capabilities',
+    notes:'Users require is_approved=True (set by admin) before accessing monitoring features.'}},
+{id:'n-api-ext',   l:'L1',x:1530,y:65,  icon:'🔌',  title:'External API Client', sub:'API key · REST endpoints',
+ d:{resp:'Accesses DRF REST endpoints directly using X-API-Key or api_key query param — no browser UI.',
+    files:['nmon_monitor/auth_pkg/middleware.py','nmon_monitor/auth_pkg/audit.py'],
+    tech:['REST/JSON','API Key header','HTTP client'],
+    eps:['GET /api/cpu/','GET /api/memory/','GET /api/dashboard-data/','GET /api/health-score/'],
+    inp:'API key in X-API-Key header',
+    out:'Paginated JSON metric data',
+    notes:'API key middleware runs before DRF auth. All key accesses are audit-logged to PostgreSQL.'}},
+
+// ── L2: Navigation / Pages ──────────────────────────────────────────
+{id:'n-pg-home',   l:'L2',x:510, y:220, icon:'🏠',  title:'Home / Dashboard',   sub:'templates/home.html',
+ d:{resp:'Landing page with server overview, health summary, architecture preview and nav to all subsystems.',
+    files:['templates/home.html','templates/dashboard.html','nmon_monitor/views.py'],
+    tech:['Django templates','Tailwind CSS','ECharts'],
+    eps:['GET /','GET /dashboard/','GET /api/dashboard-data/'],
+    inp:'HTTP GET with optional session',
+    out:'Server-rendered HTML with embedded chart configs',
+    notes:'home_view passes server list and health summaries as template context.'}},
+{id:'n-pg-chat',   l:'L2',x:700, y:220, icon:'🤖',  title:'Chatbot',            sub:'templates/chatbot.html',
+ d:{resp:'Primary AI chatbot page: streaming responses, inline charts, chat history, bookmarks and exports.',
+    files:['templates/chatbot.html','static/js/chatbot.js','static/css/chatbot.css'],
+    tech:['SSE','Fetch API','ECharts','sessionStorage','AbortController'],
+    eps:['GET /chatbot/'],
+    inp:'GET /chatbot/ with session cookie',
+    out:'Full chatbot SPA-like rendered page',
+    notes:'chatbot.html is ~3 000 lines. Embeds all chatbot JS inline plus references chatbot.js.'}},
+{id:'n-pg-cpu',    l:'L2',x:890, y:220, icon:'⚡',  title:'CPU Metrics',        sub:'templates/cpu_metrics.html',
+ d:{resp:'CPU dashboard: utilisation time-series, core breakdown, process top, trend indicators.',
+    files:['templates/cpu_metrics.html','nmon_monitor/views.py'],
+    tech:['ECharts','Fetch API','DRF'],
+    eps:['GET /cpu/','GET /api/cpu-summary/','GET /api/cpu/{hostname}/'],
+    inp:'GET /cpu/, optional ?server= filter',
+    out:'HTML with embedded ECharts options; auto-fetches JSON on load',
+    notes:'Server selection dropdown refreshes all charts without page reload.'}},
+{id:'n-pg-mem',    l:'L2',x:1080,y:220, icon:'💾',  title:'Memory Metrics',     sub:'templates/memory_metrics.html',
+ d:{resp:'Memory dashboard: used/free/swap trends, page faults, memory pressure.',
+    files:['templates/memory_metrics.html'],
+    tech:['ECharts','Fetch API'],
+    eps:['GET /memory/','GET /api/memory-summary/'],
+    inp:'GET /memory/', out:'Rendered memory dashboard', notes:''}},
+{id:'n-pg-disk',   l:'L2',x:1270,y:220, icon:'🗄',  title:'Disk Metrics',       sub:'templates/disk_metrics.html',
+ d:{resp:'Disk I/O, utilisation and capacity monitoring with read/write throughput charts.',
+    files:['templates/disk_metrics.html'],
+    tech:['ECharts','Fetch API'],
+    eps:['GET /disk/','GET /api/disk-summary/'],
+    inp:'GET /disk/', out:'Disk dashboard', notes:''}},
+{id:'n-pg-net',    l:'L2',x:1460,y:220, icon:'🌐',  title:'Network Metrics',    sub:'templates/network_metrics.html',
+ d:{resp:'Network interface monitoring: bandwidth in/out, packet rates, error counts.',
+    files:['templates/network_metrics.html'],
+    tech:['ECharts','Fetch API'],
+    eps:['GET /network/','GET /api/network-summary/'],
+    inp:'GET /network/', out:'Network dashboard', notes:''}},
+{id:'n-pg-analytics',l:'L2',x:1650,y:220,icon:'📊',title:'Analytics',          sub:'templates/analytics.html',
+ d:{resp:'Cross-metric analytics: anomaly detection, trend analysis, correlation heatmaps, statistical summaries.',
+    files:['templates/analytics.html','nmon_monitor/services/statistical_anomaly_service.py'],
+    tech:['ECharts','Fetch API','Isolation Forest','Z-score/IQR'],
+    eps:['GET /analytics/','GET /api/anomalies/detect/','GET /api/patterns/similar/'],
+    inp:'GET /analytics/', out:'Analytics dashboard with anomaly charts',
+    notes:'Calls statistical_anomaly_service and vector_db_service for ML+rule-based anomalies.'}},
+{id:'n-pg-compare',l:'L2',x:510, y:315, icon:'⚖',  title:'Comparison',         sub:'templates/comparison.html',
+ d:{resp:'Multi-server side-by-side comparison with delta indicators.',
+    files:['templates/comparison.html'],
+    tech:['ECharts','Fetch API'],
+    eps:['GET /comparison/','GET /api/comparison/'],
+    inp:'GET /comparison/ with server list param', out:'Comparison dashboard', notes:''}},
+{id:'n-pg-capacity',l:'L2',x:700,y:315, icon:'📈',  title:'Capacity Planning',  sub:'templates/capacity.html',
+ d:{resp:'Capacity planning: growth trend forecasts, what-if scenarios, threshold breach predictions.',
+    files:['templates/capacity.html','nmon_monitor/services/capacity_service.py','nmon_monitor/services/forecast_service.py'],
+    tech:['ECharts','NumPy forecasting','Pandas'],
+    eps:['GET /capacity/','POST /api/capacity/report/','POST /api/capacity/what-if/'],
+    inp:'GET /capacity/, POST what-if params', out:'Forecast charts, utilisation projections',
+    notes:'what-if endpoint accepts hypothetical load params and returns projected curves.'}},
+{id:'n-pg-arch',   l:'L2',x:890, y:315, icon:'🏗',  title:'Architecture',       sub:'templates/arch.html',
+ d:{resp:'This interactive front-end architecture explorer.',
+    files:['templates/arch.html','nmon_monitor/views.py (architecture_view)'],
+    tech:['Vanilla JS','SVG','CSS custom properties'],
+    eps:['GET /architecture/'],
+    inp:'GET /architecture/', out:'Interactive architecture diagram',
+    notes:'Self-contained. No CDN dependencies. Uses local theme.js and fonts.css.'}},
+{id:'n-pg-auth',   l:'L2',x:1080,y:315, icon:'🔐',  title:'Auth / Login',       sub:'templates/auth/*',
+ d:{resp:'User registration, login, logout, password change and approval workflow.',
+    files:['templates/auth/login.html','templates/auth/register.html','nmon_monitor/auth_pkg/views.py'],
+    tech:['Django auth','CSRF tokens','session cookies'],
+    eps:['GET/POST /auth/login/','GET/POST /auth/register/','POST /auth/logout/'],
+    inp:'Username/password form', out:'Session cookie, redirect to dashboard',
+    notes:'New accounts set is_approved=False, requiring admin approval.'}},
+{id:'n-pg-admin',  l:'L2',x:1270,y:315, icon:'⚙',  title:'Django Admin',       sub:'/admin/ · admin.py',
+ d:{resp:'Admin panel for managing users, roles, API keys, audit logs and managed model data.',
+    files:['nmon_monitor/admin.py','nmon_monitor/managed_models.py'],
+    tech:['Django Admin','ModelAdmin'],
+    eps:['GET/POST /admin/'],
+    inp:'Superuser session', out:'CRUD of all managed PostgreSQL models',
+    notes:'All managed_models.py classes are registered in admin.py.'}},
+
+// ── L3: UI Components ───────────────────────────────────────────────
+{id:'n-co-nav',    l:'L3',x:660, y:437, icon:'🧭',  title:'Nav / Header',       sub:'Top-bar across all pages',
+ d:{resp:'Persistent navigation header on every page: links to all pages, user info, theme toggle and logout.',
+    files:['templates/chatbot.html (nav section)','templates/home.html','templates/cpu_metrics.html'],
+    tech:['HTML nav','Tailwind CSS','theme.js'],
+    eps:[],
+    inp:'Rendered by Django template engine on each page request',
+    out:'Clickable navigation, theme toggle button',
+    notes:'Theme toggle calls ServerSenseTheme.cycle(). Active page highlighted via Django template context.'}},
+{id:'n-co-chat',   l:'L3',x:870, y:437, icon:'💬',  title:'Chat Conversation',  sub:'Streaming messages + inline charts',
+ d:{resp:'Renders AI responses as they stream in: markdown-like formatting, inline ECharts, metadata cards, health score and download buttons.',
+    files:['templates/chatbot.html','static/js/chatbot.js'],
+    tech:['innerHTML injection','ECharts inline init','NDJSON parser','DOM scroll'],
+    eps:[],
+    inp:'SSE JSON chunks: {type, text, chart_data, metadata, health_score, status}',
+    out:'Formatted DOM nodes, initialised chart instances, health gauge',
+    notes:'Charts initialised after container divs are injected. Pane auto-scrolls to bottom on each chunk.'}},
+{id:'n-co-sidebar',l:'L3',x:1080,y:437, icon:'📚',  title:'History / Bookmarks',sub:'Persistent sessions sidebar',
+ d:{resp:'Left sidebar listing chat sessions and bookmarked messages fetched from PostgreSQL.',
+    files:['templates/chatbot.html','static/js/chatbot.js'],
+    tech:['Fetch API','DOM rendering','sessionStorage'],
+    eps:['GET /api/chatbot/history/','GET /api/chatbot/bookmarks/','POST /api/chatbot/bookmarks/toggle/'],
+    inp:'Page load, tab switch, bookmark toggle',
+    out:'Rendered session/bookmark list',
+    notes:'Sessions grouped by date. Clicking a session restores conversation from history API.'}},
+{id:'n-co-input',  l:'L3',x:1290,y:437, icon:'⌨',  title:'Input Controls',     sub:'Question · Cancel · Follow-up',
+ d:{resp:'Question textarea with auto-resize, submit button, stop/cancel (AbortController), follow-up chips, input validation.',
+    files:['templates/chatbot.html'],
+    tech:['textarea auto-resize','AbortController','keyboard shortcut Ctrl+Enter'],
+    eps:['POST /api/chatbot/cancel/'],
+    inp:'User types and submits question or presses stop',
+    out:'SSE stream initiated, or AbortController.abort() called',
+    notes:'Cancel calls abort() and POSTs to /api/chatbot/cancel/. Follow-up chips injected after each AI response.'}},
+{id:'n-co-charts', l:'L3',x:660, y:527, icon:'📉',  title:'ECharts Chart Cards', sub:'Interactive metric visualizations',
+ d:{resp:'Time-series, bar and gauge charts for all metric types using Apache ECharts with zoom, pan, toolbox and drag-resize.',
+    files:['static/js/echarts.min.js','templates/chatbot.html','templates/cpu_metrics.html'],
+    tech:['Apache ECharts 5','ResizeObserver','dataZoom','toolbox (save image)','drag-resize handle'],
+    eps:[],
+    inp:'JSON: {type, title, xAxis, series[]}',
+    out:'Interactive rendered chart in DOM container',
+    notes:'echarts.init() called after container is in DOM. ResizeObserver calls chart.resize() on dimension changes.'}},
+{id:'n-co-health', l:'L3',x:870, y:527, icon:'❤',  title:'Health Score Widget', sub:'Server health gauge',
+ d:{resp:'ECharts gauge displaying composite server health score (0–100) with green/amber/red colouring.',
+    files:['templates/chatbot.html','nmon_monitor/services/health_service.py'],
+    tech:['ECharts gauge','Fetch API','health_service weighted scoring'],
+    eps:['GET /api/health-score/?server={name}'],
+    inp:'Server name from chatbot response metadata',
+    out:'Health score gauge rendered in chat message',
+    notes:'health_service combines CPU, memory, disk and network utilisation with weighted thresholds into a 0–100 score.'}},
+{id:'n-co-export', l:'L3',x:1080,y:527, icon:'📥',  title:'CSV / PDF Downloads', sub:'Reports & download buttons',
+ d:{resp:'Download buttons for CSV metric exports and PDF reports. Issues Fetch → Blob → anchor download.',
+    files:['templates/chatbot.html','nmon_monitor/services/chat_export_service.py','pdf_report_service.py'],
+    tech:['Fetch API','Blob','URL.createObjectURL','ReportLab PDF','Matplotlib charts'],
+    eps:['POST /api/anomaly/export/','GET /api/chat/history/{id}/export/','GET /api/export/download/{id}/'],
+    inp:'User clicks download button in chat or history',
+    out:'CSV or PDF file downloaded to browser',
+    notes:'Large exports generated server-side, stored temporarily. /api/export/download/{id}/ streams the file back.'}},
+{id:'n-co-theme',  l:'L3',x:1290,y:527, icon:'🎨',  title:'Theme & UI',          sub:'Dark/light · fonts · responsive',
+ d:{resp:'Manages dark/light/auto theme with OS sync, persists choice server-side, handles responsive breakpoints and local fonts.',
+    files:['static/js/theme.js','static/css/chatbot.css','static/css/fonts.css','static/fonts/*'],
+    tech:['CSS custom properties','localStorage','matchMedia','Plus Jakarta Sans','JetBrains Mono'],
+    eps:['GET /api/preferences/','POST /api/preferences/update/'],
+    inp:'User toggles theme; page load reads localStorage + server pref',
+    out:'html.light class toggled, CSS vars update all components',
+    notes:'theme.js loaded in <head> before styles to prevent flash. ServerSenseTheme global API for all pages.'}},
+
+// ── L4: Client Behavior / State ──────────────────────────────────────
+{id:'n-st-fetch',  l:'L4',x:410, y:660, icon:'🌐',  title:'Fetch API',          sub:'JSON requests to DRF',
+ d:{resp:'Issues authenticated fetch() calls to DRF endpoints for history, health scores, preferences and metric data.',
+    files:['static/js/chatbot.js','templates/chatbot.html'],
+    tech:['Fetch API','credentials: same-origin','X-CSRFToken header'],
+    eps:['GET /api/chatbot/history/','GET /api/health-score/','GET /api/preferences/','GET /api/cpu-summary/'],
+    inp:'User action or page load trigger',
+    out:'JSON data used to update DOM',
+    notes:'CSRF token extracted from csrftoken cookie and injected as X-CSRFToken header on all state-changing requests.'}},
+{id:'n-st-sse',    l:'L4',x:620, y:660, icon:'📡',  title:'SSE Stream Reader',  sub:'POST /api/chatbot/ask/stream/',
+ d:{resp:'Initiates streaming chatbot request via Fetch + ReadableStream, parses NDJSON chunks and dispatches to chat pane.',
+    files:['static/js/chatbot.js','templates/chatbot.html'],
+    tech:['Fetch + ReadableStream','TextDecoder','NDJSON parser','AbortSignal'],
+    eps:['POST /api/chatbot/ask/stream/'],
+    inp:'Question text, session_id, server context, abort signal',
+    out:'Progressive chunks: text, chart_data, metadata, health_score, status',
+    notes:'Each stream line is a JSON object with a "type" discriminator. Stream ends on type=done or type=error.'}},
+{id:'n-st-abort',  l:'L4',x:830, y:660, icon:'🛑',  title:'AbortController',    sub:'Cancel in-flight SSE',
+ d:{resp:'Cancels in-flight streaming requests when user clicks stop; notifies server to release resources.',
+    files:['static/js/chatbot.js'],
+    tech:['AbortController','AbortSignal'],
+    eps:['POST /api/chatbot/cancel/'],
+    inp:'User clicks stop button',
+    out:'Fetch request aborted; cancel POST sent to server',
+    notes:'A new AbortController is created before each stream. The previous controller is aborted before starting a new request.'}},
+{id:'n-st-session',l:'L4',x:1040,y:660, icon:'🗂',  title:'sessionStorage ID',  sub:'Chat session identity',
+ d:{resp:'Generates and persists a UUID chat session ID in sessionStorage, attached to every chatbot request.',
+    files:['static/js/chatbot.js'],
+    tech:['sessionStorage','crypto.randomUUID()'],
+    eps:[],
+    inp:'Page load (generate if missing)',
+    out:'session_id string in every SSE/history request body',
+    notes:'sessionStorage scope means each browser tab gets its own session. Navigating away preserves history server-side.'}},
+{id:'n-st-prefs',  l:'L4',x:1250,y:660, icon:'⚙',  title:'User Preferences',   sub:'localStorage + server sync',
+ d:{resp:'Theme and sidebar preferences stored in localStorage, synced to server for logged-in users on load and change.',
+    files:['static/js/theme.js'],
+    tech:['localStorage','CSS custom properties','matchMedia (prefers-color-scheme)'],
+    eps:['GET /api/preferences/','POST /api/preferences/update/'],
+    inp:'User changes theme; page load reads server pref',
+    out:'html.light class applied; server preference saved',
+    notes:'Server preference wins over localStorage on load for authenticated users, ensuring cross-device consistency.'}},
+{id:'n-st-dom',    l:'L4',x:1460,y:660, icon:'🖼',  title:'DOM Rendering',      sub:'Markdown-like chat formatting',
+ d:{resp:'Converts AI response text to formatted HTML: bold, code blocks, lists, server metadata cards and separators.',
+    files:['static/js/chatbot.js','templates/chatbot.html'],
+    tech:['innerHTML','DOMParser','regex text transforms','sanitized insertion'],
+    eps:[],
+    inp:'Raw text chunk from SSE stream',
+    out:'Formatted HTML injected into chat pane',
+    notes:'Formatting uses regex patterns to convert **bold**, `code`, and - bullets. Server name and timestamp are bolded in metadata cards.'}},
+{id:'n-st-echarts',l:'L4',x:1670,y:660, icon:'📐',  title:'ECharts + ResizeObserver',sub:'Chart lifecycle',
+ d:{resp:'Initialises ECharts instances, builds option objects from JSON, handles resize, zoom, pan, image export and drag-to-resize.',
+    files:['static/js/echarts.min.js','templates/chatbot.html','templates/cpu_metrics.html'],
+    tech:['Apache ECharts 5','ResizeObserver','dataZoom','toolbox.saveAsImage','drag handle'],
+    eps:[],
+    inp:'JSON chart config from SSE metadata or API response',
+    out:'Interactive chart rendered in DOM container',
+    notes:'ResizeObserver triggers chart.resize() when container changes. Drag handle on chart footer allows height adjustment.'}},
+
+// ── L5: Django Delivery / API ────────────────────────────────────────
+{id:'n-dj-tmpl',   l:'L5',x:415, y:803, icon:'📄',  title:'Template / Static',  sub:'Django template engine',
+ d:{resp:'Renders server-side HTML templates with context data; serves static assets (JS, CSS, fonts) from /static/.',
+    files:['nmon_project/settings.py','nmon_monitor/views.py','templates/*'],
+    tech:['Django template engine','TEMPLATES setting','STATIC_ROOT','whitenoise/django.contrib.staticfiles'],
+    eps:['GET / (any page URL)'],
+    inp:'Incoming GET request + authenticated session',
+    out:'Server-rendered HTML with CSRF token, user context, chart data',
+    notes:'Template rendering is synchronous. Static files use hashed filenames in production via ManifestStaticFilesStorage.'}},
+{id:'n-dj-urls',   l:'L5',x:650, y:803, icon:'🗺',  title:'URL Routing / Views', sub:'nmon_monitor/urls.py',
+ d:{resp:'Routes all HTTP requests to page views, DRF ViewSets and chatbot endpoints.',
+    files:['nmon_monitor/urls.py','nmon_project/urls.py','nmon_monitor/views.py'],
+    tech:['Django URL dispatcher','DRF DefaultRouter','path()','re_path()'],
+    eps:['All URLs — see nmon_monitor/urls.py for full list'],
+    inp:'URL path + HTTP method',
+    out:'View function or ViewSet action invoked',
+    notes:'Root urls.py includes nmon_monitor.urls and auth_pkg.urls and admin.urls.'}},
+{id:'n-dj-drf',    l:'L5',x:885, y:803, icon:'🔧',  title:'DRF REST Endpoints',  sub:'ViewSets + serializers',
+ d:{resp:'Exposes paginated JSON REST API for all metric data, chat history, bookmarks, preferences and exports.',
+    files:['nmon_monitor/views.py','nmon_monitor/serializers.py'],
+    tech:['Django REST Framework','ModelViewSet','@api_view','JSONResponse','pagination'],
+    eps:['GET /api/cpu/','GET /api/memory/','GET /api/dashboard-data/','GET /api/health-score/','GET/POST /api/chatbot/history/','GET /api/chatbot/bookmarks/'],
+    inp:'Authenticated HTTP request + query params',
+    out:'JSON response (paginated where applicable)',
+    notes:'DRF routers auto-generate list/detail/create/update/delete endpoints for all registered ViewSets.'}},
+{id:'n-dj-stream', l:'L5',x:1120,y:803, icon:'🌊',  title:'Streaming SSE Endpoint',sub:'chatbot_ask_stream',
+ d:{resp:'Streams AI chatbot responses as NDJSON over HTTP, integrating guardrails, tool routing, analytics and Ollama LLM.',
+    files:['nmon_monitor/views.py (chatbot_ask_stream)','nmon_monitor/services/llm_service.py','guardrails.py','tool_router.py'],
+    tech:['StreamingHttpResponse','generator function','LangChain','Ollama','ChromaDB RAG'],
+    eps:['POST /api/chatbot/ask/stream/'],
+    inp:'POST JSON: {question, session_id, server_name}',
+    out:'NDJSON stream: text chunks, chart_data, metadata, health_score, status',
+    notes:'Generator function yields JSON lines. StreamingHttpResponse sends chunks immediately. Each chunk has a "type" field for client routing.'}},
+{id:'n-dj-auth',   l:'L5',x:1355,y:803, icon:'🔒',  title:'Auth / Session / Middleware',sub:'auth_pkg/',
+ d:{resp:'Validates session cookies for browser users and API keys for programmatic access; enforces roles and approval; records audit logs.',
+    files:['nmon_monitor/auth_pkg/middleware.py','nmon_monitor/auth_pkg/decorators.py','nmon_monitor/auth_pkg/audit.py','nmon_monitor/auth_pkg/validators.py'],
+    tech:['Django session middleware','custom API key middleware','role decorators','approval checks'],
+    eps:[],
+    inp:'Request with session cookie or X-API-Key header',
+    out:'request.user populated; role-check pass/deny; audit log written',
+    notes:'Middleware chain: SecurityMiddleware → SessionMiddleware → ApiKeyMiddleware → views. Audit entries include user, IP, endpoint, method and response code.'}},
+{id:'n-dj-csrf',   l:'L5',x:1590,y:803, icon:'📋',  title:'CSRF / Audit Logging', sub:'nmon_project/settings.py',
+ d:{resp:'CSRF token validation on all state-changing requests; records full audit trail to PostgreSQL.',
+    files:['nmon_monitor/auth_pkg/audit.py','nmon_project/settings.py'],
+    tech:['Django CsrfViewMiddleware','custom AuditLog model','request metadata capture'],
+    eps:[],
+    inp:'POST/PUT/DELETE requests with csrfmiddlewaretoken or X-CSRFToken header',
+    out:'Request allowed or 403; AuditLog row created',
+    notes:'audit.py record_access() is called from auth decorators and API key middleware to capture every significant request.'}},
+
+// ── L6: Persistence / Downstream ────────────────────────────────────
+{id:'n-st-pg',     l:'L6',x:415, y:950, icon:'🐘',  title:'PostgreSQL Models',  sub:'nmon_monitor/managed_models.py',
+ d:{resp:'Stores users, profiles, API keys, chat sessions/messages, bookmarks, user preferences and audit logs.',
+    files:['nmon_monitor/managed_models.py','nmon_monitor/chat_persistence.py','nmon_monitor/migrations/'],
+    tech:['Django ORM','PostgreSQL 14+','managed=True models','nmon_monitor migrations'],
+    eps:[],
+    inp:'Django ORM queries from views/services',
+    out:'Persisted user data, chat history, audit records',
+    notes:'Models: UserProfile, APIKey, AuditLog, ChatSession, ChatMessage, Bookmark, UserPreference. All in nmon_monitor/managed_models.py.'}},
+{id:'n-st-ts',     l:'L6',x:660, y:950, icon:'📊',  title:'TimescaleDB Metrics', sub:'nmon_monitor/models.py',
+ d:{resp:'Stores all raw and aggregated server metrics: CPU, memory, disk, network, hourly analytics and daily summaries.',
+    files:['nmon_monitor/models.py','testing_scripts/nmon_parser.py'],
+    tech:['TimescaleDB hypertables','time-range queries','continuous aggregates','nmon_parser ingestion'],
+    eps:[],
+    inp:'TimescaleDB queries with hostname + time range filters',
+    out:'Time-series metric data for dashboards and analytics',
+    notes:'Unmanaged models (managed=False). Tables pre-created by TimescaleDB. nmon_parser.py ingests raw .nmon files into these tables.'}},
+{id:'n-st-chroma', l:'L6',x:905, y:950, icon:'🔍',  title:'ChromaDB',           sub:'vector_db_service.py',
+ d:{resp:'Vector store for performance patterns, normal baselines, incident knowledge and RAG documents. Used for anomaly detection and chatbot context.',
+    files:['vector_db_service.py','langchain_service.py','testing_scripts/populate_vectordb_5servers.py'],
+    tech:['ChromaDB HTTP server','nomic-embed-text embeddings','LangChain retriever','cosine similarity'],
+    eps:['ChromaDB on :8000'],
+    inp:'Embedding vector for similarity search',
+    out:'Similar patterns/incidents/knowledge chunks as context for LLM',
+    notes:'Collections: performance_patterns, normal_patterns, incident_knowledge, knowledge_base. Populated by populate_vectordb_5servers.py.'}},
+{id:'n-st-ollama', l:'L6',x:1150,y:950, icon:'🤖',  title:'Ollama / LLM',       sub:'nmon_monitor/services/llm_service.py',
+ d:{resp:'Local LLM inference via Ollama using gemma3:1b-it-q4_K_M for explanations and nomic-embed-text for embeddings.',
+    files:['nmon_monitor/services/llm_service.py','prompts.py','conversation_memory.py'],
+    tech:['Ollama HTTP API (port 11434)','gemma3:1b-it-q4_K_M','nomic-embed-text','LangChain'],
+    eps:['Ollama on :11434'],
+    inp:'Structured prompt with metrics context, patterns and user question',
+    out:'Generated explanation text, recommendations, structured JSON where requested',
+    notes:'llm_service.py wraps Ollama with retry logic and timeout fallbacks. Prompts are constructed in prompts.py with grounded metric data.'}},
+{id:'n-st-files',  l:'L6',x:1395,y:950, icon:'📁',  title:'CSV / PDF Files',    sub:'pdf_report_service.py',
+ d:{resp:'Temporarily stored generated CSV metric exports and PDF reports with embedded charts.',
+    files:['pdf_report_service.py','nmon_monitor/services/chat_export_service.py'],
+    tech:['ReportLab PDF','Matplotlib chart PNG','CSV writer','tempfile / uuid filenames'],
+    eps:['GET /api/export/download/{file_id}/'],
+    inp:'Report generation request from chatbot or analytics',
+    out:'PDF/CSV file on server filesystem; download URL returned',
+    notes:'Files use UUID names stored in a temp directory. /api/export/download/{id}/ serves them via StreamingHttpResponse with content-disposition.'}},
+{id:'n-st-sess',   l:'L6',x:1640,y:950, icon:'🍪',  title:'Django Sessions',    sub:'django.contrib.sessions',
+ d:{resp:'Stores server-side session data for browser authentication: user ID, CSRF state and preferences.',
+    files:['nmon_project/settings.py (SESSION_ENGINE)'],
+    tech:['django.contrib.sessions','database-backed sessions','signed cookies'],
+    eps:[],
+    inp:'Session key from browser cookie',
+    out:'Hydrated request.session dict with user identity',
+    notes:'SESSION_ENGINE defaults to db (django_session table). Session cookies are HttpOnly and Secure in production.'}},
+];
+
+// ── CONNECTIONS ──────────────────────────────────────────────────────
+const CONNS=[
+  // L1 → L2 (user browses to pages)
+  {id:'c1',f:'n-desktop',   t:'n-pg-home',    skip:false, lbl:''},
+  {id:'c2',f:'n-desktop',   t:'n-pg-chat',    skip:false, lbl:''},
+  {id:'c3',f:'n-mobile',    t:'n-pg-home',    skip:false, lbl:''},
+  {id:'c4',f:'n-mobile',    t:'n-pg-chat',    skip:false, lbl:''},
+  {id:'c5',f:'n-devops',    t:'n-pg-analytics',skip:false,lbl:''},
+  {id:'c6',f:'n-devops',    t:'n-pg-admin',   skip:false, lbl:''},
+  {id:'c7',f:'n-api-ext',   t:'n-dj-drf',     skip:true,  lbl:'API key'},
+  // L2 → L3 (pages render components)
+  {id:'c8',f:'n-pg-chat',   t:'n-co-chat',    skip:false, lbl:'renders'},
+  {id:'c9',f:'n-pg-chat',   t:'n-co-sidebar', skip:false, lbl:''},
+  {id:'c10',f:'n-pg-chat',  t:'n-co-input',   skip:false, lbl:''},
+  {id:'c11',f:'n-pg-cpu',   t:'n-co-charts',  skip:false, lbl:''},
+  {id:'c12',f:'n-pg-analytics',t:'n-co-export',skip:false,lbl:''},
+  {id:'c13',f:'n-pg-home',  t:'n-co-nav',     skip:false, lbl:'nav'},
+  {id:'c14',f:'n-pg-cpu',   t:'n-co-health',  skip:false, lbl:''},
+  {id:'c15',f:'n-pg-auth',  t:'n-co-theme',   skip:false, lbl:''},
+  // L3 → L4 (components use state/behavior)
+  {id:'c16',f:'n-co-chat',  t:'n-st-sse',     skip:false, lbl:'stream'},
+  {id:'c17',f:'n-co-chat',  t:'n-st-session', skip:false, lbl:''},
+  {id:'c18',f:'n-co-chat',  t:'n-st-dom',     skip:false, lbl:''},
+  {id:'c19',f:'n-co-input', t:'n-st-abort',   skip:false, lbl:''},
+  {id:'c20',f:'n-co-charts',t:'n-st-echarts', skip:false, lbl:''},
+  {id:'c21',f:'n-co-export',t:'n-st-fetch',   skip:false, lbl:''},
+  {id:'c22',f:'n-co-sidebar',t:'n-st-fetch',  skip:false, lbl:''},
+  {id:'c23',f:'n-co-health',t:'n-st-fetch',   skip:false, lbl:''},
+  {id:'c24',f:'n-co-theme', t:'n-st-prefs',   skip:false, lbl:''},
+  // L4 → L5 (state makes API calls)
+  {id:'c25',f:'n-st-fetch', t:'n-dj-urls',    skip:false, lbl:'GET /api/'},
+  {id:'c26',f:'n-st-sse',   t:'n-dj-stream',  skip:false, lbl:'POST stream'},
+  {id:'c27',f:'n-st-abort', t:'n-dj-urls',    skip:false, lbl:'POST cancel'},
+  {id:'c28',f:'n-st-prefs', t:'n-dj-drf',     skip:false, lbl:''},
+  {id:'c29',f:'n-st-session',t:'n-dj-auth',   skip:false, lbl:'session'},
+  // L5 internal routing
+  {id:'c30',f:'n-dj-urls',  t:'n-dj-auth',    skip:false, lbl:''},
+  {id:'c31',f:'n-dj-auth',  t:'n-dj-csrf',    skip:false, lbl:''},
+  {id:'c32',f:'n-dj-auth',  t:'n-dj-drf',     skip:false, lbl:''},
+  {id:'c33',f:'n-dj-tmpl',  t:'n-dj-urls',    skip:false, lbl:''},
+  // L5 → L6 (Django reads/writes storage)
+  {id:'c34',f:'n-dj-drf',   t:'n-st-ts',      skip:false, lbl:'query'},
+  {id:'c35',f:'n-dj-drf',   t:'n-st-pg',      skip:false, lbl:''},
+  {id:'c36',f:'n-dj-stream',t:'n-st-ollama',  skip:false, lbl:'LLM'},
+  {id:'c37',f:'n-dj-stream',t:'n-st-chroma',  skip:false, lbl:'RAG'},
+  {id:'c38',f:'n-dj-auth',  t:'n-st-pg',      skip:false, lbl:'session'},
+  {id:'c39',f:'n-dj-csrf',  t:'n-st-pg',      skip:false, lbl:'audit'},
+  {id:'c40',f:'n-dj-drf',   t:'n-st-files',   skip:false, lbl:'export'},
+  {id:'c41',f:'n-dj-auth',  t:'n-st-sess',    skip:false, lbl:''},
+  {id:'c42',f:'n-st-ollama',t:'n-st-chroma',  skip:false, lbl:'embed'},
+];
+
+// ── FLOWS ─────────────────────────────────────────────────────────────
+const FLOWS=[
+{id:'fl-pageload',  title:'Initial Page Load',
+ steps:[
+  {node:'n-desktop',   conn:null,    txt:'User enters /chatbot/ in browser. Browser sends GET request with session cookie.'},
+  {node:'n-dj-tmpl',   conn:'c33',   txt:'Django template engine is invoked. settings.py configures TEMPLATES to find templates/*.html.'},
+  {node:'n-dj-urls',   conn:'c30',   txt:'nmon_project/urls.py → nmon_monitor/urls.py routes GET /chatbot/ to chatbot_view().'},
+  {node:'n-dj-auth',   conn:'c29',   txt:'Session middleware hydrates request.user. Auth decorator checks login_required.'},
+  {node:'n-pg-chat',   conn:'c2',    txt:'chatbot_view() renders chatbot.html with user context: server list, preferences, CSRF token.'},
+  {node:'n-co-nav',    conn:'c13',   txt:'Browser renders the HTML. Nav header, chat pane, sidebar and input controls appear in DOM.'},
+  {node:'n-co-theme',  conn:'c15',   txt:'theme.js (loaded in <head>) reads localStorage → applies dark/light class instantly, preventing FOUC.'},
+ ]
+},
+{id:'fl-metric',    title:'Metric JSON Fetch',
+ steps:[
+  {node:'n-devops',    conn:null,    txt:'DevOps user opens /cpu/ page to check CPU utilisation across servers.'},
+  {node:'n-pg-cpu',    conn:'c5',    txt:'Django renders cpu_metrics.html with initial context. Page loads with empty charts.'},
+  {node:'n-co-charts', conn:'c11',   txt:'JavaScript on page calls Fetch API to GET /api/cpu-summary/?server=prod-server-01.'},
+  {node:'n-st-fetch',  conn:'c21',   txt:'fetch() issued with credentials: same-origin and X-CSRFToken header.'},
+  {node:'n-dj-urls',   conn:'c25',   txt:'URL router dispatches to NmonCpuViewSet list() action via DRF DefaultRouter.'},
+  {node:'n-dj-drf',    conn:'c32',   txt:'ViewSet queries TimescaleDB via Django ORM: SELECT * FROM nmon_cpu_hourly WHERE hostname=... ORDER BY time.'},
+  {node:'n-st-ts',     conn:'c34',   txt:'TimescaleDB returns time-series rows. Serializer converts to JSON array.'},
+  {node:'n-st-echarts',conn:'c20',   txt:'Response arrives. ECharts option object is built from JSON. echarts.setOption() renders chart.'},
+ ]
+},
+{id:'fl-stream',    title:'Streaming Chatbot Request',
+ steps:[
+  {node:'n-desktop',   conn:null,    txt:'User types "Show CPU trends for prod-server-01 last 7 days" and submits.'},
+  {node:'n-co-input',  conn:'c8',    txt:'Input handler creates new AbortController, reads session_id from sessionStorage, validates input.'},
+  {node:'n-st-abort',  conn:'c19',   txt:'AbortController.signal attached to Fetch request. Previous controller aborted if still running.'},
+  {node:'n-st-sse',    conn:'c16',   txt:'POST /api/chatbot/ask/stream/ issued with {question, session_id, server_name} as JSON body.'},
+  {node:'n-dj-stream', conn:'c26',   txt:'chatbot_ask_stream() view starts. guardrails.py validates question. tool_router.py selects "cpu_trend" tool.'},
+  {node:'n-st-ts',     conn:'c34',   txt:'nl_query_service fetches 7-day CPU hourly data from TimescaleDB for prod-server-01.'},
+  {node:'n-st-chroma', conn:'c37',   txt:'vector_db_service retrieves similar historical patterns from ChromaDB performance_patterns collection.'},
+  {node:'n-st-ollama', conn:'c36',   txt:'llm_service.py sends grounded prompt (metrics + patterns) to Ollama gemma3:1b model.'},
+  {node:'n-co-chat',   conn:'c17',   txt:'Ollama streams response. Each token chunk is JSON-encoded and yielded. Browser TextDecoder parses lines.'},
+  {node:'n-st-echarts',conn:'c20',   txt:'chart_data chunk arrives. ECharts initialised with CPU time-series. ResizeObserver attached.'},
+ ]
+},
+{id:'fl-history',   title:'Chat History Persistence',
+ steps:[
+  {node:'n-co-sidebar',conn:null,    txt:'User opens chatbot sidebar "History" tab. Sidebar requests session list from server.'},
+  {node:'n-st-fetch',  conn:'c22',   txt:'GET /api/chatbot/history/ fetched with session cookie. CSRF token in header.'},
+  {node:'n-dj-drf',    conn:'c28',   txt:'chatbot_history_list() view queries ChatSession model ordered by updated_at DESC.'},
+  {node:'n-st-pg',     conn:'c35',   txt:'PostgreSQL returns session rows. chat_persistence.py formats with message counts.'},
+  {node:'n-co-sidebar',conn:'c9',    txt:'Sidebar renders session list grouped by date. User clicks a past session.'},
+  {node:'n-st-fetch',  conn:'c22',   txt:'GET /api/chatbot/history/{session_id}/ fetches full message history for session.'},
+  {node:'n-co-chat',   conn:'c8',    txt:'Messages rendered in chat pane. Charts re-initialised from stored chart_data JSON.'},
+ ]
+},
+{id:'fl-charts',    title:'Chart Rendering Lifecycle',
+ steps:[
+  {node:'n-co-charts', conn:null,    txt:'Chat pane receives a JSON chunk with type="chart_data". A <div> container is injected into DOM.'},
+  {node:'n-st-echarts',conn:'c20',   txt:'After DOM insertion, echarts.init(container, theme) is called. ECharts instance created.'},
+  {node:'n-st-fetch',  conn:'c21',   txt:'For metric pages, Fetch API retrieves chart data from /api/cpu/ or /api/dashboard-data/.'},
+  {node:'n-dj-drf',    conn:'c32',   txt:'DRF endpoint serializes time-series rows to {xAxis: [...], series: [{data:[...]}]}.'},
+  {node:'n-st-ts',     conn:'c34',   txt:'TimescaleDB executes time-bucketed aggregation query for requested time range.'},
+  {node:'n-st-dom',    conn:'c18',   txt:'JS builds ECharts option: title, tooltip, legend, xAxis, yAxis, series, toolbox, dataZoom.'},
+  {node:'n-st-echarts',conn:'c20',   txt:'chart.setOption(option). ResizeObserver watches container. Drag-handle enables height resize.'},
+ ]
+},
+{id:'fl-auth',      title:'Authentication Flow',
+ steps:[
+  {node:'n-devops',    conn:null,    txt:'User navigates to /auth/login/. Django serves the login form.'},
+  {node:'n-pg-auth',   conn:'c6',    txt:'User submits credentials. POST /auth/login/ with username, password and CSRF token.'},
+  {node:'n-dj-auth',   conn:'c29',   txt:'auth_pkg/views.py calls authenticate(). Password hash verified against UserProfile.'},
+  {node:'n-dj-csrf',   conn:'c31',   txt:'CsrfViewMiddleware validates csrfmiddlewaretoken from POST form data.'},
+  {node:'n-st-pg',     conn:'c38',   txt:'User row fetched. is_approved checked. If approved, login() called → session created.'},
+  {node:'n-st-sess',   conn:'c41',   txt:'New session entry written to django_session table. Session key set in HttpOnly cookie.'},
+  {node:'n-pg-home',   conn:'c1',    txt:'Redirect to / or next param. Subsequent requests authenticated via session cookie.'},
+ ]
+},
+{id:'fl-export',    title:'CSV / PDF Export',
+ steps:[
+  {node:'n-co-export', conn:null,    txt:'User clicks "Download PDF Report" button in chat message.'},
+  {node:'n-st-fetch',  conn:'c21',   txt:'POST /api/anomaly/export/ with {session_id, server_name, time_range} and CSRF token.'},
+  {node:'n-dj-drf',    conn:'c32',   txt:'anomaly_export_pdf view calls pdf_report_service.generate_report().'},
+  {node:'n-st-ts',     conn:'c34',   txt:'TimescaleDB queried for metric data over requested time range.'},
+  {node:'n-st-files',  conn:'c40',   txt:'ReportLab creates PDF. Matplotlib renders chart PNGs embedded in PDF. File saved with UUID name.'},
+  {node:'n-co-export', conn:'c12',   txt:'Response contains {file_id, filename}. Client gets /api/export/download/{file_id}/.'},
+  {node:'n-st-fetch',  conn:'c21',   txt:'GET /api/export/download/{id}/ streams the file. JS creates Blob → URL.createObjectURL → <a>.click().'},
+ ]
+},
+{id:'fl-theme',     title:'Theme & Preferences',
+ steps:[
+  {node:'n-co-theme',  conn:null,    txt:'User clicks theme toggle button in navigation header. ServerSenseTheme.cycle() called.'},
+  {node:'n-st-prefs',  conn:'c24',   txt:'New mode (light/dark/auto) stored in localStorage. html.light class applied immediately.'},
+  {node:'n-dj-drf',    conn:'c28',   txt:'POST /api/preferences/update/ with {theme: "dark"} and CSRF token — best-effort for logged-in users.'},
+  {node:'n-st-pg',     conn:'c35',   txt:'UserPreference row updated in PostgreSQL. Server-side preference stored for cross-device sync.'},
+  {node:'n-st-prefs',  conn:'c24',   txt:'On next page load, GET /api/preferences/ returns saved theme. If different from localStorage, server wins.'},
+ ]
+},
+];
+
+// ══════════════════════════════════════════════════════
+//  RENDER ENGINE
+// ══════════════════════════════════════════════════════
+const NS='http://www.w3.org/2000/svg';
+let vpState={x:0,y:0,s:1};
+let activeNodeId=null;
+let activeFlowId=null;
+let activeFlowStep=0;
+let filterLayerId='';
+let searchQ='';
+let highlightedNodes=new Set();
+let highlightedConns=new Set();
+let nodeEls={},connEls={};
+
+function se(tag,attrs,cls){
+  const el=document.createElementNS(NS,tag);
+  for(const[k,v]of Object.entries(attrs||{}))el.setAttribute(k,v);
+  if(cls)el.setAttribute('class',cls);
+  return el;
+}
+function st(s){return document.createTextNode(s)}
+
+function getCS(varName){
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
+function layerOf(node){return LAYERS.find(l=>l.id===node.l)}
+
+function renderAll(){
+  const vp=document.getElementById('vp');
+  vp.innerHTML='';
+  renderLayerBgs(vp);
+  renderConns(vp);
+  renderNodes(vp);
+  applyVP();
+  updateHighlights();
+  populateLegend();
+  populateStats();
+}
+
+function renderLayerBgs(vp){
+  const g=se('g',{id:'layer-bgs'});
+  LRECTS.forEach(lr=>{
+    const L=LAYERS.find(l=>l.id===lr.l);
+    const r=se('rect',{
+      x:lr.x,y:lr.y,width:lr.w,height:lr.h,rx:14,
+      class:'layer-bg',
+      fill:`var(${L.lbVar})`,
+      stroke:`var(${L.lbrVar})`,
+      'stroke-width':'1.2',
+      role:'img','aria-label':`${L.title} layer background`
+    });
+    g.appendChild(r);
+    // Layer title
+    const t=se('text',{
+      x:lr.x+18,y:lr.y+20,
+      'font-size':'11','font-weight':'700','letter-spacing':'.05em',
+      fill:`var(${L.lcVar})`,opacity:'.85',
+      'text-transform':'uppercase','pointer-events':'none'
+    });
+    t.appendChild(st(L.title.toUpperCase()));
+    g.appendChild(t);
+  });
+  vp.appendChild(g);
+}
+
+function renderConns(vp){
+  const g=se('g',{id:'conn-g'});
+  CONNS.forEach(c=>{
+    const fn=NODES.find(n=>n.id===c.f);
+    const tn=NODES.find(n=>n.id===c.t);
+    if(!fn||!tn)return;
+    const path=se('path',{
+      id:'c-'+c.id,
+      d:connPath(fn,tn),
+      class:'conn-path'+(c.skip?' skip':''),
+      'data-cid':c.id,
+      'data-from':c.f,
+      'data-to':c.t
+    });
+    g.appendChild(path);
+    if(c.lbl){
+      // midpoint label
+      const {mx,my}=connMid(fn,tn);
+      const lbl=se('text',{
+        x:mx,y:my-4,
+        'text-anchor':'middle','font-size':'9',
+        fill:'var(--fg3)',opacity:'.8','pointer-events':'none'
+      });
+      lbl.appendChild(st(c.lbl));
+      g.appendChild(lbl);
+    }
+    connEls[c.id]=path;
+  });
+  vp.appendChild(g);
+}
+
+function connPath(fn,tn){
+  const fx=fn.x+NW/2, fy=fn.y+NH;
+  const tx=tn.x+NW/2, ty=tn.y;
+  const midy=(fy+ty)/2;
+  // For same-ish x, straight bezier
+  const cp1y=fy+(midy-fy)*0.7;
+  const cp2y=ty-(ty-midy)*0.7;
+  return `M ${fx} ${fy} C ${fx} ${cp1y} ${tx} ${cp2y} ${tx} ${ty}`;
+}
+function connMid(fn,tn){
+  const fx=fn.x+NW/2, fy=fn.y+NH;
+  const tx=tn.x+NW/2, ty=tn.y;
+  return {mx:(fx+tx)/2,my:(fy+ty)/2};
+}
+
+function renderNodes(vp){
+  const g=se('g',{id:'node-g'});
+  NODES.forEach(n=>{
+    const L=layerOf(n);
+    const ng=se('g',{
+      id:'ng-'+n.id,
+      transform:`translate(${n.x},${n.y})`,
+      class:'node-g',
+      tabindex:'0',
+      role:'button',
+      'aria-label':`${n.title} — ${n.sub}. Layer: ${L.title}. Press Enter for details.`,
+      'data-nid':n.id
+    });
+    // Shadow rect
+    const shd=se('rect',{
+      x:'3',y:'4',width:NW,height:NH,rx:NR,
+      fill:'rgba(0,0,0,.3)','pointer-events':'none'
+    });
+    ng.appendChild(shd);
+    // Background rect
+    const fillVal=`var(${L.lbVar})`;
+    const strokeVal=`var(${L.lcVar})`;
+    const r=se('rect',{
+      x:'0',y:'0',width:NW,height:NH,rx:NR,
+      class:'node-rect',
+      fill:fillVal,
+      stroke:strokeVal,
+      'stroke-width':'1.5',
+      'data-nid':n.id
+    });
+    ng.appendChild(r);
+    // Icon
+    const ic=se('text',{x:'12',y:'37',class:'node-icon','font-size':'20','aria-hidden':'true'});
+    ic.appendChild(st(n.icon));
+    ng.appendChild(ic);
+    // Title
+    const titleX=NW/2+4;
+    const tt=se('text',{
+      x:titleX,y:'26',
+      'text-anchor':'middle','font-size':'11.5','font-weight':'700',
+      fill:'var(--fg)',class:'node-title'
+    });
+    tt.appendChild(st(n.title));
+    ng.appendChild(tt);
+    // Subtitle
+    const st2=se('text',{
+      x:titleX,y:'42',
+      'text-anchor':'middle','font-size':'9',
+      fill:'var(--fg2)',class:'node-sub'
+    });
+    st2.appendChild(st(n.sub));
+    ng.appendChild(st2);
+    // Events
+    ng.addEventListener('click',()=>onNodeClick(n.id));
+    ng.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();onNodeClick(n.id);}
+    });
+    g.appendChild(ng);
+    nodeEls[n.id]=ng;
+  });
+  vp.appendChild(g);
+}
+
+// ── Highlights ────────────────────────────────────────────────────────
+function updateHighlights(){
+  const hasSearch=searchQ.length>0;
+  const hasFilter=filterLayerId!=='';
+  const hasFlow=activeFlowId!==null;
+  const hasHL=highlightedNodes.size>0||hasSearch||hasFilter;
+
+  NODES.forEach(n=>{
+    const el=nodeEls[n.id];
+    if(!el)return;
+    let visible=true;
+    let hl=false;
+    if(hasSearch){
+      const q=searchQ.toLowerCase();
+      const match=n.title.toLowerCase().includes(q)
+        ||n.sub.toLowerCase().includes(q)
+        ||(n.d.tech||[]).some(t=>t.toLowerCase().includes(q))
+        ||(n.d.files||[]).some(f=>f.toLowerCase().includes(q))
+        ||(n.d.eps||[]).some(e=>e.toLowerCase().includes(q));
+      visible=match;
+    }
+    if(hasFilter&&visible){
+      visible=(n.l===filterLayerId);
+    }
+    if(hasFlow&&visible){
+      hl=highlightedNodes.has(n.id);
+    }
+    el.classList.toggle('faded',hasHL&&!visible||(hasFlow&&visible&&!hl));
+    el.classList.toggle('highlighted',hl);
+  });
+  CONNS.forEach(c=>{
+    const el=connEls[c.id];
+    if(!el)return;
+    const isFlow=highlightedConns.has(c.id);
+    el.classList.toggle('active-flow',isFlow);
+    el.classList.toggle('flow-anim',isFlow);
+    const fn=NODES.find(n=>n.id===c.f);
+    const tn=NODES.find(n=>n.id===c.t);
+    const fnVis=(!hasSearch&&!hasFilter)||(nodeEls[c.f]&&!nodeEls[c.f].classList.contains('faded'));
+    const tnVis=(!hasSearch&&!hasFilter)||(nodeEls[c.t]&&!nodeEls[c.t].classList.contains('faded'));
+    el.classList.toggle('faded',(!fnVis||!tnVis)&&!isFlow);
+  });
+}
+
+// ── Node click ────────────────────────────────────────────────────────
+function onNodeClick(id){
+  activeNodeId=id;
+  const n=NODES.find(x=>x.id===id);
+  if(!n)return;
+  openDrawer(n);
+  // highlight active node briefly
+  Object.values(nodeEls).forEach(el=>el.classList.remove('highlighted'));
+  if(nodeEls[id])nodeEls[id].classList.add('highlighted');
+}
+
+// ── Drawer ────────────────────────────────────────────────────────────
+function openDrawer(n){
+  const L=layerOf(n);
+  document.getElementById('d-icon').textContent=n.icon;
+  document.getElementById('d-title').textContent=n.title;
+  const tag=document.getElementById('d-layer-tag');
+  tag.textContent=L.title;
+  tag.style.background=L.color+'22';
+  tag.style.color=L.color;
+  tag.style.border=`1px solid ${L.color}55`;
+  document.getElementById('drawer-body').innerHTML=buildDrawerHTML(n);
+  const dr=document.getElementById('drawer');
+  dr.removeAttribute('hidden');
+  dr.classList.add('open');
+}
+function closeDrawer(){
+  const dr=document.getElementById('drawer');
+  dr.classList.remove('open');
+  setTimeout(()=>dr.setAttribute('hidden',''),300);
+  activeNodeId=null;
+  // un-highlight
+  if(!activeFlowId){
+    Object.values(nodeEls).forEach(el=>el.classList.remove('highlighted'));
+  }
+}
+function buildDrawerHTML(n){
+  const d=n.d;
+  let h='';
+  h+=`<div class="d-section"><div class="d-section-title">Responsibility</div><div class="d-text">${esc(d.resp)}</div></div>`;
+  if(d.files&&d.files.length){
+    h+=`<div class="d-section"><div class="d-section-title">Source Files</div><ul class="d-files">`;
+    d.files.forEach(f=>{h+=`<li>${esc(f)}</li>`});
+    h+=`</ul></div>`;
+  }
+  if(d.eps&&d.eps.length){
+    h+=`<div class="d-section"><div class="d-section-title">Endpoints</div><ul class="d-endpoints">`;
+    d.eps.forEach(e=>{h+=`<li>${esc(e)}</li>`});
+    h+=`</ul></div>`;
+  }
+  if(d.tech&&d.tech.length){
+    h+=`<div class="d-section"><div class="d-section-title">Technologies</div><div class="d-tags">`;
+    d.tech.forEach(t=>{h+=`<span class="d-tag">${esc(t)}</span>`});
+    h+=`</div></div>`;
+  }
+  if(d.inp||d.out){
+    h+=`<div class="d-section"><div class="d-section-title">Data Flow</div><div class="d-inout">`;
+    if(d.inp){h+=`<div class="d-io-box"><div class="d-io-label">Inputs</div><div class="d-io-text">${esc(d.inp)}</div></div>`;}
+    if(d.out){h+=`<div class="d-io-box"><div class="d-io-label">Outputs</div><div class="d-io-text">${esc(d.out)}</div></div>`;}
+    h+=`</div></div>`;
+  }
+  if(d.notes){
+    h+=`<div class="d-section"><div class="d-section-title">Implementation Notes</div><div class="d-text">${esc(d.notes)}</div></div>`;
+  }
+  return h;
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ── Pan / Zoom ────────────────────────────────────────────────────────
+const MINZ=.15,MAXZ=4;
+let isPanning=false,panStart={x:0,y:0,vpx:0,vpy:0};
+let pinch0=null;
+
+function applyVP(){
+  document.getElementById('vp').setAttribute('transform',
+    `translate(${vpState.x},${vpState.y}) scale(${vpState.s})`);
+}
+function clampZoom(s){return Math.max(MINZ,Math.min(MAXZ,s))}
+function zoomAt(cx,cy,factor){
+  const ns=clampZoom(vpState.s*factor);
+  vpState.x=cx-(cx-vpState.x)*(ns/vpState.s);
+  vpState.y=cy-(cy-vpState.y)*(ns/vpState.s);
+  vpState.s=ns;
+  applyVP();
+}
+function fitToView(){
+  const wrap=document.getElementById('canvas-wrap');
+  const cw=wrap.clientWidth,ch=wrap.clientHeight;
+  const pad=60;
+  const s=clampZoom(Math.min((cw-pad*2)/CW,(ch-pad*2)/CH));
+  vpState.s=s;
+  vpState.x=(cw-CW*s)/2;
+  vpState.y=(ch-CH*s)/2;
+  applyVP();
+}
+
+function initPanZoom(){
+  const wrap=document.getElementById('canvas-wrap');
+  // Wheel zoom
+  wrap.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const r=wrap.getBoundingClientRect();
+    zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.1:0.909);
+  },{passive:false});
+  // Pointer pan
+  wrap.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.node-g'))return;
+    isPanning=true;
+    panStart={x:e.clientX,y:e.clientY,vpx:vpState.x,vpy:vpState.y};
+    wrap.classList.add('panning');
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove',e=>{
+    if(!isPanning)return;
+    vpState.x=panStart.vpx+(e.clientX-panStart.x);
+    vpState.y=panStart.vpy+(e.clientY-panStart.y);
+    applyVP();
+  });
+  wrap.addEventListener('pointerup',()=>{isPanning=false;wrap.classList.remove('panning')});
+  wrap.addEventListener('pointercancel',()=>{isPanning=false;wrap.classList.remove('panning')});
+  // Touch pinch
+  wrap.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      pinch0={dist:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),s:vpState.s};
+    }
+  },{passive:true});
+  wrap.addEventListener('touchmove',e=>{
+    if(e.touches.length===2&&pinch0){
+      e.preventDefault();
+      const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+      vpState.s=clampZoom(pinch0.s*(d/pinch0.dist));
+      applyVP();
+    }
+  },{passive:false});
+  wrap.addEventListener('touchend',()=>{pinch0=null},{passive:true});
+}
+
+// ── Toolbar button events ─────────────────────────────────────────────
+function initToolbar(){
+  document.getElementById('btn-zi').addEventListener('click',()=>{
+    const w=document.getElementById('canvas-wrap');
+    zoomAt(w.clientWidth/2,w.clientHeight/2,1.25);
+  });
+  document.getElementById('btn-zo').addEventListener('click',()=>{
+    const w=document.getElementById('canvas-wrap');
+    zoomAt(w.clientWidth/2,w.clientHeight/2,0.8);
+  });
+  document.getElementById('btn-fit').addEventListener('click',fitToView);
+  document.getElementById('btn-reset').addEventListener('click',()=>{vpState={x:0,y:0,s:1};applyVP()});
+  document.getElementById('btn-fs').addEventListener('click',toggleFS);
+  document.getElementById('btn-export').addEventListener('click',exportSVG);
+  document.querySelector('[data-theme-toggle]').addEventListener('click',()=>{
+    const m=window.ServerSenseTheme?window.ServerSenseTheme.cycle():'dark';
+    const btn=document.querySelector('[data-theme-toggle]');
+    btn.textContent=window.ServerSenseTheme?window.ServerSenseTheme.icon():'🌙';
+    btn.title='Theme: '+(window.ServerSenseTheme?window.ServerSenseTheme.label():'Dark');
+  });
+  document.getElementById('drawer-close').addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeDrawer();stopFlow();}
+  });
+  // Zoom keyboard shortcuts
+  document.addEventListener('keydown',e=>{
+    const tag=e.target.tagName.toLowerCase();
+    if(tag==='input'||tag==='select'||tag==='textarea')return;
+    if(e.key==='='||e.key==='+'){
+      const w=document.getElementById('canvas-wrap');
+      zoomAt(w.clientWidth/2,w.clientHeight/2,1.2);
+    }
+    if(e.key==='-'||e.key==='_'){
+      const w=document.getElementById('canvas-wrap');
+      zoomAt(w.clientWidth/2,w.clientHeight/2,0.833);
+    }
+    if(e.key==='0'){fitToView();}
+  });
+}
+
+// ── Fullscreen ────────────────────────────────────────────────────────
+function toggleFS(){
+  if(!document.fullscreenElement){
+    document.getElementById('app').requestFullscreen().catch(()=>{});
+    document.getElementById('btn-fs').textContent='⛶';
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// ── Search & Filter ───────────────────────────────────────────────────
+function initSearchFilter(){
+  // Populate layer filter
+  const sel=document.getElementById('layer-filter');
+  LAYERS.forEach(L=>{
+    const opt=document.createElement('option');
+    opt.value=L.id;opt.textContent=L.title;
+    sel.appendChild(opt);
+  });
+  document.getElementById('search-inp').addEventListener('input',e=>{
+    searchQ=e.target.value.trim();
+    if(searchQ.length>0&&activeFlowId){stopFlow();}
+    updateHighlights();
+  });
+  document.getElementById('layer-filter').addEventListener('change',e=>{
+    filterLayerId=e.target.value;
+    updateHighlights();
+  });
+}
+
+// ── Flows ─────────────────────────────────────────────────────────────
+function initFlows(){
+  const sel=document.getElementById('flow-select');
+  FLOWS.forEach(f=>{
+    const opt=document.createElement('option');
+    opt.value=f.id;opt.textContent=f.title;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change',e=>{
+    if(e.target.value)startFlow(e.target.value);
+    else stopFlow();
+  });
+  document.getElementById('flow-stop').addEventListener('click',stopFlow);
+  document.getElementById('fp-prev').addEventListener('click',()=>stepFlow(-1));
+  document.getElementById('fp-next').addEventListener('click',()=>stepFlow(1));
+}
+
+function startFlow(id){
+  activeFlowId=id;
+  activeFlowStep=0;
+  document.getElementById('flow-stop').removeAttribute('hidden');
+  document.getElementById('flow-panel').removeAttribute('hidden');
+  searchQ='';
+  document.getElementById('search-inp').value='';
+  applyFlowStep();
+}
+function stopFlow(){
+  activeFlowId=null;
+  activeFlowStep=0;
+  highlightedNodes.clear();
+  highlightedConns.clear();
+  document.getElementById('flow-stop').setAttribute('hidden','');
+  document.getElementById('flow-panel').setAttribute('hidden','');
+  document.getElementById('flow-select').value='';
+  updateHighlights();
+}
+function stepFlow(dir){
+  if(!activeFlowId)return;
+  const f=FLOWS.find(x=>x.id===activeFlowId);
+  activeFlowStep=Math.max(0,Math.min(f.steps.length-1,activeFlowStep+dir));
+  applyFlowStep();
+}
+function applyFlowStep(){
+  if(!activeFlowId)return;
+  const f=FLOWS.find(x=>x.id===activeFlowId);
+  const step=f.steps[activeFlowStep];
+  // Highlight all nodes/conns up to current step
+  highlightedNodes.clear();
+  highlightedConns.clear();
+  for(let i=0;i<=activeFlowStep;i++){
+    const s=f.steps[i];
+    if(s.node)highlightedNodes.add(s.node);
+    if(s.conn)highlightedConns.add(s.conn);
+  }
+  document.getElementById('fp-name').textContent=f.title;
+  document.getElementById('fp-text').textContent=step.txt;
+  document.getElementById('fp-count').textContent=`Step ${activeFlowStep+1} of ${f.steps.length}`;
+  document.getElementById('fp-prev').disabled=(activeFlowStep===0);
+  document.getElementById('fp-next').disabled=(activeFlowStep===f.steps.length-1);
+  // Scroll active node into view
+  if(step.node&&nodeEls[step.node]){
+    scrollNodeIntoView(step.node);
+  }
+  updateHighlights();
+}
+function scrollNodeIntoView(nid){
+  const n=NODES.find(x=>x.id===nid);
+  if(!n)return;
+  const wrap=document.getElementById('canvas-wrap');
+  const cw=wrap.clientWidth,ch=wrap.clientHeight;
+  const nx=(n.x+NW/2)*vpState.s+vpState.x;
+  const ny=(n.y+NH/2)*vpState.s+vpState.y;
+  const margin=80;
+  if(nx<margin||nx>cw-margin||ny<margin||ny>ch-margin){
+    vpState.x=cw/2-(n.x+NW/2)*vpState.s;
+    vpState.y=ch/2-(n.y+NH/2)*vpState.s;
+    applyVP();
+  }
+}
+
+// ── Legend ────────────────────────────────────────────────────────────
+function populateLegend(){
+  const c=document.getElementById('legend-items');
+  c.innerHTML='';
+  LAYERS.forEach(L=>{
+    const item=document.createElement('div');
+    item.className='legend-item';
+    item.setAttribute('role','listitem');
+    item.setAttribute('tabindex','0');
+    item.setAttribute('aria-label',`Filter to ${L.title}`);
+    item.innerHTML=`<span class="legend-dot" style="background:${L.color}"></span><span>${L.short}</span>`;
+    item.addEventListener('click',()=>{
+      const sel=document.getElementById('layer-filter');
+      if(filterLayerId===L.id){filterLayerId='';sel.value='';}
+      else{filterLayerId=L.id;sel.value=L.id;}
+      document.querySelectorAll('.legend-item').forEach(el=>el.classList.remove('active'));
+      if(filterLayerId)item.classList.add('active');
+      updateHighlights();
+    });
+    item.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click();}
+    });
+    c.appendChild(item);
+  });
+}
+function populateStats(){
+  const sb=document.getElementById('stats-bar');
+  sb.innerHTML=`
+    <div class="stat-item"><span class="stat-val">${LAYERS.length}</span>&nbsp;layers</div>
+    <div class="stat-item"><span class="stat-val">${NODES.length}</span>&nbsp;nodes</div>
+    <div class="stat-item"><span class="stat-val">${CONNS.length}</span>&nbsp;connections</div>
+    <div class="stat-item"><span class="stat-val">${FLOWS.length}</span>&nbsp;flows</div>
+  `;
+}
+
+// ── SVG Export ────────────────────────────────────────────────────────
+function exportSVG(){
+  const svgEl=document.getElementById('arch-svg');
+  const clone=svgEl.cloneNode(true);
+  // Add viewBox to clone
+  clone.setAttribute('viewBox',`${-20} ${30} ${CW+40} ${CH+80}`);
+  clone.setAttribute('width',CW+40);
+  clone.setAttribute('height',CH+80);
+  // Remove animation classes from clone
+  clone.querySelectorAll('.flow-anim').forEach(el=>el.classList.remove('flow-anim'));
+  // Compute and inline critical styles
+  const style=document.createElementNS(NS,'style');
+  const root=document.documentElement;
+  const cs=getComputedStyle(root);
+  const vars=[
+    '--bg','--bg2','--bg3','--fg','--fg2','--fg3',
+    '--lc1','--lb1','--lbr1','--lc2','--lb2','--lbr2',
+    '--lc3','--lb3','--lbr3','--lc4','--lb4','--lbr4',
+    '--lc5','--lb5','--lbr5','--lc6','--lb6','--lbr6',
+    '--conn'
+  ];
+  let cssVars=':root{';
+  vars.forEach(v=>{cssVars+=`${v}:${cs.getPropertyValue(v).trim()};`});
+  cssVars+='}';
+  style.textContent=cssVars+`
+    .node-rect{cursor:default}
+    .conn-path{fill:none;stroke:var(--conn);stroke-width:1.4;opacity:.55;marker-end:url(#arrowhead)}
+    .conn-path.skip{stroke-dasharray:5 3;opacity:.35}
+    .conn-path.active-flow{stroke:var(--lc4);stroke-width:2.5;opacity:1;marker-end:url(#arrowhead-flow)}
+    .layer-bg{pointer-events:none}
+    .node-title{font-family:system-ui,sans-serif}
+    .node-sub{font-family:system-ui,sans-serif;opacity:.75}
+    .node-icon{font-family:system-ui,sans-serif}
+    .faded{opacity:.15}
+  `;
+  clone.querySelector('defs').appendChild(style);
+  // Wrap in SVG namespace
+  const xml=new XMLSerializer().serializeToString(clone);
+  const blob=new Blob([xml],{type:'image/svg+xml'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='ServerSense-FrontEnd-Architecture.svg';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── Theme button sync ─────────────────────────────────────────────────
+function syncThemeBtn(){
+  const btn=document.querySelector('[data-theme-toggle]');
+  if(!btn)return;
+  if(window.ServerSenseTheme){
+    btn.textContent=window.ServerSenseTheme.icon();
+    btn.title='Theme: '+window.ServerSenseTheme.label();
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  renderAll();
+  fitToView();
+  initPanZoom();
+  initToolbar();
+  initSearchFilter();
+  initFlows();
+  syncThemeBtn();
+  // Watch for theme changes
+  const obs=new MutationObserver(()=>{
+    // Re-render on theme change to pick up new CSS vars
+    renderAll();
+    syncThemeBtn();
+  });
+  obs.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  // Resize handler
+  window.addEventListener('resize',()=>{fitToView()});
+});
+</script>
 </body>
 </html>
