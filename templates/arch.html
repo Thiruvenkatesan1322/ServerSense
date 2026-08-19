@@ -330,7 +330,7 @@
                     <rect class="badge badge-warning" x="440" y="452" width="85" height="22"/>
                     <text class="badge-text" x="482" y="467" text-anchor="middle">LAYER 3</text>
                     <text class="title-text" x="820" y="490" text-anchor="middle">Intent Classification + Tool Router (LLM)</text>
-                    <text class="detail-text" x="820" y="512" text-anchor="middle">Model: performance-insights (gemma3:1b-it-q4_K_M custom) • Temperature: 0.1 • Ollama Runtime</text>
+                    <text class="detail-text" x="820" y="512" text-anchor="middle">new mode: GPT-4o (GitHub Models) • old mode: gemma3:1b-it-q4_K_M (Ollama) • Temperature: 0.1</text>
                     <text class="body-text" x="820" y="537" text-anchor="middle">12 Intent Types: metric | comparison | alerts | trend | full_analysis | recommendation</text>
                     <text class="body-text" x="820" y="558" text-anchor="middle">troubleshooting | root_cause | compound | health | csv_data | pdf_report</text>
                     <text class="detail-text" x="820" y="577" text-anchor="middle">Tool Router: 12 tools • JSON definitions • Auto parameter extraction • Heuristic pre-filter</text>
@@ -375,8 +375,8 @@
                     <rect class="component-box layer-storage" x="800" y="690" width="340" height="155" rx="12"/>
                     <rect class="badge badge-success" x="820" y="702" width="115" height="22"/>
                     <text class="badge-text" x="877" y="717" text-anchor="middle">VECTOR STORE</text>
-                    <text class="title-text" x="970" y="745" text-anchor="middle">ChromaDB</text>
-                    <text class="detail-text" x="970" y="767" text-anchor="middle">Embeddings: nomic-embed-text (768-dim)</text>
+                    <text class="title-text" x="970" y="745" text-anchor="middle">Qdrant / ChromaDB</text>
+                    <text class="detail-text" x="970" y="767" text-anchor="middle">new: text-embedding-3-small (1536-dim) • old: nomic (768-dim)</text>
                     <text class="body-text" x="820" y="792" text-anchor="start">• Anomaly Detection (70% threshold)</text>
                     <text class="body-text" x="820" y="811" text-anchor="start">• Top 3 Similar Incidents</text>
                     <text class="body-text" x="820" y="830" text-anchor="start">• Baseline Pattern Comparison</text>
@@ -513,7 +513,7 @@
         <div class="stats">
             <div class="stat-card">
                 <div class="stat-value">0€</div>
-                <div class="stat-label">API Costs (Offline Ollama)</div>
+                <div class="stat-label">API Cost · old mode (Offline Ollama)</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value">12</div>
@@ -546,15 +546,15 @@
                 </div>
                 <div class="tech-item">
                     <div class="tech-icon" style="background: #8b5cf6;"></div>
-                    ChromaDB Vector DB
+                    Qdrant / ChromaDB
                 </div>
                 <div class="tech-item">
                     <div class="tech-icon" style="background: #f59e0b;"></div>
-                    Ollama (gemma3:1b-it-q4_K_M)
+                    GPT-4o (GitHub Models) / Ollama
                 </div>
                 <div class="tech-item">
                     <div class="tech-icon" style="background: #f59e0b;"></div>
-                    nomic-embed-text
+                    text-embedding-3-small / nomic
                 </div>
                 <div class="tech-item">
                     <div class="tech-icon" style="background: #8b5cf6;"></div>
@@ -588,6 +588,64 @@
                     <div class="tech-icon" style="background: #64748b;"></div>
                     SSE Streaming
                 </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #10b981;"></div>
+                    Neo4j Knowledge Graph
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #f59e0b;"></div>
+                    Governed Agent (LangGraph)
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #8b5cf6;"></div>
+                    Markdown Skills
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #64748b;"></div>
+                    Paramiko SSH (fixed host)
+                </div>
+                <div class="tech-item">
+                    <div class="tech-icon" style="background: #10b981;"></div>
+                    RAGAS Evaluation (offline)
+                </div>
+            </div>
+        </div>
+
+        <div class="tech-stack">
+            <h3>Governed Remediation Ticket-Agent (@agent) — second subsystem</h3>
+            <p style="color:#475569;font-size:14px;line-height:1.6;margin:8px 0 16px;">
+                Separate from the read-only analytics assistant above, the <strong>@agent</strong> subsystem investigates and
+                <em>fixes</em> incidents on one fixed lab host (<code>thiru@192.168.36.129</code>) through deterministic,
+                human-approved SSH actions. Troubleshooting knowledge lives in <strong>markdown skills</strong>
+                (<code>nmon_monitor/skills/*.md</code>); a deterministic <strong>policy engine</strong> — not the LLM — decides
+                what may run. The AI/skill recommends; code executes; they are linked only by an explicit action id.
+            </p>
+            <div class="tech-grid">
+                <div class="tech-item"><div class="tech-icon" style="background: #3b82f6;"></div>1 · Diagnose (3-sample threshold)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #8b5cf6;"></div>2 · Route skill + gather evidence</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #f59e0b;"></div>3 · Reason (LLM, evidence-only)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #10b981;"></div>4 · Policy engine (deterministic gate)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #ec4899;"></div>5 · Human approval (Approve / Reject)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #64748b;"></div>6 · Execute once (Paramiko SSH)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #06b6d4;"></div>7 · Validate (live telemetry)</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #ef4444;"></div>8 · Retry ladder → escalate</div>
+            </div>
+        </div>
+
+        <div class="tech-stack">
+            <h3>RAG Evaluation (offline, RAGAS)</h3>
+            <p style="color:#475569;font-size:14px;line-height:1.6;margin:8px 0 16px;">
+                Retrieved evidence and generated answers are graded offline with <strong>RAGAS (LLM-as-judge)</strong>,
+                reusing the app's configured provider (Groq / GitHub) — no separate key, no Docker, never inline.
+                Alongside generic grounding metrics, a domain <strong>metric_guard</strong> enforces the ServerSense
+                STRICT RULES: no unsupported disk/memory claims, no cross-server attribution, no severity inflation.
+                Run with <code>manage.py evaluate_rag</code>.
+            </p>
+            <div class="tech-grid">
+                <div class="tech-item"><div class="tech-icon" style="background: #10b981;"></div>faithfulness · grounded / ungrounded</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #06b6d4;"></div>answer_relevancy · relevant / irrelevant</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #ef4444;"></div>metric_guard · compliant / violation</div>
+                <div class="tech-item"><div class="tech-icon" style="background: #64748b;"></div>evaluate_rag → pass rates + flags</div>
             </div>
         </div>
     </div>

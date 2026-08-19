@@ -4,6 +4,7 @@ URL patterns for NMON Monitor app.
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
+from . import intelligence_views
 
 # Create router for ViewSets
 router = DefaultRouter()
@@ -29,6 +30,7 @@ urlpatterns = [
     path('analytics/', views.analytics_view, name='analytics'),
     path('chatbot/', views.chatbot_view, name='chatbot'),
     path('architecture/', views.architecture_view, name='architecture'),
+    path('how-it-works/', views.how_it_works_view, name='how-it-works'),
     path('capacity/', views.capacity_view, name='capacity'),
     path('comparison/', views.comparison_view, name='comparison'),
     
@@ -42,6 +44,8 @@ urlpatterns = [
     path('api/performance-trends/', views.performance_trends, name='performance-trends'),
     path('api/chatbot/ask/', views.chatbot_ask, name='chatbot-ask'),
     path('api/chatbot/cancel/', views.chatbot_cancel, name='chatbot-cancel'),
+    path('api/chatbot/agent/decision/', views.chatbot_agent_decision, name='chatbot-agent-decision'),
+    path('api/chatbot/agent/decision/stream/', views.chatbot_agent_decision_stream, name='chatbot-agent-decision-stream'),
     path('api/chatbot/nl-query/', views.chatbot_nl_query, name='chatbot-nl-query'),
     path('api/chatbot/ask/stream/', views.chatbot_ask_stream, name='chatbot-ask-stream'),
     path('api/chatbot/langchain/', views.chatbot_ask_langchain, name='chatbot-langchain'),
@@ -86,4 +90,17 @@ urlpatterns = [
     path('api/patterns/similar/', views.find_similar_patterns, name='find-similar-patterns'),
     path('api/semantic-search/', views.semantic_search_performance, name='semantic-search'),
     path('api/vector-db/stats/', views.get_vector_db_stats, name='vector-db-stats'),
+
+    # Operational intelligence APIs
+    path('api/intelligence/recurrence/', intelligence_views.recurring_patterns, name='intelligence-recurrence'),
+    path('api/intelligence/baselines/', intelligence_views.time_aware_baselines, name='intelligence-baselines'),
+    path('api/intelligence/episodes/', intelligence_views.incident_episodes, name='intelligence-episodes'),
+    path('api/intelligence/timeline/', intelligence_views.root_cause_timeline, name='intelligence-timeline'),
+    path('api/intelligence/forecast/', intelligence_views.capacity_forecast, name='intelligence-forecast'),
+    path('api/intelligence/cross-server/', intelligence_views.cross_server_patterns, name='intelligence-cross-server'),
+    path('api/intelligence/search/', intelligence_views.historical_search, name='intelligence-search'),
+    path('api/intelligence/playbook/', intelligence_views.playbook, name='intelligence-playbook'),
+    path('api/intelligence/health/', intelligence_views.platform_health, name='intelligence-health'),
+    path('api/intelligence/feedback/', intelligence_views.operator_feedback, name='intelligence-feedback'),
+    path('api/intelligence/feedback/summary/', intelligence_views.feedback_summary, name='intelligence-feedback-summary'),
 ]

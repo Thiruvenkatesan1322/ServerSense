@@ -212,5 +212,7 @@ from .managed_models import (  # noqa: E402,F401
     ChatSession,
     ChatMessage,
     Bookmark,
+    OperatorFeedback,
+    TicketAgentRun,
     UserPreference,
 )

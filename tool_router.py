@@ -14,7 +14,7 @@ and selects which to invoke. This handles:
 """
 import json
 import re
-import ollama
+import llm_client
 from typing import Dict, List, Optional, Tuple
 
 
@@ -174,7 +174,7 @@ def select_tool(question: str, server_names: List[str],
     system_msg, user_msg = prompt
     
     try:
-        response = ollama.chat(
+        response = llm_client.chat(
             model=model,
             messages=[
                 {'role': 'system', 'content': system_msg},

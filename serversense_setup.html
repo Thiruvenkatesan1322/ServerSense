@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServerSense AI — System Architecture (2026)</title>
+<style>
+  :root{
+    --bg:#070b16; --bg2:#0c1224; --card:rgba(255,255,255,.04); --card-bd:rgba(255,255,255,.09);
+    --txt:#e8edf7; --muted:#9aa7bd; --cyan:#22d3ee; --purple:#a855f7; --green:#22c55e;
+    --amber:#f59e0b; --pink:#ec4899; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg); color:var(--txt); line-height:1.6; overflow-x:hidden;
+  }
+  a{color:var(--cyan);text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .grad-text{background:linear-gradient(120deg,var(--cyan),var(--purple) 55%,var(--pink));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+  /* ── HERO ── */
+  .hero{position:relative;padding:96px 0 72px;text-align:center;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(600px 300px at 20% 10%,rgba(34,211,238,.18),transparent 60%),
+      radial-gradient(600px 300px at 80% 0%,rgba(168,85,247,.20),transparent 60%),
+      radial-gradient(700px 400px at 50% 110%,rgba(236,72,153,.12),transparent 60%);
+    animation:drift 14s ease-in-out infinite alternate;z-index:0}
+  @keyframes drift{from{transform:translateY(0) scale(1)}to{transform:translateY(-18px) scale(1.05)}}
+  .hero>*{position:relative;z-index:1}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+    padding:7px 16px;border:1px solid var(--card-bd);border-radius:999px;background:var(--card);
+    color:var(--muted);margin-bottom:26px;backdrop-filter:blur(8px)}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 10px var(--green);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .hero h1{font-size:clamp(38px,6vw,68px);font-weight:800;letter-spacing:-1.5px;line-height:1.05}
+  .hero p.sub{max-width:720px;margin:22px auto 0;font-size:19px;color:var(--muted)}
+  .pill-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:34px}
+  .pill{font-size:13px;font-weight:600;padding:9px 16px;border-radius:10px;
+    border:1px solid var(--card-bd);background:var(--card)}
+  .pill b{color:var(--cyan)}
+
+  /* ── SECTION ── */
+  section{padding:64px 0;position:relative}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    color:var(--purple);margin-bottom:12px}
+  h2{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-.5px;margin-bottom:14px}
+  .lead{color:var(--muted);font-size:17px;max-width:760px;margin-bottom:36px}
+
+  /* ── STATS ── */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
+  .stat{padding:26px;border:1px solid var(--card-bd);border-radius:18px;background:var(--card);
+    text-align:center;transition:.3s;position:relative;overflow:hidden}
+  .stat:hover{transform:translateY(-4px);border-color:rgba(34,211,238,.4)}
+  .stat .num{font-size:38px;font-weight:800;letter-spacing:-1px}
+  .stat .lbl{color:var(--muted);font-size:13px;margin-top:6px;font-weight:500}
+
+  /* ── MODE SWITCH ── */
+  .modes{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:stretch}
+  @media(max-width:820px){.modes{grid-template-columns:1fr}}
+  .mode{padding:26px;border-radius:18px;border:1px solid var(--card-bd);background:var(--card)}
+  .mode.active{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 12px 40px rgba(34,211,238,.12)}
+  .mode h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .mode .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px}
+  .tag.now{background:rgba(34,197,94,.16);color:var(--green)}
+  .tag.alt{background:rgba(148,163,184,.16);color:var(--muted)}
+  .mode ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+  .mode li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+  .mode li .k{color:var(--muted);min-width:74px;font-weight:600}
+  .switch-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .switch{width:62px;height:110px;border-radius:34px;border:1px solid var(--card-bd);
+    background:linear-gradient(#0c1430,#0a1020);position:relative;box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
+  .knob{position:absolute;left:7px;top:7px;width:48px;height:48px;border-radius:50%;
+    background:linear-gradient(135deg,var(--cyan),var(--purple));box-shadow:0 6px 20px rgba(34,211,238,.5)}
+  .switch-col small{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1px}
+
+  /* ── FLOW DIAGRAM ── */
+  .flow{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;justify-content:center}
+  .node{flex:1;min-width:150px;padding:20px;border-radius:16px;border:1px solid var(--card-bd);
+    background:var(--card);text-align:center;position:relative}
+  .node .ic{font-size:26px}
+  .node h4{font-size:15px;margin:8px 0 4px}
+  .node p{font-size:12px;color:var(--muted)}
+  .node.accent{border-color:rgba(34,211,238,.45);background:linear-gradient(160deg,rgba(34,211,238,.08),transparent)}
+  .arrow{display:flex;align-items:center;color:var(--purple);font-size:22px;font-weight:700}
+  @media(max-width:820px){.arrow{transform:rotate(90deg)}}
+
+  /* ── CARDS GRID ── */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .card{padding:24px;border-radius:18px;border:1px solid var(--card-bd);background:var(--card);
+    transition:.3s;position:relative;overflow:hidden}
+  .card::after{content:"";position:absolute;inset:0 0 auto 0;height:3px;
+    background:linear-gradient(90deg,var(--cyan),var(--purple))}
+  .card:hover{transform:translateY(-5px);border-color:rgba(168,85,247,.4)}
+  .card .ic{font-size:24px;margin-bottom:12px}
+  .card h4{font-size:17px;margin-bottom:8px}
+  .card code{background:rgba(34,211,238,.1);color:var(--cyan);padding:2px 7px;border-radius:6px;
+    font-size:12.5px;font-family:'JetBrains Mono',Consolas,monospace}
+  .card p{font-size:14px;color:var(--muted);margin-top:6px}
+
+  /* ── PIPELINE STEPS ── */
+  .steps{display:flex;flex-direction:column;gap:2px}
+  .step{display:flex;gap:18px;padding:18px 0;border-bottom:1px dashed var(--card-bd)}
+  .step:last-child{border:none}
+  .step .n{flex-shrink:0;width:38px;height:38px;border-radius:11px;display:flex;align-items:center;
+    justify-content:center;font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--purple));color:#04101c}
+  .step h4{font-size:16px}
+  .step p{font-size:14px;color:var(--muted)}
+
+  /* ── RECALL DEMO ── */
+  .demo{border:1px solid var(--card-bd);border-radius:18px;overflow:hidden;background:var(--bg2)}
+  .demo .q{padding:16px 22px;background:linear-gradient(90deg,rgba(34,211,238,.12),transparent);
+    font-weight:600;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--card-bd)}
+  .demo .rows{padding:10px 22px 18px}
+  .rrow{display:flex;gap:14px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--card-bd);font-size:14px}
+  .rrow:last-child{border:none}
+  .sim{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--green);min-width:64px}
+  .meta{color:var(--muted);font-size:13px}
+  .chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,.16);color:var(--amber)}
+
+  /* ── SSE ── */
+  .sse{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.sse{grid-template-columns:1fr}}
+  .sse-card{padding:22px;border-radius:16px;border:1px solid var(--card-bd);background:var(--card)}
+  .stage-line{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}
+  .sdot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 1s infinite}
+  .scheck{color:var(--green);font-weight:800}
+  .done{opacity:.55}
+
+  /* ── STACK ── */
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip2{padding:9px 15px;border-radius:10px;border:1px solid var(--card-bd);background:var(--card);
+    font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .chip2 .d{width:8px;height:8px;border-radius:50%}
+
+  footer{padding:48px 0;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--card-bd)}
+  .reveal{opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <div class="badge"><span class="dot"></span> Live setup · June 2026 dataset · Updated 21 Jul 2026</div>
+    <h1>ServerSense&nbsp;AI<br><span class="grad-text">Performance Intelligence</span></h1>
+    <p class="sub">A hybrid AI monitoring platform — <b>GPT-4o reasoning</b>, <b>local vector embeddings</b>,
+      and <b>time-series pattern memory</b> over 90k+ rows of server telemetry.</p>
+    <div class="pill-row">
+      <div class="pill">LLM · <b>GPT-4o</b> (GitHub Models)</div>
+      <div class="pill">Embeddings · <b>mxbai-embed-large</b> (Docker, 1024-d)</div>
+      <div class="pill">Vectors · <b>Qdrant</b></div>
+      <div class="pill">Metrics · <b>TimescaleDB</b></div>
+    </div>
+  </div>
+</header>
+
+<!-- STATS -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">The dataset · June 2026</div>
+    <h2>What's inside right now</h2>
+    <p class="lead">A full calendar month of realistic telemetry across 10 production servers and all four metric
+      families — with recurring, non-repetitive incidents so patterns genuinely repeat.</p>
+    <div class="stats">
+      <div class="stat"><div class="num grad-text" data-to="10">10</div><div class="lbl">Production servers</div></div>
+      <div class="stat"><div class="num grad-text" data-to="4">4</div><div class="lbl">Metric families (CPU·MEM·DISK·NET)</div></div>
+      <div class="stat"><div class="num grad-text" data-to="43200">43,200</div><div class="lbl">Raw rows / metric table</div></div>
+      <div class="stat"><div class="num grad-text" data-to="1500">1,500</div><div class="lbl">Time-series pattern vectors</div></div>
+      <div class="stat"><div class="num grad-text" data-to="1024">1024</div><div class="lbl">Embedding dimensions</div></div>
+      <div class="stat"><div class="num grad-text" data-to="0">0</div><div class="lbl">Rate-limit failures</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODE SWITCH -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">One master switch</div>
+    <h2>Swap the entire AI stack with a single env var</h2>
+    <p class="lead"><code style="color:var(--cyan)">SERVERSENSE_MODE</code> flips LLM + embeddings + vector DB together —
+      and each part is still independently overridable. The current setup is a <b>hybrid</b>: cloud brain, local memory.</p>
+    <div class="modes">
+      <div class="mode active">
+        <h3>🚀 Active setup <span class="tag now">RUNNING NOW</span></h3>
+        <ul>
+          <li><span class="k">LLM</span><span>GPT-4o via GitHub Models</span></li>
+          <li><span class="k">Embed</span><span>mxbai-embed-large · Docker Model Runner (CPU, 1024-d)</span></li>
+          <li><span class="k">Vectors</span><span>Qdrant @ :6333</span></li>
+          <li><span class="k">Metrics</span><span>TimescaleDB @ :5432</span></li>
+          <li><span class="k">Perks</span><span>No GPU · No Ollama · No rate limits</span></li>
+        </ul>
+      </div>
+      <div class="switch-col">
+        <small>NEW</small>
+        <div class="switch"><div class="knob"></div></div>
+        <small>OLD</small>
+      </div>
+      <div class="mode">
+        <h3>🧩 Fallback modes <span class="tag alt">AVAILABLE</span></h3>
+        <ul>
+          <li><span class="k">new</span><span>GitHub GPT-4o + GitHub embeddings + Qdrant</span></li>
+          <li><span class="k">old</span><span>Ollama gemma3 + nomic-embed + ChromaDB</span></li>
+          <li><span class="k">mix</span><span>Any combination via LLM_PROVIDER / EMBED_PROVIDER / VECTOR_DB</span></li>
+          <li><span class="k">compat</span><span>openai_compat → TEI / vLLM / Docker Model Runner</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">Request lifecycle</div>
+    <h2>How a question becomes an answer</h2>
+    <p class="lead">Every chat request fans out to the right engines, then GPT-4o composes a grounded reply —
+      streamed back live with a stage-by-stage progress checklist.</p>
+    <div class="flow">
+      <div class="node accent"><div class="ic">💬</div><h4>Browser</h4><p>SSE stream · live stages</p></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="ic">🧭</div><h4>Django + Router</h4><p>intent · guardrails</p></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="ic">🗄️</div><h4>TimescaleDB</h4><p>metric queries</p></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="ic">🧠</div><h4>Qdrant</h4><p>pattern + incident recall</p></div>
+      <div class="arrow">→</div>
+      <div class="node accent"><div class="ic">✨</div><h4>GPT-4o</h4><p>grounded answer</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPONENTS -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">Provider-agnostic core</div>
+    <h2>The abstraction layer</h2>
+    <p class="lead">Four small modules make every backend swappable. Nothing in the app talks to a specific vendor directly.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🔌</div><h4><code>llm_client.py</code></h4>
+        <p>One <code>chat()</code> routing to GPT-4o or Ollama — returns an Ollama-shaped dict so call sites never change.</p></div>
+      <div class="card"><div class="ic">🧬</div><h4><code>embedding_service.py</code></h4>
+        <p>Unified <code>get_embeddings()</code> for GitHub / local Ollama / any <code>openai_compat</code> server, with batch + backoff retry.</p></div>
+      <div class="card"><div class="ic">📦</div><h4><code>vector_store.py</code></h4>
+        <p>Adapter over Qdrant or ChromaDB — normalized query results, string→UUID ids, collection reset.</p></div>
+      <div class="card"><div class="ic">🎯</div><h4><code>vector_db_service.py</code></h4>
+        <p>Snapshots, anomalies, incident RAG, and the new <b>multi-resolution time-series</b> pattern engine.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA PIPELINE -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">From telemetry to memory</div>
+    <h2>The data pipeline</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><h4>Ingest</h4><p>Per-sample nmon metrics (10-min cadence) land in <code style="color:var(--cyan)">nmon_cpu / memory / disk / network</code> — 43,200 rows each for June.</p></div></div>
+      <div class="step"><div class="n">2</div><div><h4>Aggregate</h4><p>Hourly analytics + daily summaries roll up saturation, pressure and I/O events per host.</p></div></div>
+      <div class="step"><div class="n">3</div><div><h4>Describe</h4><p>Each window becomes a rich natural-language description capturing avg/peak, <b>trend</b>, <b>spike</b>, <b>peak-hour</b>, and <b>time-of-day</b> across all four metrics.</p></div></div>
+      <div class="step"><div class="n">4</div><div><h4>Embed</h4><p>mxbai-embed-large turns each description into a 1024-d vector — locally, in batches, with zero rate limits.</p></div></div>
+      <div class="step"><div class="n">5</div><div><h4>Recall</h4><p>Qdrant cosine search matches shape + timing, so the assistant can say "this pattern is happening again."</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- RECALL DEMO -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">The signature feature</div>
+    <h2>Temporal pattern recall</h2>
+    <p class="lead">Ask in plain English — the system matches the <b>behaviour over time</b>, not just current numbers.
+      Real results from the June dataset:</p>
+    <div class="demo">
+      <div class="q">🔎 “the afternoon CPU spike is happening again”</div>
+      <div class="rows">
+        <div class="rrow"><span class="sim">0.720</span><span>prod-server-04 · Sat afternoon · 13 Jun</span><span class="chip">CPU SPIKE</span><span class="meta">peak 88.5%</span></div>
+        <div class="rrow"><span class="sim">0.716</span><span>prod-server-02 · Sat morning · 27 Jun</span><span class="chip">CPU SPIKE</span><span class="meta">mem rising</span></div>
+        <div class="rrow"><span class="sim">0.715</span><span>prod-server-10 · Sat morning · 06 Jun</span><span class="chip">CPU SPIKE</span><span class="meta">mem rising</span></div>
+      </div>
+    </div>
+    <br>
+    <div class="demo">
+      <div class="q">🔎 “nightly disk I/O spike from a batch job”</div>
+      <div class="rows">
+        <div class="rrow"><span class="sim">0.700</span><span>prod-server-09 · Sun night · 07 Jun</span><span class="chip">NIGHTLY</span><span class="meta">batch window</span></div>
+        <div class="rrow"><span class="sim">0.697</span><span>prod-server-09 · Sun night · 21 Jun</span><span class="chip">NIGHTLY</span><span class="meta">recurring</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SSE -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">Transparent UX</div>
+    <h2>Live “what’s happening” streaming</h2>
+    <p class="lead">Answers stream over SSE. Instead of a blank spinner, the real pipeline is surfaced as a live checklist —
+      and trivial messages skip it entirely.</p>
+    <div class="sse">
+      <div class="sse-card">
+        <h4 style="margin-bottom:12px">Analytical question</h4>
+        <div class="stage-line done"><span class="scheck">✓</span> Understanding your question</div>
+        <div class="stage-line done"><span class="scheck">✓</span> Detecting intent &amp; target server</div>
+        <div class="stage-line done"><span class="scheck">✓</span> Querying the time-series database</div>
+        <div class="stage-line done"><span class="scheck">✓</span> Scanning anomalies &amp; matching patterns</div>
+        <div class="stage-line"><span class="sdot"></span> Composing the answer with GPT-4o</div>
+      </div>
+      <div class="sse-card">
+        <h4 style="margin-bottom:12px">Greeting like “hi”</h4>
+        <div class="stage-line"><span class="sdot"></span> Thinking…</div>
+        <p style="color:var(--muted);font-size:13px;margin-top:14px">No misleading pipeline — trivial messages get a
+          single neutral stage, then reply instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESILIENCE -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">Built to not break</div>
+    <h2>Resilience &amp; performance</h2>
+    <div class="grid">
+      <div class="card"><div class="ic">🔁</div><h4>Backoff retry</h4><p>Exponential retry on HTTP 429 across every embedding path — throttling never crashes a job.</p></div>
+      <div class="card"><div class="ic">📚</div><h4>Batch embedding</h4><p>64 windows per call + per-chunk skip-on-failure — thousands of vectors in a handful of requests.</p></div>
+      <div class="card"><div class="ic">🧵</div><h4>Threaded streaming</h4><p>The pipeline runs in a worker thread while stage updates stream to the browser in real time.</p></div>
+      <div class="card"><div class="ic">🛡️</div><h4>Guardrails</h4><p>Deny-by-default intent gating keeps the assistant on-domain (server performance only).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section>
+  <div class="wrap reveal">
+    <div class="eyebrow">Under the hood</div>
+    <h2>Technology stack</h2>
+    <div class="chips" style="margin-top:8px">
+      <div class="chip2"><span class="d" style="background:var(--green)"></span>Django 5 + DRF</div>
+      <div class="chip2"><span class="d" style="background:var(--blue)"></span>TimescaleDB / PostgreSQL</div>
+      <div class="chip2"><span class="d" style="background:var(--purple)"></span>Qdrant vector DB</div>
+      <div class="chip2"><span class="d" style="background:var(--cyan)"></span>GPT-4o · GitHub Models</div>
+      <div class="chip2"><span class="d" style="background:var(--amber)"></span>Docker Model Runner</div>
+      <div class="chip2"><span class="d" style="background:var(--pink)"></span>mxbai-embed-large</div>
+      <div class="chip2"><span class="d" style="background:var(--green)"></span>LangChain</div>
+      <div class="chip2"><span class="d" style="background:var(--blue)"></span>ECharts · Tailwind (UI)</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    ServerSense AI · Performance Intelligence — architecture snapshot, June 2026 dataset.<br>
+    Hybrid design: cloud reasoning (GPT-4o) · local memory (Qdrant + on-device embeddings) · zero rate limits.
+  </div>
+</footer>
+
+<script>
+  // Reveal on scroll
+  const io=new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // Count-up stats
+  function animate(el){
+    const to=+el.dataset.to; if(isNaN(to))return;
+    const dur=1400, t0=performance.now();
+    const fmt=n=>n.toLocaleString('en-US');
+    function tick(t){
+      const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+      el.textContent=fmt(Math.round(to*e));
+      if(p<1)requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  const so=new IntersectionObserver((es)=>es.forEach(e=>{
+    if(e.isIntersecting){animate(e.target);so.unobserve(e.target);}
+  }),{threshold:.5});
+  document.querySelectorAll('.num[data-to]').forEach(el=>so.observe(el));
+</script>
+</body>
+</html>

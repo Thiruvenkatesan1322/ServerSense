@@ -1,0 +1,17 @@
+{
+  "skill_id": "network_troubleshooting",
+  "examples": [
+    {
+      "incident": "Sustained egress at 2x baseline from one governed lab process.",
+      "diagnosis": "A single established-network process is the top talker.",
+      "plan": "Attempt 1: bounded pause of the verified process to confirm it is the source.",
+      "outcome": "If traffic returns after resume, escalate to a recommendation-only rate-limit."
+    },
+    {
+      "incident": "Inbound flood from an external source.",
+      "diagnosis": "Abusive external traffic, not a local process.",
+      "plan": "Recommendation only: block the abusive source; not an auto-executable action.",
+      "outcome": "Operator applies the block upstream; traffic normalizes."
+    }
+  ]
+}

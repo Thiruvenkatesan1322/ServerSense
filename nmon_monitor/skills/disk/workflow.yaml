@@ -1,0 +1,24 @@
+# Phase workflow for the disk skill. References deterministic policy by id;
+# thresholds, signals, and the attempt ladder live in agent_policy_service.
+skill_id: disk_troubleshooting
+policy_id: serversense_lab:disk
+attempt_ladder_source: agent_policy_service
+phases:
+  - id: diagnose
+    agent: diagnosis
+    prompt: investigation
+    section: Investigation Steps
+  - id: plan
+    agent: planning
+    prompt: planning
+    section: Decision Tree
+    uses: [governed_actions, risk_assessment]
+  - id: approve
+    gate: human
+  - id: act
+    agent: remediation
+    executes: policy_action
+  - id: validate
+    agent: validation
+    section: Validation
+    on_fail: retry_ladder

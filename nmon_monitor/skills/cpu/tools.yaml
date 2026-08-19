@@ -1,0 +1,12 @@
+# Declarative tool + executor manifest for the CPU skill.
+# Execution dispatch is gated by REGISTERED_EXECUTORS / REGISTERED_TOOLS in
+# skill_registry_service; this file is documentation, not an authorization.
+skill_id: cpu_troubleshooting
+required_tools: [ssh, monitoring_api]
+executors:
+  - action_id: cpu_pause_process
+    executor: temporarily_pause_high_cpu_lab_task
+    bound_in: agent_policy_service
+  - action_id: cpu_kill_process
+    executor: terminate_high_cpu_lab_task
+    bound_in: agent_policy_service

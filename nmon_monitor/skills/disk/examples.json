@@ -1,0 +1,17 @@
+{
+  "skill_id": "disk_troubleshooting",
+  "examples": [
+    {
+      "incident": "Root filesystem at 98%; large old cache under an allowlisted path.",
+      "diagnosis": "Accumulated old user cache files, not application data.",
+      "plan": "Attempt 1: clean only regular files older than the policy age from allowlisted cache paths.",
+      "outcome": "Free space recovered; application data untouched."
+    },
+    {
+      "incident": "Disk full driven by an oversized uncompressed application log.",
+      "diagnosis": "A single log file dominates the mount.",
+      "plan": "Recommendation only: rotate / compress logs; not an auto-executable action.",
+      "outcome": "Operator rotates logs; volume recovers."
+    }
+  ]
+}

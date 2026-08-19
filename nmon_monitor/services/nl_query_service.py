@@ -17,6 +17,9 @@ import re
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
+import config
+import llm_client
+
 try:
     import ollama
     _OLLAMA_OK = True
@@ -153,6 +156,62 @@ def _extract_json(text):
     return json.loads(text[start:end + 1])
 
 
+def _deterministic_spec(question, hostnames):
+    """Build a whitelist-compatible spec for common explicit aggregates."""
+    text = (question or '').lower()
+    aggregate_patterns = (
+        ('count', r'\b(?:count|how many|number of)\b'),
+        ('avg', r'\b(?:average|avg|mean)\b'),
+        ('max', r'\b(?:maximum|max|peak|highest)\b'),
+        ('min', r'\b(?:minimum|min|lowest)\b'),
+        ('sum', r'\b(?:sum|total of)\b'),
+    )
+    aggregate = next(
+        (name for name, pattern in aggregate_patterns if re.search(pattern, text)),
+        None,
+    )
+    if aggregate is None:
+        return None
+
+    metric_patterns = (
+        ('memory_analytics', 'memory_pressure_events', r'\bmemory\s+pressure\s+events?\b'),
+        ('cpu_analytics', 'cpu_saturation_events', r'\bcpu\s+saturation\s+events?\b'),
+        ('cpu_analytics', 'cpu_wait', r'\bcpu\s+(?:i/?o\s+)?wait\b'),
+        ('disk_analytics', 'disk_read_mb', r'\bdisk\s+read\b'),
+        ('disk_analytics', 'disk_write_mb', r'\bdisk\s+write\b'),
+        ('network_analytics', 'net_rx_kbs', r'\b(?:network\s+)?rx\b'),
+        ('network_analytics', 'net_tx_kbs', r'\b(?:network\s+)?tx\b'),
+        ('cpu_analytics', 'cpu', r'\b(?:cpu|processor)\b'),
+        ('memory_analytics', 'memory', r'\b(?:memory|mem|ram)\b'),
+        ('disk_analytics', 'disk_busy', r'\b(?:disk|storage)\b'),
+    )
+    metric_match = next(
+        (
+            (table, metric)
+            for table, metric, pattern in metric_patterns
+            if re.search(pattern, text)
+        ),
+        None,
+    )
+    if metric_match is None:
+        return None
+
+    hostname = next(
+        (host for host in hostnames if host.lower() in text),
+        None,
+    )
+    table, metric = metric_match
+    return {
+        'table': table,
+        'metric': metric,
+        'aggregate': aggregate,
+        'group_by_host': hostname is None,
+        'hostname': hostname,
+        'order': 'desc',
+        'limit': 10,
+    }
+
+
 def _validate_spec(spec, hostnames):
     """Validate every field against whitelists. Returns a clean spec dict."""
     if not isinstance(spec, dict):
@@ -242,17 +301,19 @@ def answer_nl_query(question, hostnames=None):
 
     Returns dict {sql, rows, value_alias, spec} or raises NLQueryError.
     """
-    if not _OLLAMA_OK:
+    if config.LLM_PROVIDER == 'local' and not _OLLAMA_OK:
         raise NLQueryError("LLM backend unavailable.")
     hostnames = hostnames or []
 
-    resp = ollama.chat(
-        model=LLM_MODEL,
-        messages=[{'role': 'user', 'content': _build_spec_prompt(question, hostnames)}],
-        options={'temperature': 0.0},
-    )
-    raw = resp['message']['content']
-    spec = _extract_json(raw)
+    spec = _deterministic_spec(question, hostnames)
+    if spec is None:
+        resp = llm_client.chat(
+            model=LLM_MODEL,
+            messages=[{'role': 'user', 'content': _build_spec_prompt(question, hostnames)}],
+            options={'temperature': 0.0},
+        )
+        raw = resp['message']['content']
+        spec = _extract_json(raw)
     clean = _validate_spec(spec, hostnames)
     sql, params, value_alias = _assemble_sql(clean)
 

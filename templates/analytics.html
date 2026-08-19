@@ -1,2 +1,162 @@
 <!DOCTYPE html>
-<html><body><h1>Analytics - Coming Soon</h1><a href="/chatbot/">Go to Chatbot</a></body></html>
+{% load static %}
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Operational Intelligence | ServerSense AI</title>
+	<link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+	<script src="https://unpkg.com/lucide@latest"></script>
+	<style>
+		:root {
+			--bg:#f8f7f1; --surface:#fff; --surface-2:#eeece3; --ink:#1e211f; --muted:#636760;
+			--line:#d2d3ca; --line-strong:#9fa29a; --teal:#3f7088; --coral:#b65348; --blue:#3f7088; --green:#34765c;
+			--amber:#c9a91f; --red:#b65348; --yellow:#f3d64d; --shadow:0 10px 30px rgba(30,33,31,.06);
+		}
+		*{box-sizing:border-box} html,body{max-width:100%;overflow-x:hidden} body{margin:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;letter-spacing:0}
+		button,input,select{font:inherit} a{color:inherit;text-decoration:none}
+		.shell{max-width:1440px;margin:auto;padding:24px 28px 50px}
+		.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+		.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;background:var(--yellow);color:var(--ink);border:1px solid var(--ink);border-radius:8px}
+		.brand strong{display:block;font-size:18px}.brand small{color:var(--muted);font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase} .kicker{margin:0 0 10px;color:var(--muted);font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase}
+		.nav{display:flex;gap:6px}.nav a{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:12px;font-weight:750;color:var(--muted)}
+		.hero{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:end;padding:28px 0 24px;border-top:4px solid var(--coral)}
+		h1{margin:0;font-size:38px;line-height:1.05;letter-spacing:0}.hero p{max-width:760px;color:var(--muted);margin:12px 0 0;font-size:16px}
+		.status{display:flex;align-items:center;gap:9px;padding:9px 13px;background:#e7f5ef;color:var(--green);border:1px solid #bfe6d5;border-radius:7px;font-weight:800;font-size:12px}
+		.status-dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+		.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:18px 0 28px}
+		.stat{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:6px;padding:16px 18px}
+		.stat .label{text-transform:uppercase;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.08em}.stat .value{font-size:25px;font-weight:850;margin-top:8px;font-family:'JetBrains Mono',monospace}.stat .meta{font-size:11px;color:var(--muted);margin-top:4px}
+		.section{margin-top:24px}.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}.section h2{font-size:20px;margin:0}.section-head p{color:var(--muted);font-size:13px;margin:0}
+		.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;box-shadow:0 3px 14px rgba(23,32,51,.04)}
+		.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+		.card-title{display:flex;align-items:center;gap:9px;font-weight:800;margin-bottom:14px}.card-title svg{width:18px;color:var(--teal)}
+		.metric-row{display:grid;grid-template-columns:100px 1fr 74px 120px;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:12px}.metric-row:first-of-type{border-top:0}
+		.bar{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden}.bar span{display:block;height:100%;background:var(--teal)}
+		.tag{display:inline-flex;padding:3px 7px;border-radius:4px;background:var(--surface-2);color:var(--muted);font-size:10px;font-weight:800}
+		.collections{display:grid;grid-template-columns:1fr 1fr;gap:10px}.collection{padding:12px;background:var(--surface-2);border-radius:7px}.collection strong{font-size:19px}.collection span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+		.form-row{display:flex;gap:8px;flex-wrap:wrap}.form-row input,.form-row select{min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+		.form-row input{flex:1;min-width:210px}.btn{min-height:40px;padding:8px 15px;border:1px solid var(--ink);border-radius:5px;background:var(--ink);color:#fff;font-weight:800;font-size:12px;cursor:pointer}.btn.alt{background:var(--blue);border-color:var(--blue)}
+		.results{display:flex;flex-direction:column;gap:9px;margin-top:14px;max-height:480px;overflow:auto}.result{padding:12px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px}.result strong{font-size:13px}.result p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}.result .meta{font-size:10px;color:var(--teal);font-weight:800;margin-top:6px}
+		.empty{padding:18px;background:var(--surface-2);border-radius:7px;color:var(--muted);font-size:12px;text-align:center}.loading{opacity:.55;pointer-events:none}
+		.feedback-bars{display:flex;flex-direction:column;gap:9px}.feedback-item{display:grid;grid-template-columns:130px 1fr 32px;gap:9px;align-items:center;font-size:11px}
+		@media(max-width:980px){.stats{grid-template-columns:repeat(2,1fr)}.span-4,.span-5,.span-7,.span-8{grid-column:span 12}.hero{grid-template-columns:1fr}.metric-row{grid-template-columns:85px 1fr 60px}.metric-row>span:last-child{display:none}}
+		@media(max-width:600px){.shell{padding:18px 16px 36px}.topbar{align-items:flex-start;flex-wrap:wrap}.nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.nav a{text-align:center;padding:8px 4px}.hero h1{font-size:31px}.stats{grid-template-columns:1fr 1fr}.form-row{flex-direction:column}.form-row>*{width:100%;max-width:100%}.collections{grid-template-columns:1fr 1fr}}
+	</style>
+</head>
+<body>
+	<main class="shell">
+		<header class="topbar">
+			<div class="brand"><div class="brand-mark"><i data-lucide="activity"></i></div><div><strong>ServerSense AI</strong><small>Operational Intelligence</small></div></div>
+			<nav class="nav"><a href="/">Home</a><a href="/how-it-works/">How it works</a><a href="/dashboard/">Dashboard</a><a href="/chatbot/">Chatbot</a><a href="/capacity/">Capacity</a><a href="/architecture/">Architecture</a></nav>
+		</header>
+
+		<section class="hero">
+			<div><p class="kicker">Operational intelligence</p><h1>Evidence, recurrence and platform health.</h1><p>Investigate temporal patterns across the fleet, inspect time-aware baselines and incident episodes, and verify the data and vector foundations behind every AI answer.</p></div>
+			<div class="status" id="overall-status"><span class="status-dot"></span><span>Checking platform</span></div>
+		</section>
+
+		<section class="stats" id="stats"><div class="stat"><div class="label">Loading</div><div class="value">—</div></div></section>
+
+		<section class="grid">
+			<article class="card span-8">
+				<div class="card-title"><i data-lucide="database"></i>Metric data health</div>
+				<div id="metric-health"><div class="empty">Loading metric tables…</div></div>
+			</article>
+			<article class="card span-4">
+				<div class="card-title"><i data-lucide="boxes"></i>Vector collections</div>
+				<div class="collections" id="vector-health"><div class="empty">Loading Qdrant…</div></div>
+			</article>
+		</section>
+
+		<section class="section">
+			<div class="section-head"><div><h2>Historical pattern search</h2><p>Natural-language retrieval with evidence citations and recurrence summaries.</p></div></div>
+			<div class="grid">
+				<article class="card span-7">
+					<div class="form-row"><input id="search-query" value="afternoon CPU spike with rising memory" aria-label="Pattern query"><input id="search-host" placeholder="Optional hostname"><button class="btn alt" id="search-btn">Search history</button></div>
+					<div class="results" id="search-results"><div class="empty">Run a search to inspect matching windows.</div></div>
+				</article>
+				<article class="card span-5">
+					<div class="card-title"><i data-lucide="network"></i>Cross-server comparison</div>
+					<div class="form-row"><input id="compare-query" value="nightly disk I/O spike"><button class="btn" id="compare-btn">Compare fleet</button></div>
+					<div class="results" id="compare-results"><div class="empty">Compare a behavior across all servers.</div></div>
+				</article>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head"><div><h2>Server investigation</h2><p>Time-aware baselines, grouped episodes, lead/lag timeline and capacity ETA.</p></div></div>
+			<article class="card span-12">
+				<div class="form-row"><input id="server-host" value="prod-server-02"><select id="server-metric"><option value="cpu">CPU</option><option value="memory">Memory</option><option value="disk">Disk</option><option value="network">Network</option></select><select id="investigation-type"><option value="baselines">Time-aware baselines</option><option value="episodes">Incident episodes</option><option value="timeline">Root-cause timeline</option><option value="forecast">Capacity forecast</option></select><button class="btn alt" id="investigate-btn">Investigate</button></div>
+				<div class="results" id="investigation-results"><div class="empty">Choose an investigation and run it.</div></div>
+			</article>
+		</section>
+
+		<section class="section">
+			<div class="section-head"><div><h2>Operator learning loop</h2><p>Human feedback on AI answers, incident matches and playbook outcomes.</p></div></div>
+			<article class="card span-12"><div class="feedback-bars" id="feedback-summary"><div class="empty">Loading feedback summary…</div></div></article>
+		</section>
+	</main>
+
+	<script>
+		const esc = value => String(value == null ? '' : value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+		const cookie = name => document.cookie.split('; ').find(row => row.startsWith(name + '='))?.split('=')[1] || '';
+		const request = async (url, options = {}) => {
+			const method = (options.method || 'GET').toUpperCase();
+			options.headers = {...(options.headers || {})};
+			if (!['GET','HEAD','OPTIONS'].includes(method)) options.headers['X-CSRFToken'] = decodeURIComponent(cookie('csrftoken'));
+			const response = await fetch(url, options); const data = await response.json(); if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status)); return data;
+		};
+		const showError = (target, error) => target.innerHTML = '<div class="empty">' + esc(error.message || error) + '</div>';
+
+		async function loadHealth() {
+			const data = await request('/api/intelligence/health/');
+			const status = document.getElementById('overall-status');
+			status.querySelector('span:last-child').textContent = data.status === 'healthy' ? 'Platform healthy' : 'Platform degraded';
+			if (data.status !== 'healthy') { status.style.color = 'var(--red)'; status.style.background = '#fdecef'; }
+			const vectors = data.vector_db || {};
+			const totalRows = (data.metrics || []).reduce((sum, item) => sum + item.rows, 0);
+			const stats = [
+				['Metric rows', totalRows.toLocaleString(), 'hourly analytics'],
+				['Servers', Math.max(...(data.metrics || []).map(item => item.hosts), 0), 'covered by all metrics'],
+				['Temporal vectors', (vectors.timeseries_patterns || 0).toLocaleString(), 'Qdrant patterns'],
+				['Daily vectors', (vectors.performance_snapshots || 0).toLocaleString(), 'semantic summaries'],
+				['Embedding', (vectors.embedding_dim || 0) + '-d', vectors.embed_provider || 'unknown'],
+			];
+			document.getElementById('stats').innerHTML = stats.map(s => '<div class="stat"><div class="label">' + esc(s[0]) + '</div><div class="value">' + esc(s[1]) + '</div><div class="meta">' + esc(s[2]) + '</div></div>').join('');
+			const maxRows = Math.max(...data.metrics.map(item => item.rows), 1);
+			document.getElementById('metric-health').innerHTML = data.metrics.map(item => '<div class="metric-row"><strong>' + esc(item.metric.toUpperCase()) + '</strong><div class="bar"><span style="width:' + Math.round(item.rows / maxRows * 100) + '%"></span></div><span>' + item.rows.toLocaleString() + '</span><span class="tag">' + esc((item.earliest || '').slice(0,10)) + ' → ' + esc((item.latest || '').slice(0,10)) + '</span></div>').join('');
+			const collections = [['Temporal', vectors.timeseries_patterns],['Daily',vectors.performance_snapshots],['Baselines',vectors.normal_patterns],['Incidents',vectors.incidents],['Knowledge',vectors.knowledge_base]];
+			document.getElementById('vector-health').innerHTML = collections.map(c => '<div class="collection"><strong>' + Number(c[1] || 0).toLocaleString() + '</strong><span>' + esc(c[0]) + '</span></div>').join('');
+		}
+
+		document.getElementById('search-btn').addEventListener('click', async () => {
+			const target = document.getElementById('search-results'); target.innerHTML = '<div class="empty">Searching Qdrant…</div>';
+			try { const data = await request('/api/intelligence/search/', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:document.getElementById('search-query').value,hostname:document.getElementById('search-host').value || null,n_results:12})});
+				target.innerHTML = (data.citations || []).map((c,i) => '<div class="result"><strong>[' + (i+1) + '] ' + esc(c.hostname) + '</strong><p>' + esc(c.summary) + '</p><div class="meta">' + esc(c.start || '') + ' · similarity ' + Number(c.similarity || 0).toFixed(3) + '</div></div>').join('') || '<div class="empty">No matching windows.</div>';
+			} catch(error){showError(target,error)}
+		});
+		document.getElementById('compare-btn').addEventListener('click', async () => {
+			const target = document.getElementById('compare-results'); target.innerHTML = '<div class="empty">Comparing servers…</div>';
+			try { const data = await request('/api/intelligence/cross-server/', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:document.getElementById('compare-query').value,n_results:50})});
+				target.innerHTML = (data.servers || []).map(s => '<div class="result"><strong>' + esc(s.hostname) + '</strong><p>' + s.matches + ' matching windows · best similarity ' + Number(s.best_similarity || 0).toFixed(3) + '</p></div>').join('') || '<div class="empty">No cross-server matches.</div>';
+			} catch(error){showError(target,error)}
+		});
+		document.getElementById('investigate-btn').addEventListener('click', async () => {
+			const target = document.getElementById('investigation-results'), host = document.getElementById('server-host').value, metric = document.getElementById('server-metric').value, type = document.getElementById('investigation-type').value;
+			target.innerHTML = '<div class="empty">Running ' + esc(type) + '…</div>';
+			const url = '/api/intelligence/' + type + '/?hostname=' + encodeURIComponent(host) + '&metric=' + encodeURIComponent(metric);
+			try { const data = await request(url); let rows = [];
+				if(type === 'baselines'){ Object.entries(data.segment || {}).forEach(([name,v]) => rows.push('<div class="result"><strong>' + esc(name) + '</strong><p>Mean ' + v.mean + data.unit + ' · p95 ' + v.p95 + data.unit + ' · range ' + v.min + '–' + v.max + data.unit + '</p><div class="meta">' + v.count + ' points</div></div>')); }
+				if(type === 'episodes'){ rows = (data.episodes || []).map(e => '<div class="result"><strong>' + esc(e.label || e.metric) + ' · ' + esc(e.severity) + '</strong><p>Peak ' + e.peak_value + e.unit + ' · ' + e.samples + ' anomaly points</p><div class="meta">' + esc(e.start) + ' → ' + esc(e.end) + '</div></div>'); }
+				if(type === 'timeline'){ rows = (data.events || []).map(e => '<div class="result"><strong>' + esc(e.text) + '</strong><div class="meta">' + esc(e.time) + ' · ' + esc(e.severity) + '</div></div>'); (data.drivers || []).forEach(d => rows.push('<div class="result"><strong>Driver: ' + esc(d.a_label) + ' ↔ ' + esc(d.b_label) + '</strong><p>r=' + d.r + ' · ' + esc(d.strength) + (d.lead_label ? ' · ' + esc(d.lead_label) + ' leads by ' + d.lead_hours + 'h' : '') + '</p></div>')); }
+				if(type === 'forecast'){ rows = (data.forecasts || []).map(f => '<div class="result"><strong>' + esc(f.metric.toUpperCase()) + ' · ' + esc(f.direction) + '</strong><p>Current ' + f.current + f.unit + ' · projected ' + f.forecast_end_value + f.unit + ' (' + f.forecast_low + '–' + f.forecast_high + ')</p><div class="meta">' + (f.eta_text ? 'Threshold ETA ' + esc(f.eta_text) : 'No threshold breach projected') + '</div></div>'); }
+				target.innerHTML = rows.join('') || '<div class="empty">No findings for this selection.</div>';
+			} catch(error){showError(target,error)}
+		});
+
+		async function loadFeedback(){ const target=document.getElementById('feedback-summary'); try{const data=await request('/api/intelligence/feedback/summary/'); const max=Math.max(...(data.ratings||[]).map(r=>r.count),1); target.innerHTML=(data.ratings||[]).map(r=>'<div class="feedback-item"><span>'+esc(r.rating.replaceAll('_',' '))+'</span><div class="bar"><span style="width:'+Math.round(r.count/max*100)+'%;background:var(--coral)"></span></div><strong>'+r.count+'</strong></div>').join('') || '<div class="empty">No operator feedback yet.</div>';}catch(error){showError(target,error)}}
+		loadHealth().catch(error => showError(document.getElementById('metric-health'), error)); loadFeedback(); lucide.createIcons();
+	</script>
+</body>
+</html>

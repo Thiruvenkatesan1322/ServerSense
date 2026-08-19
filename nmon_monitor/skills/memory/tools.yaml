@@ -1,0 +1,9 @@
+# Declarative tool + executor manifest for the memory skill.
+# Execution dispatch is gated by REGISTERED_EXECUTORS / REGISTERED_TOOLS in
+# skill_registry_service; this file is documentation, not an authorization.
+skill_id: memory_troubleshooting
+required_tools: [ssh, monitoring_api]
+executors:
+  - action_id: memory_terminate_process
+    executor: terminate_high_memory_lab_task
+    bound_in: agent_policy_service

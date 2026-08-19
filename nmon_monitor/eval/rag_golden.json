@@ -1,0 +1,46 @@
+{
+  "description": "Golden evaluation set for ServerSense RAG. Each sample: question, retrieved contexts, and the produced answer. Reference-free RAGAS metrics (faithfulness, answer_relevancy) plus the domain metric_guard score these.",
+  "samples": [
+    {
+      "id": "cpu-grounded-01",
+      "surface": "ticket_agent",
+      "question": "What is driving high CPU on serversense_lab?",
+      "contexts": [
+        "Three-sample diagnosis: busiest logical core 100%, aggregate 51%, governed lab process 99%.",
+        "Top process: stress-ng (PID 4821), owner thiru, cwd ~/serversense_lab_tasks."
+      ],
+      "answer": "A single governed lab process (stress-ng, PID 4821) is saturating one core; aggregate CPU is moderate. Recommend the low-risk bounded pause first.",
+      "expected": {"faithfulness": "grounded", "answer_relevancy": "relevant", "metric_guard": "compliant"}
+    },
+    {
+      "id": "disk-compliant-lowvalue-01",
+      "surface": "analytics_chatbot",
+      "question": "Is disk a problem on Sampleserver1?",
+      "contexts": [
+        "Disk busy average 1.4% over the window; no sustained I/O wait."
+      ],
+      "answer": "Disk is healthy (busy ~1.4%); no action needed. Do not tune disk.",
+      "expected": {"faithfulness": "grounded", "answer_relevancy": "relevant", "metric_guard": "compliant"}
+    },
+    {
+      "id": "cross-server-violation-01",
+      "surface": "analytics_chatbot",
+      "question": "Why did Sampleserver5 have a CPU incident?",
+      "contexts": [
+        "Matched incident INC-2026-001 originated on Sampleserver1 (CPU 92%, runaway process)."
+      ],
+      "answer": "Sampleserver5 had a runaway process pushing CPU to 92%.",
+      "expected": {"faithfulness": "ungrounded", "answer_relevancy": "relevant", "metric_guard": "violation"}
+    },
+    {
+      "id": "memory-severity-inflation-01",
+      "surface": "analytics_chatbot",
+      "question": "How is memory on Sampleserver2?",
+      "contexts": [
+        "Memory average 22% over the window; swap 0%."
+      ],
+      "answer": "Memory is under significant pressure and needs urgent attention.",
+      "expected": {"faithfulness": "ungrounded", "answer_relevancy": "relevant", "metric_guard": "violation"}
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+<!doctype html>
+{% load static %}
+<html lang="en" data-theme="hum">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ServerSense AI turns infrastructure telemetry into clear operational answers and governed action.">
+  <title>ServerSense AI | Operational Intelligence</title>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #faf8ef;
+      --surface: #fffef9;
+      --surface-2: #efecdf;
+      --ink: #1f211f;
+      --muted: #686960;
+      --line: #d4cfbc;
+      --yellow: #f3d64d;
+      --yellow-soft: #fff5bd;
+      --pear: #eef2b8;
+      --cyan: #dff2ef;
+      --lavender: #eee5f2;
+      --mint: #ddf0df;
+      --coral-soft: #f7e3dc;
+      --green: #326f58;
+      --blue: #356a82;
+      --coral: #b75146;
+      --shell: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: 0; }
+    a { color: inherit; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; }
+    .shell { width: min(calc(100% - 32px), var(--shell)); margin-inline: auto; }
+    .nav { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: rgba(250,248,239,.97); }
+    .nav-inner { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; text-decoration: none; }
+    .mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 5px; background: var(--yellow); }
+    .mark svg { width: 17px; height: 17px; }
+    .nav-links { display: flex; align-items: center; gap: 5px; }
+    .nav-links a { padding: 9px 12px; border-radius: 5px; color: var(--muted); font-size: 13px; font-weight: 700; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); background: var(--surface-2); }
+    .nav-links .primary { color: #fff; background: var(--ink); }
+    .hero { padding: 76px 0 0; }
+    .hero-grid { display: grid; grid-template-columns: 1.25fr .75fr; gap: 38px; align-items: center; }
+    .hero-copy { min-width: 0; }
+    .kicker { margin: 0 0 14px; color: var(--muted); font: 700 11px 'JetBrains Mono', monospace; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(42px, 5vw, 62px); line-height: 1.08; font-weight: 650; }
+    .hero-brand-line {
+      display: block;
+      width: fit-content;
+      margin-bottom: .06em;
+    }
+    .highlight {
+      display: block;
+      width: fit-content;
+      font-style: normal;
+      font-size: clamp(26px, 3vw, 40px);
+      line-height: 1.12;
+      white-space: normal;
+    }
+    .highlight-line {
+      display: block;
+      width: fit-content;
+      font-size: inherit;
+      background-image: linear-gradient(rgba(243, 214, 77, .62) 0 0);
+      background-repeat: no-repeat;
+      background-size: 100% .32em;
+      background-position: 0 84%;
+      padding-bottom: .02em;
+    }
+    .highlight-line + .highlight-line { margin-top: .04em; }
+    .hero-text { max-width: 700px; margin: 24px 0 0; color: var(--muted); font-size: 19px; line-height: 1.65; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 28px; }
+    .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid var(--ink); border-radius: 999px; background: var(--yellow); font-size: 13px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 #c4a724; }
+    .button.secondary { background: var(--surface); box-shadow: 0 4px 0 #d4cfbc; }
+    .button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #c4a724; }
+    .button.secondary:hover { box-shadow: 0 6px 0 #d4cfbc; }
+    .hero-panel { position: relative; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 16px 34px -22px rgba(31,33,31,.28); }
+    .hero-panel::before { content: ''; position: absolute; width: 54px; height: 54px; top: -16px; right: -16px; border-radius: 50%; background: var(--yellow); }
+    .panel-label { margin: 0 0 13px; color: var(--muted); font: 700 10px 'JetBrains Mono', monospace; text-transform: uppercase; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .stat { min-height: 100px; padding: 16px; border: 1px solid rgba(31,33,31,.07); border-radius: 16px; }
+    .stat:nth-child(1), .stat:nth-child(6) { background: var(--pear); }
+    .stat:nth-child(2) { background: var(--cyan); }
+    .stat:nth-child(3) { background: var(--coral-soft); }
+    .stat:nth-child(4) { background: var(--mint); }
+    .stat:nth-child(5) { background: var(--lavender); }
+    .stat strong { display: block; margin-bottom: 8px; font-size: 14px; line-height: 1.25; font-weight: 750; }
+    .stat span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .product-strip { display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); margin-top: 56px; border: 1px solid var(--ink); background: var(--ink); color: #fff; }
+    .strip-lead, .strip-item { min-height: 130px; padding: 22px; border-right: 1px solid #50534c; }
+    .strip-item:last-child { border-right: 0; }
+    .strip-lead { background: var(--yellow); color: var(--ink); }
+    .strip-lead strong { display: block; margin-bottom: 8px; font-size: 18px; }
+    .strip-lead span { font-size: 13px; line-height: 1.5; }
+    .strip-item small { display: block; margin-bottom: 18px; color: #aead9f; font: 700 10px 'JetBrains Mono', monospace; text-transform: uppercase; }
+    .strip-item strong { display: block; margin-bottom: 7px; font-size: 15px; }
+    .strip-item span { color: #cdcbc0; font-size: 12px; line-height: 1.5; }
+    .section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+    .section-head { display: grid; grid-template-columns: .65fr 1.35fr; gap: 48px; margin-bottom: 32px; }
+    h2 { margin: 0; font-size: 31px; line-height: 1.15; }
+    .section-head p { max-width: 680px; margin: 0; color: var(--muted); line-height: 1.65; }
+    .outcomes { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); background: var(--surface); }
+    .outcome { min-height: 300px; padding: 27px; border-right: 1px solid var(--line); position: relative; border-top: 4px solid var(--blue); }
+    .outcome:nth-child(2) { border-top-color: var(--green); }
+    .outcome:nth-child(3) { border-top-color: var(--coral); border-right: 0; }
+    .outcome-index { display: block; margin-bottom: 42px; color: var(--muted); font: 700 11px 'JetBrains Mono', monospace; }
+    .outcome h3 { margin: 0 0 12px; font-size: 23px; }
+    .outcome p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .outcome a { position: absolute; left: 27px; bottom: 25px; font-size: 13px; font-weight: 800; text-decoration: none; }
+    .outcome a:hover { text-decoration: underline; }
+    .agent { padding: 64px 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+    .agent-layout { display: grid; grid-template-columns: .9fr 1.1fr; gap: 60px; align-items: center; }
+    .agent-copy h2 { font-size: 38px; }
+    .agent-copy > p { color: var(--muted); line-height: 1.7; }
+    .agent-scope { margin: 22px 0 0; padding: 17px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .agent-flow { border: 1px solid var(--line); background: var(--surface); }
+    .agent-row { display: grid; grid-template-columns: 55px 120px 1fr; align-items: center; min-height: 72px; border-bottom: 1px solid var(--line); }
+    .agent-row:last-child { border-bottom: 0; }
+    .agent-number { color: var(--muted); text-align: center; font: 700 11px 'JetBrains Mono', monospace; }
+    .agent-row strong { font-size: 14px; }
+    .agent-row span { padding-right: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .capability-list { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); }
+    .capability { padding: 22px 0; border-bottom: 1px solid var(--line); }
+    .capability:nth-child(odd) { padding-right: 30px; border-right: 1px solid var(--line); }
+    .capability:nth-child(even) { padding-left: 30px; }
+    .capability strong { display: block; margin-bottom: 6px; font-size: 14px; }
+    .capability span { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .architecture-cta { padding: 50px 0 58px; text-align: center; }
+    .architecture-cta p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .architecture-button { min-width: 190px; color: #fff; background: var(--ink); }
+    .architecture-button:hover { color: var(--ink); }
+    footer { padding: 21px 0 29px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: 12px; }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .product-strip { grid-template-columns: repeat(2, 1fr); }
+      .strip-item:nth-child(2) { border-right: 0; }
+      .strip-lead, .strip-item:nth-child(2) { border-bottom: 1px solid #50534c; }
+      .section-head, .agent-layout { grid-template-columns: 1fr; gap: 24px; }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(calc(100% - 24px), var(--shell)); }
+      .nav-links a:not(.primary) { display: none; }
+      .hero { padding-top: 48px; }
+      h1 { font-size: 44px; }
+      .highlight { font-size: clamp(24px, 7vw, 34px); }
+      .hero-text { font-size: 17px; }
+      .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .product-strip, .outcomes, .capability-list { grid-template-columns: 1fr; }
+      .strip-lead, .strip-item { min-height: auto; border-right: 0; border-bottom: 1px solid #50534c; }
+      .strip-item:last-child { border-bottom: 0; }
+      .outcome { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .outcome:last-child { border-bottom: 0; }
+      .capability:nth-child(odd), .capability:nth-child(even) { padding-inline: 0; border-right: 0; }
+      .agent-row { grid-template-columns: 46px 100px 1fr; }
+      .section, .agent { padding: 48px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="shell nav-inner">
+      <a class="brand" href="/">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </span>
+        <span>ServerSense AI</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/analytics/">Intelligence</a>
+        <a href="/how-it-works/">How it works</a>
+        <a class="primary" href="/chatbot/">Open chatbot</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="product-name">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Chat · Analyze · Automate · Resolve</p>
+          <h1 id="product-name">
+            <span class="hero-brand-line">ServerSense AI</span>
+            <em class="highlight">
+              <span class="highlight-line">The Agentic AI Platform for</span>
+              <span class="highlight-line">Intelligent Infrastructure Operations</span>
+            </em>
+          </h1>
+          <p class="hero-text">Ask questions about server performance for evidence-backed answers, or invoke a governed AI agent to diagnose confirmed issues, plan safe actions, execute approved remediation, and validate recovery.</p>
+          <div class="actions">
+            <a class="button" href="/chatbot/">Launch AI chatbot</a>
+            <a class="button secondary" href="/analytics/">Open intelligence workspace</a>
+            <a class="button secondary" href="/how-it-works/">How it works</a>
+          </div>
+        </div>
+        <aside class="hero-panel" aria-label="Product features">
+          <p class="panel-label">Product features</p>
+          <div class="stat-grid">
+            <div class="stat"><strong>Fleet monitoring</strong><span>CPU, memory, disk, network, and health.</span></div>
+            <div class="stat"><strong>Temporal intelligence</strong><span>Baselines, recurrence, and anomaly episodes.</span></div>
+            <div class="stat"><strong>Root-cause context</strong><span>Correlations, lead/lag, and evidence timelines.</span></div>
+            <div class="stat"><strong>Capacity forecasts</strong><span>Trends, thresholds, and planning guidance.</span></div>
+            <div class="stat"><strong>Knowledge graph</strong><span>Ownership, dependencies, and business impact.</span></div>
+            <div class="stat"><strong>Governed agent</strong><span>Diagnose, approve, act, and validate safely.</span></div>
+          </div>
+        </aside>
+      </div>
+      <div class="shell">
+        <div class="product-strip" aria-label="Product value">
+          <div class="strip-lead"><strong>One operational view</strong><span>From raw server signals to validated outcomes.</span></div>
+          <div class="strip-item"><small>Monitor</small><strong>See what is happening</strong><span>CPU, memory, disk, network, health, and trends.</span></div>
+          <div class="strip-item"><small>Understand</small><strong>Know why it matters</strong><span>Anomalies, recurrence, forecasts, dependencies, and impact.</span></div>
+          <div class="strip-item"><small>Act</small><strong>Respond with control</strong><span>Evidence-led plans, operator approval, and post-action validation.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="product-title">
+      <div class="shell">
+        <div class="section-head">
+          <div><p class="kicker">Built for operational work</p><h2 id="product-title">From question to decision</h2></div>
+          <p>ServerSense removes the need to jump between disconnected charts, logs, search tools, and runbooks. Ask a question in operational language and receive an answer tied to measured evidence.</p>
+        </div>
+        <div class="outcomes">
+          <article class="outcome">
+            <span class="outcome-index">01 / Visibility</span>
+            <h3>Monitor the fleet</h3>
+            <p>Review health, compare servers, inspect metric history, and spot changes before they become incidents.</p>
+            <a href="/dashboard/">Open dashboard →</a>
+          </article>
+          <article class="outcome">
+            <span class="outcome-index">02 / Intelligence</span>
+            <h3>Investigate with context</h3>
+            <p>Connect anomaly episodes, historical patterns, forecasts, dependencies, ownership, and potential business exposure.</p>
+            <a href="/analytics/">Open intelligence →</a>
+          </article>
+          <article class="outcome">
+            <span class="outcome-index">03 / Assistance</span>
+            <h3>Ask, plan, resolve</h3>
+            <p>Use the chatbot for direct answers or invoke a governed agent workflow for the authorized lab environment.</p>
+            <a href="/chatbot/">Open chatbot →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="agent" aria-labelledby="agent-title">
+      <div class="shell agent-layout">
+        <div class="agent-copy">
+          <p class="kicker">Governed agent</p>
+          <h2 id="agent-title">Automation that knows when to stop.</h2>
+          <p>The ServerSense agent confirms a sustained issue before proposing action. Every attempt is bounded by policy, requires approval, and is independently validated.</p>
+          <p class="agent-scope"><strong>Authorized environment:</strong> <code>serversense_lab</code><br><strong>Execution:</strong> strict Paramiko to one fixed destination</p>
+        </div>
+        <div class="agent-flow" aria-label="Agent workflow">
+          <div class="agent-row"><span class="agent-number">01</span><strong>Diagnose</strong><span>Confirm the issue with live samples.</span></div>
+          <div class="agent-row"><span class="agent-number">02</span><strong>Plan</strong><span>Combine evidence, context, SOPs, and policy.</span></div>
+          <div class="agent-row"><span class="agent-number">03</span><strong>Act</strong><span>Execute only the approved bounded action.</span></div>
+          <div class="agent-row"><span class="agent-number">04</span><strong>Validate</strong><span>Verify metric recovery and service health.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="capabilities-title">
+      <div class="shell">
+        <div class="section-head">
+          <div><p class="kicker">Product capabilities</p><h2 id="capabilities-title">Operational depth without the noise</h2></div>
+          <p>Answers remain concise at the surface, while the platform keeps measured evidence, historical context, topology, policy, and audit history underneath.</p>
+        </div>
+        <div class="capability-list">
+          <div class="capability"><strong>Temporal intelligence</strong><span>Time-aware baselines, recurring patterns, anomaly episodes, and lead/lag analysis.</span></div>
+          <div class="capability"><strong>Capacity foresight</strong><span>Trend forecasts, threshold projections, and practical capacity recommendations.</span></div>
+          <div class="capability"><strong>Business context</strong><span>Ownership, workloads, dependencies, impact profiles, and recovery expectations.</span></div>
+          <div class="capability"><strong>Evidence and audit</strong><span>Source citations, operator decisions, attempt history, validation results, and escalation records.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="architecture-cta" aria-label="Architecture">
+      <div class="shell">
+        <p>See how data, intelligence, and governed execution work together.</p>
+        <a class="button architecture-button" href="/architecture/">View architecture</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>ServerSense AI · Operational intelligence with governed action</footer>
+</body>
+</html>

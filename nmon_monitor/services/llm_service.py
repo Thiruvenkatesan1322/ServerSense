@@ -3,7 +3,7 @@ LLM service functions for ServerSense AI.
 Extracted from views.py for modularity.
 """
 import re
-import ollama
+import llm_client
 from django.core.cache import cache
 from prompts import (
     build_insight_messages, build_priority_messages,
@@ -433,7 +433,7 @@ def get_ai_insight(structured_response, intent, server_name, request_id=None):
     messages = build_insight_messages(intent, server_name, slim_context, severity, length_guide)
     try:
         print(f"[AI INSIGHT] Generating insight for {intent} - {server_name} (severity={severity}, tokens={token_budget}, lite={is_lite})")
-        response = ollama.chat(
+        response = llm_client.chat(
             model='gemma3:1b-it-q4_K_M',
             messages=messages,
             options={'temperature': 0.3, 'num_predict': token_budget, 'num_ctx': 2048}
@@ -473,7 +473,7 @@ def get_priority_assessment(structured_response, server_name, request_id=None):
     messages = build_priority_messages(server_name, slim_context)
     try:
         print(f"[PRIORITY] Generating priority assessment for {server_name} (severity={severity})")
-        response = ollama.chat(
+        response = llm_client.chat(
             model='gemma3:1b-it-q4_K_M',
             messages=messages,
             options={'temperature': 0.2, 'num_predict': 200, 'num_ctx': 2048}
@@ -549,7 +549,7 @@ def get_anomaly_explanation(vector_insights, server_name, request_id=None, metri
     messages = build_anomaly_messages(server_name, vector_insights, reality_check)
     try:
         print(f"[ANOMALY EXPLAIN] Generating explanation for {server_name}")
-        response = ollama.chat(
+        response = llm_client.chat(
             model='gemma3:1b-it-q4_K_M',
             messages=messages,
             options={'temperature': 0.3, 'num_predict': 350, 'num_ctx': 4096}
@@ -646,7 +646,7 @@ def get_follow_up_suggestions(question_intent, server_name, data_summary, reques
     messages = build_followup_messages(context, server_name, allowed_questions_text)
     try:
         print(f"[FOLLOW-UP] Generating suggestions for {question_intent} - {server_name}")
-        response = ollama.chat(
+        response = llm_client.chat(
             model='gemma3:1b-it-q4_K_M',
             messages=messages,
             options={'temperature': 0.5, 'num_predict': 100, 'num_ctx': 1024}

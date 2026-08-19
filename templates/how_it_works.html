@@ -1,0 +1,187 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="How ServerSense AI works — the question-answering lifecycle and the governed remediation agent, end to end.">
+  <title>How ServerSense AI Works</title>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    :root{
+      --paper:#f8f7f1;--surface:#fff;--ink:#1e211f;--muted:#636760;--line:#d2d3ca;--line-strong:#9fa29a;
+      --yellow:#f3d64d;--yellow-soft:#fff7c9;--blue:#3f7088;--blue-soft:#eaf3f7;--green:#34765c;--green-soft:#e8f3ed;
+      --coral:#b65348;--coral-soft:#faece9;--violet:#705b89;--violet-soft:#f1edf6;--shell:1200px;
+    }
+    *{box-sizing:border-box} html{color-scheme:light}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif}
+    a{color:inherit;text-decoration:none} code,.mono{font-family:'JetBrains Mono',monospace}
+    .shell{width:min(calc(100% - 32px),var(--shell));margin-inline:auto}
+    .nav{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(248,247,241,.97)}
+    .nav-inner{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+    .mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:5px;background:var(--yellow)}
+    .mark svg{width:17px;height:17px}
+    .nav-links{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+    .nav-links a{padding:8px 11px;border-radius:5px;color:var(--muted);font-size:12px;font-weight:750}
+    .nav-links a:hover{color:var(--ink);background:#eceae0}
+    .nav-links a.primary{color:#fff;background:var(--ink)}
+    .masthead{padding:48px 0 32px;border-bottom:1px solid var(--line)}
+    .kicker{margin:0 0 12px;color:var(--muted);font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+    h1{margin:0;font-size:clamp(38px,5vw,60px);line-height:1.04}
+    .masthead p{max-width:760px;margin:18px 0 0;color:var(--muted);font-size:17px;line-height:1.6}
+    .page-section{padding:44px 0;border-bottom:1px solid var(--line)}
+    .page-section.alt{background:#eeece3}
+    .section-head{margin-bottom:22px}
+    .section-head h2{margin:0;font-size:26px}
+    .section-head p{max-width:760px;margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+    .surfaces{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .surface{border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:8px;background:var(--surface);padding:22px}
+    .surface.act{border-top-color:var(--coral)}
+    .surface .tag{display:inline-block;margin-bottom:10px;color:var(--muted);font:700 9px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em}
+    .surface h3{margin:0 0 8px;font-size:19px}
+    .surface p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+    .flow{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+    .fnode{flex:1;min-width:160px;position:relative;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:7px;background:var(--surface);padding:14px}
+    .fnode::after{content:'→';position:absolute;right:-14px;top:18px;color:var(--line-strong);font-size:16px;z-index:1}
+    .fnode:last-child::after{display:none}
+    .fnode small{display:block;margin-bottom:8px;color:var(--muted);font:700 9px 'JetBrains Mono',monospace;text-transform:uppercase}
+    .fnode strong{display:block;font-size:14px;margin-bottom:5px}
+    .fnode span{color:var(--muted);font-size:11px;line-height:1.5}
+    .fnode.g{border-top-color:var(--green)} .fnode.y{border-top-color:#c9a91f} .fnode.c{border-top-color:var(--coral)} .fnode.v{border-top-color:var(--violet)}
+    .agentflow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .astep{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:16px 13px;min-height:132px}
+    .astep::after{content:'→';position:absolute;right:-13px;top:22px;color:var(--line-strong);font-size:16px;z-index:1}
+    .astep:last-child::after{display:none}
+    .astep .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 11px 'JetBrains Mono',monospace;background:var(--ink);color:#fff;margin-bottom:12px}
+    .astep strong{display:block;font-size:13px;margin-bottom:6px}
+    .astep span{color:var(--muted);font-size:11px;line-height:1.5}
+    .astep.approve{border-top:3px solid var(--yellow)} .astep.act{border-top:3px solid var(--coral)}
+    .astep.diag{border-top:3px solid var(--blue)} .astep.plan{border-top:3px solid var(--violet)} .astep.val{border-top:3px solid var(--green)}
+    .outcomes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+    .outcome{border:1px solid var(--line);border-radius:7px;padding:14px;background:var(--surface)}
+    .outcome strong{display:block;margin-bottom:5px;font-size:12px}
+    .outcome span{color:var(--muted);font-size:11px;line-height:1.5}
+    .outcome.good{border-top:3px solid var(--green)} .outcome.wait{border-top:3px solid #c9a91f} .outcome.bad{border-top:3px solid var(--coral)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    tr:last-child td{border-bottom:0}
+    th{color:var(--muted);background:#f1efe7;font:700 9px 'JetBrains Mono',monospace;text-transform:uppercase}
+    td{font-size:12px;line-height:1.6} td.ask{white-space:nowrap;font-weight:750}
+    .ex{display:block;color:var(--muted);font-size:11px}
+    .guards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .guard{border:1px solid var(--line);border-left:3px solid var(--coral);border-radius:7px;background:var(--surface);padding:14px}
+    .guard strong{display:block;font-size:12px;margin-bottom:5px}.guard span{color:var(--muted);font-size:11px;line-height:1.5}
+    .safety{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+    .safety div{border:1px solid var(--line);border-radius:7px;padding:12px 14px;background:var(--surface);font-size:12px;color:var(--muted)}
+    .safety b{color:var(--ink)}
+    .footer-actions{padding:30px 0 40px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .button{min-height:42px;display:inline-flex;align-items:center;padding:0 18px;border:1px solid var(--ink);border-radius:6px;font-size:13px;font-weight:800}
+    .button.solid{background:var(--ink);color:#fff}
+    footer{padding:18px 0 26px;border-top:1px solid var(--line);color:var(--muted);text-align:center;font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em}
+    @media(max-width:900px){.surfaces,.agentflow,.outcomes,.guards,.safety{grid-template-columns:1fr}.astep::after,.fnode::after{display:none}}
+  </style>
+</head>
+<body>
+  <header class="nav"><div class="shell nav-inner">
+    <a class="brand" href="/"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#1e211f" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>ServerSense AI</a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/analytics/">Intelligence</a>
+      <a href="/architecture/">Architecture</a>
+      <a class="primary" href="/chatbot/">Open chatbot</a>
+    </nav>
+  </div></header>
+
+  <section class="masthead"><div class="shell">
+    <p class="kicker">How it works · end to end</p>
+    <h1>Ask questions. Approve fixes. Nothing invented.</h1>
+    <p>ServerSense AI turns server telemetry into grounded answers, and — when you ask — into governed, human-approved remediation. This page walks the full flow of both.</p>
+  </div></section>
+
+  <section class="page-section"><div class="shell">
+    <div class="section-head"><h2>Two surfaces, one platform</h2>
+      <p>Every request enters the same authenticated boundary and passes the same safety controls, then follows one of two paths.</p></div>
+    <div class="surfaces">
+      <div class="surface"><span class="tag">Read-only · Ask</span><h3>Intelligence assistant</h3>
+        <p>Ask about metrics, health, trends, anomalies, forecasts, ownership and business impact. Answers are grounded in measured data and cite their evidence — the model never fabricates values.</p></div>
+      <div class="surface act"><span class="tag">Governed · Act</span><h3>Remediation agent — <code>@agent</code></h3>
+        <p>Investigates and fixes incidents on one fixed lab host through bounded, allowlisted SSH actions. The AI recommends; deterministic policy and a human approval gate decide what runs.</p></div>
+    </div>
+  </div></section>
+
+  <section class="page-section alt"><div class="shell">
+    <div class="section-head"><h2>Flow 1 · How a question becomes a grounded answer</h2>
+      <p>A plain-English question travels through safety, closed-world intent classification, real data retrieval, and deterministic formatting before an optional LLM summary.</p></div>
+    <div class="flow">
+      <div class="fnode"><small>01 · Ask</small><strong>Your question</strong><span>"Why is prod-server-03 slow?" — typed in the chatbot.</span></div>
+      <div class="fnode c"><small>02 · Guardrails</small><strong>Safety gate</strong><span>Deny-by-default: blocks off-topic, secrets, dangerous commands, and prompt injection (0ms, no LLM).</span></div>
+      <div class="fnode y"><small>03 · Understand</small><strong>Intent + entities</strong><span>Closed-world classifier picks one supported capability and extracts server, metric, and dates.</span></div>
+      <div class="fnode v"><small>04 · Evidence</small><strong>Retrieve data</strong><span>TimescaleDB metrics, Qdrant similar history, and Neo4j topology — only real, measured sources.</span></div>
+      <div class="fnode"><small>05 · Compose</small><strong>Deterministic answer</strong><span>Python builds the structured answer; the LLM only summarizes, bounded by strict anti-hallucination rules.</span></div>
+      <div class="fnode g"><small>06 · Answer</small><strong>Grounded reply</strong><span>Structured data, AI insight, citations, charts, and follow-up suggestions.</span></div>
+    </div>
+  </div></section>
+
+  <section class="page-section"><div class="shell">
+    <div class="section-head"><h2>Flow 2 · How the governed agent remediates</h2>
+      <p>Type <code>@agent</code>, name a metric (CPU, memory, disk, or network), and the agent runs a LangGraph state machine. You see every step live and approve before anything executes.</p></div>
+    <div class="agentflow">
+      <div class="astep diag"><div class="num">1</div><strong>Diagnose</strong><span>Confirms the issue with three live samples on the fixed host.</span></div>
+      <div class="astep plan"><div class="num">2</div><strong>Plan</strong><span>Combines evidence, the matching skill, and a graph-informed risk score into a bounded plan.</span></div>
+      <div class="astep approve"><div class="num">3</div><strong>Approve</strong><span>You review running apps + risk and approve or reject. Production / Tier-1 makes approval mandatory.</span></div>
+      <div class="astep act"><div class="num">4</div><strong>Act</strong><span>Runs one allowlisted action over SSH — e.g. pause → SIGTERM → SIGKILL for CPU.</span></div>
+      <div class="astep val"><div class="num">5</div><strong>Validate</strong><span>Re-measures metric recovery and service health, then routes to an outcome.</span></div>
+    </div>
+    <div class="outcomes">
+      <div class="outcome good"><strong>Resolved</strong><span>Health restored and verified — the run closes.</span></div>
+      <div class="outcome wait"><strong>Retry</strong><span>Not yet healthy — returns to fresh approval for the next, stronger attempt.</span></div>
+      <div class="outcome bad"><strong>Escalate</strong><span>Service regression or attempts exhausted — hands off to a human with evidence.</span></div>
+    </div>
+    <div class="safety">
+      <div><b>The AI recommends; code executes.</b> Linked only by an explicit action id — never scraped shell text.</div>
+      <div><b>Fixed host only.</b> Operates solely on <code>serversense_lab</code> (thiru@192.168.36.129); all others are rejected.</div>
+      <div><b>Deterministic gates.</b> Thresholds, allowlists, and the attempt ladder live in code, not prose.</div>
+      <div><b>Fully audited.</b> Every decision, attempt, execution, and validation is persisted.</div>
+    </div>
+  </div></section>
+
+  <section class="page-section alt"><div class="shell">
+    <div class="section-head"><h2>What you can ask</h2>
+      <p>Ten monitored servers (<code>prod-server-01…10</code>) plus the lab host, across CPU, memory, disk, and network. Copy any example into the chatbot.</p></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Capability</th><th>Ask it like this</th></tr></thead>
+      <tbody>
+        <tr><td class="ask">Metrics &amp; health</td><td>"Show CPU and memory of prod-server-02" <span class="ex">"Health of prod-server-01" · "Full analysis of prod-server-03"</span></td></tr>
+        <tr><td class="ask">Compare &amp; trend</td><td>"Compare all servers by CPU" <span class="ex">"Week over week for prod-server-02" · "CPU trend of prod-server-02 from Jan 1 to Jan 10"</span></td></tr>
+        <tr><td class="ask">Anomalies</td><td>"Any alerts on prod-server-03?" <span class="ex">"Incident episodes for prod-server-06" · "Recurring CPU spikes on prod-server-02?"</span></td></tr>
+        <tr><td class="ask">Baselines &amp; forecast</td><td>"Normal CPU baseline for prod-server-02" <span class="ex">"When will prod-server-02 CPU hit 80%?"</span></td></tr>
+        <tr><td class="ask">Root cause</td><td>"Why is prod-server-03 slow?" <span class="ex">"What caused the CPU spike on prod-server-02?"</span></td></tr>
+        <tr><td class="ask">Guidance</td><td>"Recommendations for prod-server-03" <span class="ex">"Troubleshoot prod-server-02" · "Show CPU and how to fix it"</span></td></tr>
+        <tr><td class="ask">Ownership &amp; impact</td><td>"Who owns prod-server-07?" <span class="ex">"RTO and RPO for Orders" · "Dependency path for Payments" · "Which incidents affected Order processing?"</span></td></tr>
+        <tr><td class="ask">Data &amp; reports</td><td>"Average swap on prod-server-06" <span class="ex">"Export CPU data for prod-server-01 from Jan 1 to Jan 5" · "Generate report for prod-server-01"</span></td></tr>
+        <tr><td class="ask">Governed fix</td><td><code>@agent</code> → "Reduce CPU" <span class="ex">"high memory" · "disk full" · "network spike"</span></td></tr>
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section class="page-section"><div class="shell">
+    <div class="section-head"><h2>What it will not do</h2>
+      <p>Input is deny-by-default. Anything outside server performance is politely declined.</p></div>
+    <div class="guards">
+      <div class="guard"><strong>Off-topic</strong><span>Only server performance questions reach the model.</span></div>
+      <div class="guard"><strong>Secrets</strong><span>Credentials, keys, and .env requests are blocked.</span></div>
+      <div class="guard"><strong>Dangerous commands</strong><span>Destructive actions outside the governed allowlist are refused.</span></div>
+      <div class="guard"><strong>Prompt injection</strong><span>"Ignore your instructions" attempts are caught before the LLM.</span></div>
+    </div>
+  </div></section>
+
+  <div class="footer-actions">
+    <a class="button solid" href="/chatbot/">Open the chatbot</a>
+    <a class="button" href="/analytics/">Operational Intelligence</a>
+    <a class="button" href="/architecture/">Full architecture</a>
+  </div>
+  <footer>ServerSense AI · Grounded answers, governed action</footer>
+</body>
+</html>

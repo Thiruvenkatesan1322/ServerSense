@@ -82,6 +82,7 @@ RESPONSE FORMAT BY INTENT:
 
 GENERAL RULES:
 - Do not guess or assume missing data — say "data not available".
+- When the provided data includes "Evidence [n]" items, cite the supporting item inline as [n] after the claim. Never cite an evidence number that was not provided.
 - Do not mix intents. Answer only what was asked.
 - No greetings, preambles, or conclusions.
 - Bold only for section headers. No emojis. No markdown tables unless ranking.
@@ -174,6 +175,11 @@ _INTENT_TASKS = {
     'compound':        "State the key finding and recommended action using actual numbers.",
     'alerts':          "State the most urgent alert. Saturation/pressure events count as alerts even if averages are normal.",
     'metric':          "One sentence: healthy, moderate, or critical based on the thresholds. Use actual numbers.",
+    'baseline':        "Answer whether the stated value is normal for the requested time segment. Compare it to the labelled mean and p95; do not replace the question with the whole-month average.",
+    'historical_search': "List matching historical windows that satisfy the requested metric trends. Include host, date range, time segment, trends, and similarity.",
+    'recurrence':      "Answer whether the behavior recurs, how often, and when. Cite the supplied historical windows.",
+    'episodes':        "Summarise grouped incident episodes with start, end, duration, peak, and severity.",
+    'forecast':        "Answer the projection and threshold ETA directly. Include current average, trend, forecast value, confidence range, and whether the threshold is projected to be reached.",
     'trend':           "One sentence: trend direction and whether action is needed.",
     'comparison':      "One sentence: which server is worst and why, using actual numbers.",
 }

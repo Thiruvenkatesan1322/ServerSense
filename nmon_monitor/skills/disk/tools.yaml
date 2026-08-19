@@ -1,0 +1,9 @@
+# Declarative tool + executor manifest for the disk skill.
+# Execution dispatch is gated by REGISTERED_EXECUTORS / REGISTERED_TOOLS in
+# skill_registry_service; this file is documentation, not an authorization.
+skill_id: disk_troubleshooting
+required_tools: [ssh, monitoring_api]
+executors:
+  - action_id: disk_clean_cache
+    executor: clean_old_user_cache_files
+    bound_in: agent_policy_service

@@ -1,0 +1,12 @@
+# Optional evaluation extras for ServerSense RAG (RAGAS).
+# Kept separate from requirements.txt because ragas pulls heavy transitive deps
+# (langchain, datasets, pydantic constraints) that can clash with the running app.
+# Recommended: install into a dedicated virtualenv used only for evaluation.
+#
+#   python -m venv .eval-venv
+#   .eval-venv\Scripts\pip install -r requirements-eval.txt
+#
+# The evaluator LLM reuses the app's configured provider (Groq/GitHub/local) via
+# the OpenAI-compatible endpoint — no separate OpenAI key is required.
+ragas>=0.2.0
+openai>=1.0.0

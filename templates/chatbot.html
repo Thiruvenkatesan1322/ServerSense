@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full light" data-theme="hum">
  <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,6 +12,7 @@
   <script src="{% static 'js/theme.js' %}"></script>
   <script src="{% static 'js/echarts.min.js' %}"></script>
   <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <link href="{% static 'css/hum-home.css' %}" rel="stylesheet">
   <style>
     /* ── CSS Variables ── */
     :root {
@@ -21,8 +22,8 @@
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-cyan: #06b6d4;
-      --accent-blue: #3b82f6;
+      --accent-cyan: #191816;
+      --accent-blue: #191816;
       --accent-purple: #8b5cf6;
       --accent-pink: #ec4899;
       --accent-green: #10b981;
@@ -93,7 +94,7 @@
       transition: background 0.1s; position: relative;
     }
     .session-item:hover, .bookmark-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-    .session-item.active { background: rgba(6,182,212,0.1); color: var(--accent-cyan); }
+    .session-item.active { background: rgba(245,216,79,0.22); color: var(--text-primary); }
     .session-item .session-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .session-item .session-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 8px; }
     .session-delete {
@@ -111,7 +112,7 @@
       transition: opacity 0.1s;
     }
     .session-item:hover .session-export { opacity: 1; }
-    .session-export:hover { background: rgba(6,182,212,0.15); }
+    .session-export:hover { background: rgba(245,216,79,0.22); }
     .sidebar-empty { padding: 20px; text-align: center; color: var(--text-muted); font-size: 12px; }
     .sidebar-toggle {
       padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color);
@@ -134,10 +135,10 @@
       flex-shrink: 0;
     }
     .header-icon-wrap { position: relative; }
-    .header-icon-glow { position: absolute; inset: 0; background: rgba(6, 182, 212, 0.2); filter: blur(16px); border-radius: 50%; }
+    .header-icon-glow { position: absolute; inset: 0; background: rgba(245, 216, 79, 0.22); filter: blur(16px); border-radius: 50%; }
     .header-icon {
       position: relative; width: 40px; height: 40px; border-radius: 10px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      background: #f5d84f;
       display: flex; align-items: center; justify-content: center;
     }
     .header-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
@@ -157,7 +158,7 @@
       font-size: 13px; font-family: inherit; font-weight: 500;
       display: flex; align-items: center; gap: 6px; transition: all 0.2s;
     }
-    .header-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(6, 182, 212, 0.05); }
+    .header-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(245, 216, 79, 0.16); }
 
     /* ── Messages ── */
     .chat-messages {
@@ -172,7 +173,7 @@
       flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
     }
-    .avatar.bot-avatar { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+    .avatar.bot-avatar { background: #f5d84f; color: #191816; }
     .avatar.user-avatar { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
     .avatar svg { width: 18px; height: 18px; color: white; }
 
@@ -181,9 +182,9 @@
       font-size: 14px; line-height: 1.6; word-wrap: break-word;
     }
     .user-bubble {
-      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      background: #191816;
       color: white; border-bottom-right-radius: 4px;
-      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.2);
+      box-shadow: 0 4px 16px rgba(25, 24, 22, 0.18);
     }
     .bot-bubble {
       background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color);
@@ -191,7 +192,7 @@
       max-width: 85%;
     }
     html.light .bot-bubble { background: #f1f5f9; border-color: #e2e8f0; }
-    html.light .user-bubble { background: linear-gradient(135deg, #06b6d4, #2563eb); }
+    html.light .user-bubble { background: #191816; }
 
     .msg-time { font-size: 11px; color: var(--text-muted); margin-top: 6px; opacity: 0.7; }
     .user-bubble .msg-time { color: rgba(255, 255, 255, 0.75); }
@@ -201,6 +202,25 @@
       display: inline-block; width: 2px; height: 16px;
       background: var(--accent-cyan); margin-left: 2px;
       animation: blink 0.8s infinite; vertical-align: text-bottom;
+    }
+
+    /* ── Live pipeline stages (what's happening in the background) ── */
+    .stream-stages { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px; }
+    .stream-stages .stage {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text-secondary, #9aa4b2);
+      animation: fadeInUp 0.25s ease both;
+    }
+    .stream-stages .stage.active { color: var(--accent-cyan); font-weight: 600; }
+    .stream-stages .stage.done { opacity: 0.6; }
+    .stream-stages .stage-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent-cyan); animation: pulse 1s infinite;
+      box-shadow: 0 0 8px var(--accent-cyan); flex-shrink: 0;
+    }
+    .stream-stages .stage-check {
+      width: 14px; height: 14px; display: inline-flex; align-items: center;
+      justify-content: center; color: #22c55e; font-size: 12px; flex-shrink: 0;
     }
 
     /* ── Typing indicator ── */
@@ -216,13 +236,13 @@
     .response-section { font-size: 14px; line-height: 1.7; }
 
     .autocorrect-banner {
-      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3);
+      background: rgba(245,216,79,0.16); border: 1px solid rgba(25,24,22,0.22);
       border-radius: 8px; padding: 10px 12px; font-size: 12px; margin-bottom: 10px;
       display: flex; align-items: center; gap: 8px; animation: slideInDown 0.3s ease;
     }
 
     .ai-insight {
-      background: rgba(59,130,246,0.08); border-left: 3px solid var(--accent-blue);
+      background: rgba(245,216,79,0.12); border-left: 3px solid var(--accent-blue);
       padding: 12px 14px; border-radius: 0 8px 8px 0; margin-top: 12px; font-size: 13px;
     }
     .ai-insight-label { font-weight: 700; color: var(--accent-blue); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
@@ -234,20 +254,46 @@
     }
     .priority-label { font-weight: 700; color: var(--accent-red); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 
+    .intelligence-card {
+      margin-top: 12px; padding: 13px 14px; border-radius: 10px;
+      background: rgba(14,165,233,0.06); border: 1px solid rgba(14,165,233,0.2);
+      font-size: 12px;
+    }
+    .intelligence-card summary {
+      cursor: pointer; font-weight: 700; color: var(--accent-cyan);
+      list-style: none; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .intelligence-card summary::-webkit-details-marker { display: none; }
+    .intelligence-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .intelligence-item { padding: 8px 10px; border-radius: 8px; background: rgba(15,23,42,0.24); }
+    html.light .intelligence-item { background: rgba(255,255,255,0.72); }
+    .intelligence-meta { color: var(--text-muted); font-size: 10px; margin-top: 3px; }
+    .intelligence-badge {
+      display: inline-flex; padding: 2px 7px; border-radius: 10px; margin-right: 5px;
+      background: rgba(245,216,79,0.18); color: var(--accent-cyan); font-size: 10px; font-weight: 700;
+    }
+    .feedback-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color); }
+    .feedback-label { font-size:10px; color:var(--text-muted); margin-right:2px; }
+    .feedback-btn {
+      border:1px solid var(--border-color); background:transparent; color:var(--text-secondary);
+      border-radius:14px; padding:4px 9px; font-size:10px; cursor:pointer; transition:all .2s;
+    }
+    .feedback-btn:hover, .feedback-btn.selected { border-color:var(--accent-cyan); color:var(--accent-cyan); background:rgba(245,216,79,.18); }
+
     .follow-up-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .follow-up-chip {
       padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer;
-      background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25);
+      background: rgba(245, 216, 79, 0.16); border: 1px solid rgba(25, 24, 22, 0.2);
       color: var(--accent-cyan); transition: all 0.2s;
     }
-    .follow-up-chip:hover { background: rgba(6, 182, 212, 0.2); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(6, 182, 212, 0.15); }
+    .follow-up-chip:hover { background: rgba(245, 216, 79, 0.28); transform: translateY(-2px); box-shadow: none; }
 
     /* ── Chart card ── */
     .bot-bubble.has-chart { max-width: 100%; }
     .chart-card {
-      margin-top: 14px; padding: 18px; border-radius: 12px;
+      margin-top: 14px; padding: 16px; border-radius: 10px;
       background: var(--bg-tertiary); border: 1px solid var(--border-color);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1); width: 100%; position: relative;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); width: 100%; position: relative;
       overflow: visible;
     }
     .chart-resize-handle {
@@ -262,12 +308,12 @@
     .chart-resize-handle::after { bottom: 4px; right: 4px; width: 2px; height: 12px; }
     html.light .chart-card { background: #eef2f7; border-color: #e2e8f0; }
     .chart-card-label {
-      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
-      font-weight: 700; font-size: 11px; text-transform: uppercase;
-      letter-spacing: 0.6px; color: var(--accent-cyan);
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+      font-weight: 400; font-size: 13px;
+      letter-spacing: 0; color: var(--accent-cyan);
     }
     .chart-card-label .accent-bar {
-      width: 4px; height: 16px; border-radius: 2px;
+      width: 3px; height: 14px; border-radius: 2px;
       background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
     }
 
@@ -275,10 +321,67 @@
     .example-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .example-chip {
       padding: 8px 16px; border-radius: 20px; font-size: 12px; cursor: pointer;
-      background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.2);
+      background: rgba(245, 216, 79, 0.14); border: 1px solid rgba(25, 24, 22, 0.18);
       color: var(--accent-cyan); transition: all 0.2s; white-space: nowrap;
     }
-    .example-chip:hover { background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.4); transform: translateY(-2px); }
+    .example-chip:hover { background: rgba(245, 216, 79, 0.26); border-color: rgba(25, 24, 22, 0.35); transform: translateY(-2px); }
+
+    .agent-mode-bar {
+      display: none; align-items: center; gap: 10px; margin-bottom: 10px;
+      padding: 8px 10px; border: 1px solid rgba(25, 24, 22, 0.24); border-radius: 8px;
+      background: rgba(245, 216, 79, 0.2); color: var(--text-primary);
+    }
+    .agent-mode-bar.active { display: flex; }
+    .agent-mode-mark {
+      width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 50%; background: var(--text-primary); color: var(--bg-primary); font-weight: 700;
+    }
+    .agent-mode-label { font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .agent-metrics { display: flex; flex: 1; gap: 4px; flex-wrap: wrap; }
+    .agent-metric-btn, .agent-decision-btn {
+      min-height: 30px; padding: 5px 10px; border: 1px solid rgba(25, 24, 22, 0.2);
+      border-radius: 6px; background: var(--bg-primary); color: var(--text-primary);
+      font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .agent-metric-btn:hover, .agent-decision-btn:hover { border-color: var(--text-primary); }
+    .agent-exit-btn, .agent-trigger-btn {
+      width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex; align-items: center;
+      justify-content: center; border: 1px solid var(--border-color); border-radius: 8px;
+      background: var(--bg-primary); color: var(--text-primary); font: inherit; cursor: pointer;
+    }
+    .agent-exit-btn { width: 28px; height: 28px; flex-basis: 28px; font-size: 18px; }
+    .agent-trigger-btn { font-size: 18px; font-weight: 700; }
+    .agent-trigger-btn.active { background: var(--text-primary); color: var(--bg-primary); }
+    .agent-decision-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+      padding-top: 12px; border-top: 1px solid var(--border-color);
+    }
+    .agent-decision-btn.approve { background: var(--text-primary); color: var(--bg-primary); }
+    .agent-decision-btn.reject { color: var(--accent-red); border-color: rgba(239, 68, 68, 0.35); }
+    .agent-decision-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .agent-decision-result { width: 100%; font-size: 12px; color: var(--text-secondary); }
+    .agent-flow { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+    .agent-flow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .agent-flow-title { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+    .agent-flow-status { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); white-space: nowrap; }
+    .agent-flow-status.wait { color: var(--accent-orange); border-color: rgba(249,115,22,.4); background: rgba(249,115,22,.12); }
+    .agent-flow-status.good { color: var(--accent-green); border-color: rgba(16,185,129,.4); background: rgba(16,185,129,.12); }
+    .agent-flow-status.bad { color: var(--accent-red); border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.12); }
+    .agent-flow-steps { display: flex; align-items: flex-start; }
+    .agent-step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; }
+    .agent-step::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 2px; background: var(--border-color); z-index: 0; }
+    .agent-step:first-child::before { display: none; }
+    .agent-step.done::before, .agent-step.active::before { background: var(--accent-green); }
+    .agent-step-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--bg-primary); border: 2px solid var(--border-color); color: var(--text-muted); position: relative; z-index: 1; }
+    .agent-step.done .agent-step-ico { background: var(--accent-green); border-color: var(--accent-green); color: #fff; }
+    .agent-step.active .agent-step-ico { border-color: var(--accent-orange); color: var(--accent-orange); animation: agentPulse 1.5s infinite; }
+    .agent-step.bad .agent-step-ico { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+    .agent-step-label { margin-top: 8px; font-size: 10px; font-weight: 700; color: var(--text-secondary); }
+    .agent-step.active .agent-step-label { color: var(--accent-orange); }
+    .agent-step.done .agent-step-label, .agent-step.bad .agent-step-label { color: var(--text-primary); }
+    @keyframes agentPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(249,115,22,.16); } 50% { box-shadow: 0 0 0 8px rgba(249,115,22,.04); } }
+    .agent-flow-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+    .agent-flow-actions:empty { display: none; }
 
     /* ── Input area ── */
     .chat-input-section {
@@ -294,15 +397,15 @@
     }
     html.light .input-field { background: rgba(241,245,249,0.8); border-color: #e2e8f0; }
     .input-field::placeholder { color: var(--text-muted); }
-    .input-field:focus { outline: none; border-color: rgba(6, 182, 212, 0.5); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1); }
+    .input-field:focus { outline: none; border-color: rgba(25, 24, 22, 0.7); box-shadow: 0 0 0 3px rgba(245, 216, 79, 0.28); }
 
     .send-btn {
       width: 44px; height: 44px; border-radius: 12px; border: none; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3); transition: all 0.2s;
+      background: #f5d84f;
+      box-shadow: 0 3px 0 #d4ad00; transition: all 0.2s;
     }
-    .send-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 6px 24px rgba(6, 182, 212, 0.4); }
+    .send-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 #d4ad00; }
     .send-btn:disabled { opacity: 0.4; cursor: not-allowed; background: var(--bg-tertiary); box-shadow: none; }
 
     .cancel-btn {
@@ -337,7 +440,7 @@
     .help-warning { background: rgba(249,115,22,0.1); border-left: 3px solid var(--accent-orange); padding: 12px; border-radius: 6px; margin-bottom: 16px; }
     .help-warning-title { font-weight: 700; color: var(--accent-orange); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; }
     .help-warning-text { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 6px; }
-    .help-item { padding: 14px; border-radius: 10px; background: rgba(6,182,212,0.04); border-left: 3px solid var(--accent-cyan); margin-bottom: 12px; }
+    .help-item { padding: 14px; border-radius: 10px; background: rgba(245,216,79,0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 12px; }
     .help-item-title { font-weight: 700; margin-bottom: 8px; color: var(--accent-cyan); font-size: 13px; }
     .help-item-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 8px; }
     .help-code {
@@ -362,16 +465,86 @@
     ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.5); }
 
+    [data-theme="hum"] {
+      --bg-primary: var(--color-paper);
+      --bg-secondary: var(--color-paper-2);
+      --bg-tertiary: oklch(99% 0.006 95);
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-ink-2);
+      --text-muted: var(--color-ink-3);
+      --accent-cyan: var(--color-ink);
+      --accent-blue: var(--color-ink);
+      --accent-purple: var(--color-ink);
+      --accent-pink: var(--color-ink);
+      --accent-green: oklch(48% 0.13 150);
+      --accent-orange: oklch(54% 0.16 65);
+      --accent-red: oklch(55% 0.2 18);
+      --border-color: oklch(20% 0.012 250 / 0.11);
+      --glass-bg: oklch(97% 0.012 95 / 0.92);
+    }
+    [data-theme="hum"] body { background: var(--color-paper); }
+    [data-theme="hum"] .app-container { background: var(--color-paper); }
+    [data-theme="hum"] .sidebar { background: var(--color-paper-2); }
+    [data-theme="hum"] .session-item.active { background: oklch(86% 0.18 95 / 0.2); color: var(--color-ink); }
+    [data-theme="hum"] .chat-header,
+    [data-theme="hum"] .chat-input-section { background: oklch(97% 0.012 95 / 0.94); }
+    [data-theme="hum"] .header-icon-glow { display: none; }
+    [data-theme="hum"] .header-icon,
+    [data-theme="hum"] .avatar.bot-avatar { background: var(--color-accent); color: var(--color-ink); box-shadow: none; }
+    [data-theme="hum"] .header-icon svg,
+    [data-theme="hum"] .avatar.bot-avatar svg { color: var(--color-ink); }
+    [data-theme="hum"] .avatar.user-avatar { background: var(--color-ink); color: var(--color-paper); }
+    [data-theme="hum"] .user-bubble { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+    [data-theme="hum"] .user-bubble .msg-time { color: rgba(255,255,255,0.72); }
+    [data-theme="hum"] .bot-bubble { background: oklch(99% 0.006 95 / 0.94); border-color: var(--border-color); box-shadow: 0 10px 24px -18px oklch(20% 0.012 250 / 0.22); }
+    [data-theme="hum"] .intelligence-card { background: var(--color-paper); border-color: var(--border-color); border-left: 3px solid var(--color-ink); }
+    [data-theme="hum"] .intelligence-item,
+    [data-theme="hum"] .chart-card { background: var(--color-paper); border-color: oklch(20% 0.012 250 / 0.12); box-shadow: 0 8px 22px -20px oklch(20% 0.012 250 / 0.25); }
+    [data-theme="hum"] .input-field { background: oklch(99% 0.006 95); border-color: var(--border-color); }
+    [data-theme="hum"] .send-btn { background: var(--color-accent); color: var(--color-ink); box-shadow: 0 3px 0 var(--color-accent-deep); }
+    [data-theme="hum"] .send-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--color-accent-deep), 0 12px 24px -16px oklch(20% 0.012 250 / 0.4); }
+    [data-theme="hum"] .autocorrect-banner,
+    [data-theme="hum"] .ai-insight,
+    [data-theme="hum"] .help-item { background: oklch(86% 0.18 95 / 0.1); border-color: var(--color-ink); }
+    [data-theme="hum"] .intelligence-badge,
+    [data-theme="hum"] .feedback-btn:hover,
+    [data-theme="hum"] .feedback-btn.selected,
+    [data-theme="hum"] .follow-up-chip,
+    [data-theme="hum"] .example-chip { background: oklch(86% 0.18 95 / 0.16); border-color: oklch(20% 0.012 250 / 0.22); color: var(--color-ink); }
+    [data-theme="hum"] .follow-up-chip:hover,
+    [data-theme="hum"] .example-chip:hover { background: oklch(86% 0.18 95 / 0.28); border-color: var(--color-ink); box-shadow: none; }
+    [data-theme="hum"] .input-field:focus { border-color: var(--color-ink); box-shadow: 0 0 0 3px oklch(86% 0.18 95 / 0.28); }
+    [data-theme="hum"] .chart-card-label { color: #4f4a43; }
+    [data-theme="hum"] .help-header h3,
+    [data-theme="hum"] .help-item-title { color: var(--color-ink); }
+    [data-theme="hum"] .chart-card-label .accent-bar { background: var(--color-accent); }
+    [data-theme="hum"] .bot-bubble a[href*="/api/export/download"] { background: var(--color-accent) !important; border-color: var(--color-accent-deep) !important; color: var(--color-ink) !important; }
+    [data-theme="hum"] .cancel-btn { background: var(--color-accent-3); box-shadow: 0 4px 0 oklch(55% 0.2 18); }
+    [data-theme="hum"] .help-section,
+    [data-theme="hum"] .help-header { background: var(--color-paper); }
+    [data-theme="hum"] .help-close-btn { background: var(--color-paper-2); }
+    [data-theme="hum"] .help-code { background: var(--color-paper-2); color: var(--color-ink-2); }
+    [data-theme="hum"] #theme-toggle { display: none; }
+
     @media (max-width: 768px) {
+      .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 80; box-shadow: 12px 0 30px -20px rgba(0,0,0,0.35); }
       .bubble { max-width: 90% !important; }
       .bot-bubble.has-chart { max-width: 98% !important; }
       .chart-card { min-width: 0; }
       .help-section { width: 100%; }
       .header-actions .header-btn span { display: none; }
+      .chat-header { padding: 12px 14px; }
+      .chat-messages { padding: 16px 12px; gap: 18px; }
+      .chat-input-section { padding: 12px; }
+      .agent-mode-bar { align-items: flex-start; }
+      .agent-mode-label { display: none; }
+      .agent-metrics { gap: 3px; }
+      .agent-metric-btn { padding: 5px 8px; }
+      .status-badge { display: none; }
     }
   </style>
  </head>
- <body>
+ <body class="hum-chat">
   <div class="app-container">
     <!-- Sidebar (chat history + bookmarks) -->
     <aside class="sidebar" id="sidebar">
@@ -400,7 +573,7 @@
       <div class="header-icon-wrap">
         <div class="header-icon-glow"></div>
         <div class="header-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 3l1.5 3.4L17 8l-3.5 1.6L12 13l-1.5-3.4L7 8l3.5-1.6z"/>
             <path d="M19 13l1 2.2 2.4.8-2.4.8-1 2.2-1-2.2-2.4-.8 2.4-.8z" opacity="0.7"/>
             <path d="M5 17l.7 1.6 1.7.6-1.7.6L5 21.4l-.7-1.6-1.7-.6 1.7-.6z" opacity="0.5"/>
@@ -423,6 +596,10 @@
         <a href="/" class="header-btn" style="text-decoration:none;">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/></svg>
           <span>Home</span>
+        </a>
+        <a href="/analytics/" class="header-btn" style="text-decoration:none;" title="Operational intelligence">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg>
+          <span>Intelligence</span>
         </a>
         <button class="header-btn" id="help-trigger">
           <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
@@ -464,14 +641,26 @@
         <div class="example-chip">Any anomalies?</div>
         <div class="example-chip">Server health</div>
       </div>
+      <div class="agent-mode-bar" id="agent-mode-bar">
+        <span class="agent-mode-mark">@</span>
+        <span class="agent-mode-label">Agent active</span>
+        <div class="agent-metrics" aria-label="Remediation metric">
+          <button class="agent-metric-btn" data-agent-metric="CPU">CPU</button>
+          <button class="agent-metric-btn" data-agent-metric="memory">Memory</button>
+          <button class="agent-metric-btn" data-agent-metric="disk">Disk</button>
+          <button class="agent-metric-btn" data-agent-metric="network">Network</button>
+        </div>
+        <button class="agent-exit-btn" id="agent-exit-btn" type="button" title="Exit agent mode" aria-label="Exit agent mode">×</button>
+      </div>
       <div class="input-wrapper">
+        <button class="agent-trigger-btn" id="agent-trigger-btn" type="button" title="Start governed agent" aria-label="Start governed agent">@</button>
         <input type="text" id="chat-input" class="input-field" placeholder="Ask about your servers, metrics, or alerts..." maxlength="500">
-        <button class="send-btn" id="send-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="send-btn" id="send-btn" aria-label="Send message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
           </svg>
         </button>
-        <button class="cancel-btn" id="cancel-btn">
+        <button class="cancel-btn" id="cancel-btn" aria-label="Cancel request">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
         </button>
       </div>
@@ -502,14 +691,14 @@
           Important
         </div>
         <p class="help-warning-text"><strong>TimescaleDB</strong> metrics use SQL formulas (AVG, MAX, COUNT).</p>
-        <p class="help-warning-text"><strong>ChromaDB</strong> uses AI-powered semantic matching — no formulas, just pattern similarity.</p>
+        <p class="help-warning-text"><strong>Qdrant</strong> uses AI-powered semantic matching — no formulas, just pattern similarity.</p>
       </div>
       <div class="help-item"><div class="help-item-title">📊 CPU Metrics</div><div class="help-item-text"><strong>Average:</strong> Mean total CPU across all hours</div><div class="help-code">AVG(user%) + AVG(system%) + AVG(wait%)</div><div class="help-item-text" style="margin-top:8px;"><strong>Peak:</strong> Maximum CPU recorded</div><div class="help-code">MAX(100 - idle%)</div><div class="help-item-text" style="margin-top:8px;"><strong>Saturation Events:</strong> Count where CPU ≥ 80%</div><div class="help-code">COUNT(*) WHERE (100 - idle%) &gt;= 80</div></div>
       <div class="help-item"><div class="help-item-title">💾 Memory Metrics</div><div class="help-item-text"><strong>Average Used:</strong> Mean memory usage %</div><div class="help-code">AVG(mem_used%)</div><div class="help-item-text" style="margin-top:8px;"><strong>Peak Used:</strong> Maximum memory recorded</div><div class="help-code">MAX(max_mem_used%)</div><div class="help-item-text" style="margin-top:8px;"><strong>Pressure Events:</strong> Sum of incidents</div><div class="help-code">SUM(pressure_events)</div></div>
       <div class="help-item"><div class="help-item-title">💿 Disk Metrics</div><div class="help-item-text"><strong>Total I/O:</strong> Total disk read/write in MB</div><div class="help-code">SUM(read_mb) + SUM(write_mb)</div><div class="help-item-text" style="margin-top:8px;"><strong>Avg Busy:</strong> Mean disk utilization %</div><div class="help-code">AVG(busy%)</div><div class="help-item-text" style="margin-top:8px;"><strong>Peak Busy:</strong> Maximum disk utilization</div><div class="help-code">MAX(max_busy%)</div></div>
       <div class="help-item"><div class="help-item-title">🌐 Network Metrics</div><div class="help-item-text"><strong>Total RX/TX:</strong> Total traffic in MB</div><div class="help-code">SUM(rx_mb) + SUM(tx_mb)</div><div class="help-item-text" style="margin-top:8px;"><strong>Avg Rate:</strong> Mean bandwidth in KB/s</div><div class="help-code">AVG(rx_kbs) + AVG(tx_kbs)</div><div class="help-item-text" style="margin-top:8px;"><strong>Spike Events:</strong> Sum of traffic spikes</div><div class="help-code">SUM(spike_events)</div></div>
       <div class="help-item"><div class="help-item-title">⚙️ Safety Systems</div><div class="help-item-text"><strong>Metric Guards:</strong> Thresholds (CPU 80%, Mem 85%, Disk 70%) prevent false alarms</div><div class="help-item-text"><strong>Post-generation Filter:</strong> Scans AI output for contradictions</div><div class="help-item-text"><strong>Cross-server Isolation:</strong> Each server's data scoped independently</div></div>
-      <div class="help-item" style="background:rgba(59,130,246,0.04);border-left-color:var(--accent-blue);"><div class="help-item-title" style="color:var(--accent-blue);">📈 Response Tiers</div><div class="help-item-text"><strong style="color:#06b6d4;">Lite:</strong> 1-sentence insight, no priority</div><div class="help-item-text"><strong style="color:#06b6d4;">Standard:</strong> Severity-adaptive + priority assessment</div><div class="help-item-text"><strong style="color:#06b6d4;">Deep:</strong> Full insight + Vector DB context</div></div>
+      <div class="help-item"><div class="help-item-title">📈 Response Tiers</div><div class="help-item-text"><strong>Lite:</strong> 1-sentence insight, no priority</div><div class="help-item-text"><strong>Standard:</strong> Severity-adaptive + priority assessment</div><div class="help-item-text"><strong>Deep:</strong> Full insight + Vector DB context</div></div>
     </div>
   </div>
 
@@ -525,6 +714,9 @@
     const helpClose = document.getElementById('help-close');
     const helpSection = document.getElementById('help-section');
     const helpOverlay = document.getElementById('help-overlay');
+    const agentModeBar = document.getElementById('agent-mode-bar');
+    const agentTriggerBtn = document.getElementById('agent-trigger-btn');
+    const agentExitBtn = document.getElementById('agent-exit-btn');
 
     let isStreaming = false;
     let currentAbortController = null;
@@ -536,8 +728,31 @@
       sessionStorage.setItem('nmon_session_id', sessionId);
     }
 
+    let agentModeActive = sessionStorage.getItem('serversense_agent_mode') === 'true';
+
+    function setAgentMode(active) {
+      agentModeActive = Boolean(active);
+      sessionStorage.setItem('serversense_agent_mode', String(agentModeActive));
+      agentModeBar.classList.toggle('active', agentModeActive);
+      agentTriggerBtn.classList.toggle('active', agentModeActive);
+      agentTriggerBtn.title = agentModeActive ? 'Agent mode active' : 'Start governed agent';
+      chatInput.placeholder = agentModeActive
+        ? 'Describe what to reduce on serversense_lab...'
+        : 'Ask about your servers, metrics, or alerts...';
+    }
+    setAgentMode(agentModeActive);
+
     // Set welcome timestamp
     document.getElementById('welcome-time').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    // Homepage product-tour links can prefill a demonstration question.
+    const prefilledQuestion = new URLSearchParams(window.location.search).get('q');
+    if (prefilledQuestion) {
+      chatInput.value = prefilledQuestion.slice(0, 500);
+      charCounter.textContent = chatInput.value.length + ' / 500';
+      requestAnimationFrame(() => chatInput.focus());
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
 
     /* ── Utilities ── */
     function escapeHtml(text) {
@@ -555,7 +770,7 @@
       text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:var(--accent-cyan);text-decoration:underline;">$1</a>');
       text = text.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent-cyan);">$1</strong>');
       text = text.replace(/__(.*?)__/g, '<strong style="color:var(--accent-cyan);">$1</strong>');
-      text = text.replace(/`([^`]+)`/g, '<code style="background:rgba(6,182,212,0.1);padding:2px 6px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;color:#67e8f9;font-size:12px;">$1</code>');
+      text = text.replace(/`([^`]+)`/g, '<code style="background:rgba(245,216,79,0.16);padding:2px 6px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;color:#191816;font-size:12px;">$1</code>');
       text = text.replace(/^• (.+)$/gm, '<div style="margin-left:1rem;">• $1</div>');
       text = text.replace(/^- (.+)$/gm, '<div style="margin-left:1rem;">• $1</div>');
       return text;
@@ -598,6 +813,9 @@
     async function handleSendMessage() {
       const message = chatInput.value.trim();
       if (!message || isStreaming) return;
+      const requestMessage = agentModeActive && !message.toLowerCase().startsWith('@agent')
+        ? '@agent ' + message
+        : message;
 
       isStreaming = true;
       sendBtn.disabled = true;
@@ -616,7 +834,7 @@
         const response = await fetch('/api/chatbot/ask/stream/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: message, session_id: sessionId }),
+          body: JSON.stringify({ question: requestMessage, session_id: sessionId }),
           signal: currentAbortController.signal
         });
 
@@ -643,6 +861,7 @@
         let accumulatedText = '';
         let sseBuffer = '';
         let metadata = {};
+        let stageLines = [];
 
         while (true) {
           const { done, value } = await reader.read();
@@ -663,6 +882,18 @@
                 }
                 if (evt.done) {
                   metadata = evt.metadata || {};
+                } else if (evt.stage) {
+                  // High-level progress: render the pipeline as a live checklist.
+                  if (stageLines.length) stageLines[stageLines.length - 1].done = true;
+                  stageLines.push({ text: evt.stage, done: false });
+                  contentDiv.innerHTML = '<div class="stream-stages">' +
+                    stageLines.map(function (s) {
+                      return '<div class="stage ' + (s.done ? 'done' : 'active') + '">' +
+                        (s.done ? '<span class="stage-check">✓</span>'
+                                : '<span class="stage-dot"></span>') +
+                        '<span>' + escapeHtml(s.text) + '</span></div>';
+                    }).join('') + '</div><span class="streaming-cursor"></span>';
+                  chatMessages.scrollTop = chatMessages.scrollHeight;
                 } else if (evt.token) {
                   accumulatedText += evt.token;
                   contentDiv.innerHTML = formatMessage(accumulatedText) + '<span class="streaming-cursor"></span>';
@@ -685,6 +916,10 @@
         botBubble.appendChild(timeEl);
 
         const data = { answer: accumulatedText, ...metadata };
+
+        if (typeof data.agent_mode === 'boolean') {
+          setAgentMode(data.agent_mode);
+        }
 
         // Bookmark star (only if response was persisted)
         if (data.message_id) {
@@ -728,11 +963,232 @@
           botBubble.appendChild(prioDiv);
         }
 
+        if (data.intent === 'ticket_agent' && data.agent_run_id) {
+          const AGENT_STEPS = ['Diagnose', 'Plan', 'Approve', 'Act', 'Validate'];
+          const numerals = ['1', '2', '3', '4', '5'];
+          const flow = document.createElement('div');
+          flow.className = 'agent-flow';
+          flow.innerHTML =
+            '<div class="agent-flow-head"><span class="agent-flow-title"></span><span class="agent-flow-status"></span></div>' +
+            '<div class="agent-flow-steps">' + AGENT_STEPS.map(function(label) {
+              return '<div class="agent-step"><span class="agent-step-ico"></span><span class="agent-step-label">' + label + '</span></div>';
+            }).join('') + '</div>' +
+            '<div class="agent-flow-actions"></div><div class="agent-decision-result"></div>';
+          const titleEl = flow.querySelector('.agent-flow-title');
+          const statusEl = flow.querySelector('.agent-flow-status');
+          const stepEls = flow.querySelectorAll('.agent-step');
+          const actions = flow.querySelector('.agent-flow-actions');
+          const result = flow.querySelector('.agent-decision-result');
+          let attemptNo = (data.proposed_action && data.proposed_action.attempt) || 1;
+          const setSteps = function(steps, label, cls) {
+            titleEl.textContent = 'Governed remediation · attempt ' + attemptNo;
+            statusEl.textContent = label;
+            statusEl.className = 'agent-flow-status ' + cls;
+            stepEls.forEach(function(step, i) {
+              step.className = 'agent-step' + (steps[i] ? ' ' + steps[i] : '');
+              step.querySelector('.agent-step-ico').textContent =
+                steps[i] === 'done' ? '✓' : (steps[i] === 'bad' ? '!' : numerals[i]);
+            });
+          };
+          const VIEW = {
+            awaiting: function() { setSteps(['done', 'done', 'active', '', ''], 'Awaiting approval', 'wait'); },
+            acting: function() { setSteps(['done', 'done', 'done', 'active', ''], 'Executing action', 'wait'); },
+            validating: function() { setSteps(['done', 'done', 'done', 'done', 'active'], 'Validating', 'wait'); },
+            resolved: function() { setSteps(['done', 'done', 'done', 'done', 'done'], 'Resolved', 'good'); },
+            escalated: function() { setSteps(['done', 'done', 'done', 'done', 'bad'], 'Escalated', 'bad'); },
+            rejected: function() { setSteps(['done', 'done', 'bad', '', ''], 'Rejected', 'bad'); },
+            noIssue: function() { setSteps(['done', '', '', '', ''], 'No sustained issue', 'good'); }
+          };
+          if ((data.agent_status || 'awaiting_approval') === 'no_issue') { VIEW.noIssue(); } else { VIEW.awaiting(); }
+
+          if (data.approval_required) {
+            const approve = document.createElement('button');
+            approve.className = 'agent-decision-btn approve';
+            approve.textContent = 'Approve plan';
+            approve.dataset.agentDecision = 'approve';
+            const reject = document.createElement('button');
+            reject.className = 'agent-decision-btn reject';
+            reject.textContent = 'Reject';
+            reject.dataset.agentDecision = 'reject';
+            actions.append(approve, reject);
+
+            const handleEvent = function(evt) {
+              if (evt.phase === 'act' && evt.status === 'running') { VIEW.acting(); }
+              else if (evt.phase === 'act' && evt.status === 'done') { setSteps(['done', 'done', 'done', 'done', 'active'], 'Validating', 'wait'); }
+              else if (evt.phase === 'validate' && evt.status === 'running') { VIEW.validating(); }
+              else if (evt.phase === 'validate' && evt.status === 'done') { setSteps(['done', 'done', 'done', 'done', 'done'], 'Validated', 'wait'); }
+              else if (evt.phase === 'validate' && evt.status === 'failed') { setSteps(['done', 'done', 'done', 'done', 'bad'], 'Validation failed', 'wait'); }
+              else if (evt.phase === 'final') {
+                attemptNo = evt.attempt || attemptNo;
+                if (evt.status === 'resolved') { VIEW.resolved(); }
+                else if (evt.status === 'escalated') { VIEW.escalated(); }
+                else if (evt.status === 'rejected') { VIEW.rejected(); }
+                else { VIEW.awaiting(); }
+                if (evt.answer) { result.innerHTML = formatMessage(evt.answer); }
+                if (evt.approval_required) {
+                  approve.textContent = 'Approve attempt ' + attemptNo;
+                  [approve, reject].forEach(function(item) { item.disabled = false; });
+                } else {
+                  approve.remove();
+                  reject.remove();
+                }
+              } else if (evt.phase === 'error') {
+                result.textContent = evt.error || 'Agent error';
+                [approve, reject].forEach(function(item) { item.disabled = false; });
+              }
+            };
+
+            [approve, reject].forEach(function(button) {
+              button.addEventListener('click', async function() {
+                [approve, reject].forEach(function(item) { item.disabled = true; });
+                result.textContent = '';
+                if (button.dataset.agentDecision === 'approve') { VIEW.acting(); }
+                try {
+                  const response = await fetch('/api/chatbot/agent/decision/stream/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+                    body: JSON.stringify({ run_id: data.agent_run_id, decision: button.dataset.agentDecision })
+                  });
+                  if (!response.ok || !response.body) throw new Error('Decision failed (' + response.status + ')');
+                  const reader = response.body.getReader();
+                  const decoder = new TextDecoder();
+                  let buffer = '';
+                  while (true) {
+                    const chunk = await reader.read();
+                    if (chunk.done) break;
+                    buffer += decoder.decode(chunk.value, { stream: true });
+                    const parts = buffer.split('\n\n');
+                    buffer = parts.pop();
+                    parts.forEach(function(part) {
+                      const line = part.trim();
+                      if (line.indexOf('data:') === 0) {
+                        try { handleEvent(JSON.parse(line.slice(5).trim())); } catch (e) {}
+                      }
+                    });
+                  }
+                } catch (error) {
+                  result.textContent = error.message;
+                  [approve, reject].forEach(function(item) { item.disabled = false; });
+                }
+              });
+            });
+          }
+          botBubble.appendChild(flow);
+        }
+
+        // Structured evidence citations
+        if (data.evidence_citations && data.evidence_citations.length) {
+          const details = document.createElement('details');
+          details.className = 'intelligence-card';
+          details.innerHTML = '<summary><span>Evidence used</span><span>' + data.evidence_citations.length + ' sources</span></summary>' +
+            '<div class="intelligence-list">' + data.evidence_citations.map(function(c, i) {
+              const score = c.similarity != null ? ' · similarity ' + Number(c.similarity).toFixed(3) : '';
+              const range = c.start ? (c.start + (c.end ? ' → ' + c.end : '')) : 'Historical evidence';
+              return '<div class="intelligence-item"><span class="intelligence-badge">[' + (i + 1) + '] ' + escapeHtml(c.source || 'evidence') + '</span>' +
+                '<strong>' + escapeHtml(c.hostname || '') + '</strong><div>' + escapeHtml(c.summary || '') + '</div>' +
+                '<div class="intelligence-meta">' + escapeHtml(range + score) + '</div></div>';
+            }).join('') + '</div>';
+          botBubble.appendChild(details);
+        }
+
+        // Recurrence, episodes, forecasts, and root-cause drivers
+        const intelligenceFacts = [];
+        (data.baseline_assessments || []).slice(0, 3).forEach(function(b) {
+          const verdict = b.classification === 'within_expected_range' ? 'Within expected range' :
+            (b.classification === 'reference_range' ? 'Expected range' : 'Above expected range');
+          intelligenceFacts.push('<span class="intelligence-badge">Baseline</span><strong>' + escapeHtml((b.metric || '').toUpperCase()) + ': ' + escapeHtml(verdict) +
+            '</strong><div>' + escapeHtml(b.statement || '') + '</div><div class="intelligence-meta">' +
+            escapeHtml(String(b.count || 0)) + ' hourly ' + escapeHtml(b.segment || '') + ' observations</div>');
+        });
+        (data.recurring_patterns || []).slice(0, 3).forEach(function(p) {
+          intelligenceFacts.push('<span class="intelligence-badge">Recurring</span><strong>' + p.frequency + ' matches</strong> · ' +
+            escapeHtml((p.day_of_week || '') + ' ' + (p.time_segment || '') + ' · ' + (p.hostname || '')) +
+            '<div class="intelligence-meta">Severity ' + escapeHtml(p.severity || 'low') + ' · avg similarity ' + Number(p.average_similarity || 0).toFixed(3) + '</div>');
+        });
+        (data.incident_episodes || []).slice(0, 3).forEach(function(e) {
+          intelligenceFacts.push('<span class="intelligence-badge">Episode</span><strong>' + escapeHtml(e.label || e.metric || '') + '</strong> · peak ' +
+            escapeHtml(String(e.peak_value)) + escapeHtml(e.unit || '') + '<div class="intelligence-meta">' +
+            escapeHtml((e.start || '') + ' → ' + (e.end || '') + ' · ' + (e.severity || '')) + '</div>');
+        });
+        (data.capacity_forecasts || []).slice(0, 3).forEach(function(f) {
+          intelligenceFacts.push('<span class="intelligence-badge">Forecast</span><strong>' + escapeHtml((f.metric || '').toUpperCase()) + '</strong> · ' +
+            escapeHtml(f.direction || '') + ' · projected ' + escapeHtml(String(f.forecast_end_value)) + escapeHtml(f.unit || '') +
+            '<div class="intelligence-meta">' + (f.eta_text ? 'Threshold ETA ' + escapeHtml(f.eta_text) : 'No threshold breach projected') + '</div>');
+        });
+        const drivers = data.root_cause_timeline && data.root_cause_timeline.drivers ? data.root_cause_timeline.drivers : [];
+        drivers.slice(0, 2).forEach(function(d) {
+          intelligenceFacts.push('<span class="intelligence-badge">Driver</span><strong>' + escapeHtml(d.a_label || d.a || '') + ' ↔ ' + escapeHtml(d.b_label || d.b || '') +
+            '</strong> · r=' + escapeHtml(String(d.r)) + '<div class="intelligence-meta">' +
+            escapeHtml(d.lead_label ? d.lead_label + ' leads by ~' + d.lead_hours + 'h' : d.strength || '') + '</div>');
+        });
+        if (intelligenceFacts.length) {
+          const details = document.createElement('details');
+          details.className = 'intelligence-card';
+          details.innerHTML = '<summary><span>Operational intelligence</span><span>' + intelligenceFacts.length + ' findings</span></summary>' +
+            '<div class="intelligence-list">' + intelligenceFacts.map(function(item) { return '<div class="intelligence-item">' + item + '</div>'; }).join('') + '</div>';
+          botBubble.appendChild(details);
+        }
+
+        // Governed recommendation playbook
+        if (data.recommendation_playbook) {
+          const p = data.recommendation_playbook;
+          const details = document.createElement('details');
+          details.className = 'intelligence-card';
+          details.innerHTML = '<summary><span>Recommended playbook</span><span>' + escapeHtml(p.risk || 'low') + ' risk</span></summary>' +
+            '<div class="intelligence-list"><div class="intelligence-item"><strong>' + escapeHtml(p.title || '') + '</strong>' +
+            '<div class="intelligence-meta">Approval required: ' + (p.approval_required ? 'Yes' : 'No') + '</div></div>' +
+            '<div class="intelligence-item"><strong>Diagnose</strong><br>' + (p.diagnosis || []).map(escapeHtml).join('<br>') + '</div>' +
+            '<div class="intelligence-item"><strong>Act</strong><br>' + (p.actions || []).map(escapeHtml).join('<br>') + '</div>' +
+            '<div class="intelligence-item"><strong>Verify</strong><br>' + escapeHtml(p.verify || '') + '</div></div>';
+          botBubble.appendChild(details);
+        }
+
+        // Operator feedback loop (only for persisted responses)
+        if (data.message_id) {
+          const feedback = document.createElement('div');
+          feedback.className = 'feedback-row';
+          feedback.innerHTML = '<span class="feedback-label">Was this useful?</span>' +
+            '<button class="feedback-btn" data-rating="helpful">Helpful</button>' +
+            '<button class="feedback-btn" data-rating="not_helpful">Not helpful</button>' +
+            '<button class="feedback-btn" data-rating="correct_incident">Correct incident</button>' +
+            '<button class="feedback-btn" data-rating="wrong_match">Wrong match</button>' +
+            '<button class="feedback-btn" data-rating="resolution_worked">Resolution worked</button>' +
+            '<button class="feedback-btn" data-rating="resolution_failed">Resolution failed</button>';
+          feedback.querySelectorAll('.feedback-btn').forEach(function(btn) {
+            btn.addEventListener('click', async function() {
+              try {
+                const response = await fetch('/api/intelligence/feedback/', {
+                  method: 'POST', headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': decodeURIComponent((document.cookie.split('; ').find(function(row) { return row.startsWith('csrftoken='); }) || 'csrftoken=').split('=')[1])
+                  },
+                  body: JSON.stringify({
+                    message_id: data.message_id,
+                    rating: btn.dataset.rating,
+                    context: {
+                      citations: data.evidence_citations || [],
+                      playbook: data.recommendation_playbook || null,
+                      recurrence: data.recurring_patterns || []
+                    }
+                  })
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                feedback.querySelectorAll('.feedback-btn').forEach(function(item) { item.classList.remove('selected'); });
+                btn.classList.add('selected');
+                btn.textContent = 'Saved';
+              } catch (error) {
+                btn.textContent = 'Retry';
+              }
+            });
+          });
+          botBubble.appendChild(feedback);
+        }
+
         // Health Score Widget
         if (data.intent === 'health' && data.health_data) {
           const hd = data.health_data;
           const score = hd.health_score;
-          const isLight = document.documentElement.classList.contains('light');
+          const isLight = document.documentElement.dataset.theme === 'hum' || document.documentElement.classList.contains('light');
           const statusColor = score >= 75 ? 'var(--accent-green)' : score >= 50 ? 'var(--accent-orange)' : 'var(--accent-red)';
           const statusRaw   = score >= 75 ? '#10b981' : score >= 50 ? '#f97316' : '#ef4444';
           const statusLabel = hd.status || (score >= 75 ? 'Healthy' : score >= 50 ? 'Warning' : 'Critical');
@@ -740,7 +1196,7 @@
           const barTrackBg   = isLight ? '#e2e8f0' : '#0f172a';
           const dividerColor = isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)';
           const bd = hd.breakdown || {};
-          const metricColors = { cpu: '#3b82f6', memory: '#8b5cf6', disk: '#f97316', network: '#10b981' };
+          const metricColors = { cpu: '#6f695f', memory: '#6f695f', disk: '#6f695f', network: '#6f695f' };
           const metricIcons  = { cpu: '⚡', memory: '🧠', disk: '💾', network: '🌐' };
           const metricLabels = { cpu: 'CPU', memory: 'Memory', disk: 'Disk', network: 'Network' };
           const r = 38, circ = 2 * Math.PI * r, off = circ * (1 - score / 100);
@@ -754,10 +1210,10 @@
               '<span style="font-size:14px;width:22px;text-align:center;">' + metricIcons[k] + '</span>' +
               '<div style="flex:1;min-width:0;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;">' +
-                  '<span style="font-size:12px;font-weight:600;color:var(--text-primary);">' + metricLabels[k] + '</span>' +
-                  '<span style="font-size:11px;font-weight:700;color:' + c + ';">' + Math.round(s) + '/100</span>' +
+                  '<span style="font-size:12px;font-weight:400;color:var(--text-primary);">' + metricLabels[k] + '</span>' +
+                  '<span style="font-size:11px;font-weight:400;color:' + c + ';">' + Math.round(s) + '/100</span>' +
                 '</div>' +
-                '<div style="height:6px;border-radius:3px;background:' + barTrackBg + ';overflow:hidden;">' +
+                '<div style="height:4px;border-radius:2px;background:' + barTrackBg + ';overflow:hidden;">' +
                   '<div style="height:100%;width:' + Math.min(s,100) + '%;border-radius:3px;background:' + c + ';transition:width 0.6s ease;"></div>' +
                 '</div>' +
                 '<div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">' + (k === 'network' ? 'Activity: ' + u + ' KB/s' : 'Usage: ' + u + '%') + ' · Weight: ' + w + '</div>' +
@@ -772,18 +1228,18 @@
             '<div style="display:flex;align-items:center;gap:20px;margin-bottom:16px;">' +
               '<div style="position:relative;width:90px;height:90px;flex-shrink:0;">' +
                 '<svg style="transform:rotate(-90deg);" width="90" height="90">' +
-                  '<circle cx="45" cy="45" r="' + r + '" stroke="' + trackColor + '" stroke-width="7" fill="none"/>' +
-                  '<circle cx="45" cy="45" r="' + r + '" stroke="' + statusRaw + '" stroke-width="7" fill="none" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off + '" stroke-linecap="round" style="transition:stroke-dashoffset 0.8s ease;filter:drop-shadow(0 0 6px ' + statusRaw + '44);"/>' +
+                  '<circle cx="45" cy="45" r="' + r + '" stroke="' + trackColor + '" stroke-width="2.5" fill="none"/>' +
+                  '<circle cx="45" cy="45" r="' + r + '" stroke="' + statusRaw + '" stroke-width="2.5" fill="none" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off + '" stroke-linecap="round" style="transition:stroke-dashoffset 0.8s ease;"/>' +
                 '</svg>' +
                 '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;">' +
-                  '<span style="font-size:24px;font-weight:800;color:' + statusColor + ';line-height:1;">' + score + '</span>' +
-                  '<span style="font-size:9px;font-weight:600;color:var(--text-secondary);margin-top:1px;">/100</span>' +
+                  '<span style="font-size:23px;font-weight:400;color:' + statusColor + ';line-height:1;">' + score + '</span>' +
+                  '<span style="font-size:9px;font-weight:300;color:var(--text-secondary);margin-top:1px;">/100</span>' +
                 '</div>' +
               '</div>' +
               '<div>' +
                 '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;background:' + statusRaw + '1a;margin-bottom:6px;">' +
                   '<span style="width:8px;height:8px;border-radius:50%;background:' + statusColor + ';display:inline-block;"></span>' +
-                  '<span style="font-size:13px;font-weight:700;color:' + statusColor + ';">' + statusLabel + '</span>' +
+                  '<span style="font-size:13px;font-weight:400;color:' + statusColor + ';">' + statusLabel + '</span>' +
                 '</div>' +
                 '<div style="font-size:12px;color:var(--text-secondary);">' + (hd.hostname || 'Server') + ' · ' + (hd.data_date || 'Latest data') + '</div>' +
               '</div>' +
@@ -796,7 +1252,7 @@
         if (data.intent === 'csv_data' && data.download_url) {
           const dlDiv = document.createElement('div');
           dlDiv.style.marginTop = '12px';
-          dlDiv.innerHTML = '<a href="' + data.download_url + '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-weight:600;text-decoration:none;border-radius:20px;border:1px solid rgba(6,182,212,0.3);background:rgba(6,182,212,0.1);color:var(--accent-cyan);cursor:pointer;transition:all 0.2s;">' +
+          dlDiv.innerHTML = '<a href="' + data.download_url + '" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-weight:600;text-decoration:none;border-radius:20px;border:1px solid #d4ad00;background:#f5d84f;color:#191816;cursor:pointer;transition:all 0.2s;">' +
             '<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
             'Download CSV' + (data.row_count ? ' (' + data.row_count.toLocaleString() + ' rows)' : '') + '</a>';
           botBubble.appendChild(dlDiv);
@@ -824,14 +1280,14 @@
 
         // ═══════ Trend Charts (ECharts) ═══════
         if (data.graph_data && data.graph_data.length > 0) {
-          const isLight = document.documentElement.classList.contains('light');
+          const isLight = document.documentElement.dataset.theme === 'hum' || document.documentElement.classList.contains('light');
           const themePalette = isLight ? {
-            tooltipBg:'rgba(248,250,252,0.96)', tooltipBorder:'#cbd5e1', tooltipText:'#1e293b',
-            axisLabel:'#64748b', axisLine:'#e2e8f0', splitLine:'#f1f5f9',
-            pointerLabel:'#f1f5f9', pointerText:'#1e293b',
-            zoomBg:'rgba(241,245,249,0.8)', zoomBorder:'#e2e8f0', zoomDataLine:'#94a3b8',
-            markLineColor:'#cbd5e1', dataViewBg:'#f8fafc', dataViewBorder:'#e2e8f0', dataViewText:'#1e293b',
-            saveBg:'#f8fafc', echartsTheme:null
+            tooltipBg:'rgba(250,247,239,0.97)', tooltipBorder:'#d7d0c2', tooltipText:'#393630',
+            axisLabel:'#6f695f', axisLine:'#cec6b8', splitLine:'#ebe5da',
+            pointerLabel:'#eee9de', pointerText:'#4f4a43',
+            zoomBg:'rgba(238,233,222,0.82)', zoomBorder:'#d7d0c2', zoomDataLine:'#8b857a',
+            markLineColor:'#bcb5a8', dataViewBg:'#faf7ef', dataViewBorder:'#d7d0c2', dataViewText:'#191816',
+            saveBg:'#faf7ef', echartsTheme:null
           } : {
             tooltipBg:'rgba(15,23,42,0.96)', tooltipBorder:'#334155', tooltipText:'#e2e8f0',
             axisLabel:'#94a3b8', axisLine:'#334155', splitLine:'#1e293b',
@@ -840,7 +1296,22 @@
             markLineColor:'#475569', dataViewBg:'#0f172a', dataViewBorder:'#334155', dataViewText:'#e2e8f0',
             saveBg:'#0f172a', echartsTheme:'dark'
           };
-          const FONT = "'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+          const FONT = "'Segoe UI', Tahoma, sans-serif";
+          // Dense hourly ranges overplot into a thick band; average into
+          // pixel-appropriate buckets so the trend renders as a clean thin line.
+          function bucketPoints(items, target) {
+            if (!items || items.length <= target) return items || [];
+            const size = Math.ceil(items.length / target);
+            const out = [];
+            for (let i = 0; i < items.length; i += size) {
+              const slice = items.slice(i, i + size);
+              let sum = 0;
+              for (let j = 0; j < slice.length; j++) sum += (slice[j].value || 0);
+              const mid = slice[Math.floor(slice.length / 2)];
+              out.push({ time: mid.time, value: sum / slice.length });
+            }
+            return out;
+          }
 
           data.graph_data.forEach(function(chartMetric) {
             const isDualLine = chartMetric.type === 'dual' && chartMetric.series;
@@ -848,53 +1319,59 @@
             if (isDualLine && (!chartMetric.series || chartMetric.series.length === 0)) return;
 
             const chartId = 'chart-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
-            const metricLabel = (chartMetric.label || chartMetric.metric || 'Trend').toUpperCase();
+            const metricLabel = chartMetric.label || chartMetric.metric || 'Trend';
 
             const chartWrapper = document.createElement('div');
             chartWrapper.className = 'chart-card';
-            chartWrapper.innerHTML = '<div class="chart-card-label"><div class="accent-bar"></div><span>' + metricLabel + '</span></div><div id="' + chartId + '" style="height:480px;width:100%;"></div><div class="chart-resize-handle" title="Drag to resize"></div>';
+            chartWrapper.innerHTML = '<div class="chart-card-label"><div class="accent-bar"></div><span>' + metricLabel + '</span></div><div id="' + chartId + '" style="height:clamp(360px,48vw,460px);width:100%;"></div><div class="chart-resize-handle" title="Drag to resize"></div>';
             botBubble.classList.add('has-chart');
             botBubble.appendChild(chartWrapper);
 
-            const metricColors = { memory:'#8b5cf6', cpu:'#3b82f6', disk:'#f97316', network:'#10b981' };
-            const primaryColor = metricColors[chartMetric.metric] || '#06b6d4';
+            const metricColors = { memory:'#625d55', cpu:'#625d55', disk:'#625d55', network:'#625d55' };
+            const professionalSeries = ['#625d55', '#b18d22', '#91897d'];
+            const primaryColor = metricColors[chartMetric.metric] || '#625d55';
 
             requestAnimationFrame(function() {
               const chartDiv = document.getElementById(chartId);
               if (!chartDiv || !window.echarts) return;
               const chart = echarts.init(chartDiv, themePalette.echartsTheme);
+              const compactChart = window.matchMedia('(max-width: 768px)').matches;
+              const xLabelSize = compactChart ? 10 : 11;
+              const axisLabelSize = compactChart ? 10 : 11;
+              const targetLabelCount = compactChart ? 6 : 10;
+              const plotWidth = chartDiv.clientWidth || 480;
+              const targetPoints = Math.max(60, Math.min(180, Math.round(plotWidth / 3)));
 
               let timeLabels, seriesData, legendNames = [];
 
               if (isDualLine) {
-                timeLabels = chartMetric.series[0].data.map(function(item) {
+                const bucketedSeries = chartMetric.series.map(function(s) { return bucketPoints(s.data, targetPoints); });
+                timeLabels = bucketedSeries[0].map(function(item) {
                   return new Date(item.time).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'UTC' });
                 });
                 legendNames = chartMetric.series.map(function(s) { return s.name; });
                 seriesData = chartMetric.series.map(function(s, idx) {
+                  const seriesColor = isLight ? professionalSeries[idx % professionalSeries.length] : s.color;
                   return {
-                    name:s.name, type:'line', smooth:true, symbol:'circle', symbolSize:4, showSymbol:false, sampling:'lttb',
-                    lineStyle:{width:2.5,color:s.color}, itemStyle:{color:s.color,borderWidth:2},
-                    emphasis:{focus:'series',lineStyle:{width:3.5},itemStyle:{borderWidth:3}},
-                    areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:s.color+'40'},{offset:0.7,color:s.color+'10'},{offset:1,color:s.color+'02'}]}},
-                    markPoint:{data:[{type:'max',name:'Max',symbolSize:45,label:{fontSize:10,fontWeight:700,fontFamily:FONT}},{type:'min',name:'Min',symbolSize:40,label:{fontSize:10,fontFamily:FONT}}],itemStyle:{color:s.color}},
-                    markLine:idx===0?{silent:true,data:[{type:'average',name:'Avg',label:{position:'insideEndTop',fontSize:10,fontFamily:FONT,color:themePalette.axisLabel}}],lineStyle:{color:themePalette.markLineColor,type:'dashed',width:1}}:undefined,
-                    data:s.data.map(function(d){return d.value;})
+                    name:s.name, type:'line', smooth:0.15, symbol:'circle', symbolSize:3, showSymbol:false, sampling:'lttb',
+                    lineStyle:{width:1,color:seriesColor,opacity:0.8}, itemStyle:{color:seriesColor,borderWidth:0},
+                    emphasis:{focus:'series',lineStyle:{width:1.4,opacity:1}},
+                    markLine:idx===0?{silent:true,data:[{type:'average',name:'Avg',label:{position:'insideEndTop',fontSize:10,fontWeight:300,fontFamily:FONT,color:'#777168',backgroundColor:'#faf7ef',padding:[2,4],borderRadius:3}}],lineStyle:{color:themePalette.markLineColor,type:'dashed',width:0.8,opacity:0.7}}:undefined,
+                    data:bucketedSeries[idx].map(function(d){return d.value;})
                   };
                 });
               } else {
-                timeLabels = chartMetric.data.map(function(item) {
+                const bucketed = bucketPoints(chartMetric.data, targetPoints);
+                timeLabels = bucketed.map(function(item) {
                   return new Date(item.time).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'UTC' });
                 });
                 legendNames = [chartMetric.label || chartMetric.metric];
                 seriesData = [{
-                  name:chartMetric.label||chartMetric.metric, type:'line', smooth:true, symbol:'circle', symbolSize:4, showSymbol:false, sampling:'lttb',
-                  lineStyle:{width:2.5,color:primaryColor}, itemStyle:{color:primaryColor,borderWidth:2},
-                  emphasis:{focus:'series',lineStyle:{width:3.5},itemStyle:{borderWidth:3}},
-                  areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:primaryColor+'40'},{offset:0.7,color:primaryColor+'10'},{offset:1,color:primaryColor+'02'}]}},
-                  markPoint:{data:[{type:'max',name:'Peak',symbolSize:45,label:{fontSize:10,fontWeight:700,fontFamily:FONT}},{type:'min',name:'Low',symbolSize:40,label:{fontSize:10,fontFamily:FONT}}],itemStyle:{color:primaryColor}},
-                  markLine:{silent:true,data:[{type:'average',name:'Avg',label:{position:'insideEndTop',fontSize:10,fontFamily:FONT,color:themePalette.axisLabel}}],lineStyle:{color:themePalette.markLineColor,type:'dashed',width:1}},
-                  data:chartMetric.data.map(function(d){return d.value;})
+                  name:chartMetric.label||chartMetric.metric, type:'line', smooth:0.15, symbol:'circle', symbolSize:3, showSymbol:false, sampling:'lttb',
+                  lineStyle:{width:1,color:primaryColor,opacity:0.8}, itemStyle:{color:primaryColor,borderWidth:0},
+                  emphasis:{focus:'series',lineStyle:{width:1.4,opacity:1}},
+                  markLine:{silent:true,data:[{type:'average',name:'Avg',label:{position:'insideEndTop',fontSize:10,fontWeight:300,fontFamily:FONT,color:'#777168',backgroundColor:'#faf7ef',padding:[2,4],borderRadius:3}}],lineStyle:{color:themePalette.markLineColor,type:'dashed',width:0.8,opacity:0.7}},
+                  data:bucketed.map(function(d){return d.value;})
                 }];
               }
 
@@ -904,33 +1381,33 @@
               else if (chartMetric.label) yAxisName = chartMetric.label;
 
               chart.setOption({
-                backgroundColor:'transparent', textStyle:{fontFamily:FONT},
+                backgroundColor:'transparent', textStyle:{fontFamily:FONT,color:themePalette.axisLabel,fontSize:11,fontWeight:300},
                 tooltip:{
                   trigger:'axis',
-                  axisPointer:{type:'cross',label:{backgroundColor:themePalette.pointerLabel,color:themePalette.pointerText,fontSize:11,fontFamily:FONT},crossStyle:{color:themePalette.axisLine}},
-                  backgroundColor:themePalette.tooltipBg, borderColor:primaryColor, borderWidth:1,
-                  textStyle:{color:themePalette.tooltipText,fontSize:12,fontFamily:FONT}, confine:true,
-                  extraCssText:'box-shadow:0 2px 12px rgba(0,0,0,0.15);border-radius:8px;backdrop-filter:blur(8px);'
+                  axisPointer:{type:'line',lineStyle:{color:themePalette.axisLine,width:1,type:'dashed'}},
+                  backgroundColor:themePalette.tooltipBg, borderColor:themePalette.tooltipBorder, borderWidth:1,
+                  textStyle:{color:themePalette.tooltipText,fontSize:12,fontWeight:300,fontFamily:FONT}, confine:true,
+                  extraCssText:'box-shadow:0 4px 16px rgba(25,24,22,0.12);border-radius:6px;'
                 },
-                legend:{data:legendNames,textStyle:{color:themePalette.axisLabel,fontSize:11,fontFamily:FONT},top:5,icon:'roundRect',itemWidth:14,itemHeight:8,itemGap:16},
-                grid:{left:'3%',right:'5%',bottom:'20%',top:'15%',containLabel:true},
+                legend:{data:legendNames,textStyle:{color:themePalette.axisLabel,fontSize:11,fontWeight:300,fontFamily:FONT},top:4,icon:'roundRect',itemWidth:14,itemHeight:5,itemGap:18},
+                grid:{left:compactChart?'2%':'3%',right:compactChart?'3%':'4%',bottom:compactChart?'23%':'20%',top:compactChart?'17%':'14%',containLabel:true},
                 xAxis:{
                   type:'category',data:timeLabels,boundaryGap:false,
-                  axisLabel:{color:themePalette.axisLabel,fontSize:10,fontFamily:FONT,rotate:25,interval:Math.max(0,Math.floor(timeLabels.length/12))},
-                  axisLine:{lineStyle:{color:themePalette.axisLine}},axisTick:{lineStyle:{color:themePalette.axisLine}},splitLine:{show:false}
+                  axisLabel:{color:themePalette.axisLabel,fontSize:xLabelSize,fontWeight:300,fontFamily:FONT,rotate:compactChart?38:25,margin:12,interval:Math.max(0,Math.ceil(timeLabels.length/targetLabelCount)-1)},
+                  axisLine:{lineStyle:{color:themePalette.axisLine,width:1}},axisTick:{show:false},splitLine:{show:false}
                 },
                 yAxis:{
                   type:'value',name:yAxisName,
-                  nameTextStyle:{color:themePalette.axisLabel,fontSize:11,fontFamily:FONT,padding:[0,0,8,0]},
-                  axisLabel:{color:themePalette.axisLabel,fontSize:10,fontFamily:FONT},
-                  splitLine:{lineStyle:{color:themePalette.splitLine,type:'dashed'}},axisLine:{show:false},axisTick:{show:false}
+                  nameTextStyle:{color:themePalette.axisLabel,fontSize:11,fontWeight:300,fontFamily:FONT,padding:[0,0,8,0]},
+                  axisLabel:{color:themePalette.axisLabel,fontSize:axisLabelSize,fontWeight:300,fontFamily:FONT,margin:10},
+                  splitLine:{lineStyle:{color:themePalette.splitLine,type:'dashed',width:0.7,opacity:0.75}},axisLine:{show:false},axisTick:{show:false}
                 },
                 dataZoom:[
                   {type:'inside',start:0,end:100,zoomOnMouseWheel:true,moveOnMouseMove:true,preventDefaultMouseMove:false},
                   {type:'slider',start:0,end:100,height:28,bottom:8,handleSize:'80%',
                     handleIcon:'path://M10.7,11.9v-1.3H9.3v1.3c-4.9,0.3-8.8,4.4-8.8,9.4c0,5,3.9,9.1,8.8,9.4v1.3h1.3v-1.3c4.9-0.3,8.8-4.4,8.8-9.4C19.5,16.3,15.6,12.2,10.7,11.9z M13.3,24.4H6.7V23h6.6V24.4z M13.3,19.6H6.7v-1.4h6.6V19.6z',
-                    handleStyle:{color:primaryColor,shadowBlur:6,shadowColor:primaryColor+'66',borderColor:primaryColor},
-                    textStyle:{color:themePalette.axisLabel,fontSize:10,fontFamily:FONT},
+                    handleStyle:{color:'#faf7ef',shadowBlur:0,borderColor:primaryColor,borderWidth:1},
+                    textStyle:{color:themePalette.axisLabel,fontSize:10,fontWeight:300,fontFamily:FONT},
                     borderColor:themePalette.zoomBorder,backgroundColor:themePalette.zoomBg,fillerColor:primaryColor+'20',
                     dataBackground:{lineStyle:{color:themePalette.zoomDataLine,width:1},areaStyle:{color:primaryColor+'15'}},
                     selectedDataBackground:{lineStyle:{color:primaryColor,width:1},areaStyle:{color:primaryColor+'30'}},brushSelect:true
@@ -1024,6 +1501,25 @@
     sendBtn.addEventListener('click', handleSendMessage);
     chatInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') handleSendMessage(); });
     chatInput.addEventListener('input', function(e) { charCounter.textContent = e.target.value.length + ' / 500'; });
+    agentTriggerBtn.addEventListener('click', function() {
+      if (agentModeActive) {
+        chatInput.focus();
+        return;
+      }
+      chatInput.value = '@agent';
+      handleSendMessage();
+    });
+    agentExitBtn.addEventListener('click', function() {
+      chatInput.value = '@agent exit';
+      handleSendMessage();
+    });
+    document.querySelectorAll('[data-agent-metric]').forEach(function(button) {
+      button.addEventListener('click', function() {
+        chatInput.value = 'Reduce ' + button.dataset.agentMetric + ' usage';
+        charCounter.textContent = chatInput.value.length + ' / 500';
+        chatInput.focus();
+      });
+    });
 
     /* ── Theme toggle (3-state: auto → light → dark) ── */
     function refreshThemeBtn() {
@@ -1047,6 +1543,7 @@
       fetch('/api/chatbot/memory/clear/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({session_id:sessionId}) }).catch(function(){});
       sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
       sessionStorage.setItem('nmon_session_id', sessionId);
+      setAgentMode(false);
       const msgs = chatMessages.querySelectorAll('.message');
       msgs.forEach(function(msg, i) { if (i > 0) msg.remove(); });
       exampleChips.style.display = 'flex';
@@ -1220,6 +1717,10 @@
             appendBotMessage({answer: m.content, message_id: m.id, ...(m.metadata || {})}, true);
           }
         }
+        const latestAgentState = [...data.messages].reverse().find(function(message) {
+          return message.metadata && typeof message.metadata.agent_mode === 'boolean';
+        });
+        setAgentMode(latestAgentState ? latestAgentState.metadata.agent_mode : false);
         loadSidebarHistory();
       } catch (e) {
         console.error('loadSession error', e);

@@ -1,0 +1,9 @@
+# Declarative tool + executor manifest for the network skill.
+# Execution dispatch is gated by REGISTERED_EXECUTORS / REGISTERED_TOOLS in
+# skill_registry_service; this file is documentation, not an authorization.
+skill_id: network_troubleshooting
+required_tools: [ssh, monitoring_api]
+executors:
+  - action_id: network_pause_process
+    executor: temporarily_pause_network_lab_task
+    bound_in: agent_policy_service

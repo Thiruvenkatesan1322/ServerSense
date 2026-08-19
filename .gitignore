@@ -51,3 +51,11 @@ Thumbs.db
 .coverage
 htmlcov/
 _guardrails_test_result.txt
+
+# ───────────── Agent / editor skill dirs ─────────────
+.agents/
+.cursor/
+
+# ───────────── Temp artifacts ─────────────
+_ppt_render/
+_tmp_*

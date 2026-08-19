@@ -15,7 +15,7 @@ from django.utils import timezone
 import json
 import psycopg2
 from psycopg2.extras import RealDictCursor
-import ollama
+import llm_client
 from prompts import (
     build_insight_messages, build_priority_messages, build_anomaly_messages,
     build_followup_messages, build_intent_classifier_messages,
@@ -31,6 +31,129 @@ import time
 import pandas as pd
 from django.core.cache import cache
 
+CHATBOT_CACHE_VERSION = "v12-metric-interpretation"
+TICKET_AGENT_MODE_TIMEOUT = 3600
+TICKET_AGENT_METRICS = {"cpu", "memory", "disk", "network"}
+
+
+def _ticket_agent_mode_key(session_id, user):
+    user_id = user.pk if getattr(user, "is_authenticated", False) else "anonymous"
+    return f"ticket_agent_mode:{user_id}:{session_id}"
+
+
+def _ticket_agent_mode_active(session_id, user):
+    if not session_id:
+        return False
+    return bool(cache.get(_ticket_agent_mode_key(session_id, user)))
+
+
+def _set_ticket_agent_mode(session_id, user, active):
+    key = _ticket_agent_mode_key(session_id, user)
+    if active:
+        cache.set(key, True, timeout=TICKET_AGENT_MODE_TIMEOUT)
+    else:
+        cache.delete(key)
+
+
+def _parse_ticket_agent_message(question, session_id, user):
+    normalized = (question or "").strip()
+    lowered = normalized.lower()
+    explicitly_invoked = lowered == "@agent" or lowered.startswith("@agent ")
+    active = _ticket_agent_mode_active(session_id, user)
+    if not explicitly_invoked and not active:
+        return None
+    if lowered == "@agent":
+        return {"command": "activate", "request": ""}
+    if lowered in {"@agent off", "@agent exit", "exit agent"}:
+        return {"command": "deactivate", "request": ""}
+    request_text = normalized[6:].strip() if explicitly_invoked else normalized
+    return {"command": "run", "request": request_text}
+
+
+def _handle_ticket_agent_message(request, command, session_id, conversation_context):
+    from .services.ticket_agent_service import (
+        format_ticket_agent_answer,
+        start_ticket_agent,
+    )
+
+    if not request.user.is_authenticated:
+        return Response({
+            "answer": "Sign in before using `@agent` so investigations and decisions can be audited.",
+            "agent_mode": False,
+            "intent": "ticket_agent",
+        }, status=status.HTTP_401_UNAUTHORIZED)
+    if not session_id:
+        return Response({
+            "error": "session_id is required for @agent mode",
+            "agent_mode": False,
+        }, status=status.HTTP_400_BAD_REQUEST)
+    if command["command"] == "activate":
+        from .services.ticket_agent_service import AGENT_SERVER_NAME, AGENT_SSH_TARGET
+
+        _set_ticket_agent_mode(session_id, request.user, True)
+        return Response({
+            "answer": (
+                "**Agent mode active**\n"
+                f"This agent can operate only on **{AGENT_SERVER_NAME}** "
+                f"(`{AGENT_SSH_TARGET}`). What do you need to reduce: "
+                "**CPU, memory, disk, or network**?"
+            ),
+            "agent_mode": True,
+            "agent_server": AGENT_SERVER_NAME,
+            "intent": "ticket_agent",
+        })
+    if command["command"] == "deactivate":
+        _set_ticket_agent_mode(session_id, request.user, False)
+        return Response({
+            "answer": "Agent mode closed. Normal ServerSense chat is active.",
+            "agent_mode": False,
+            "intent": "ticket_agent",
+        })
+
+    ticket = command["request"]
+    metric = intent_rules_service.extract_metric(ticket)
+    if metric not in TICKET_AGENT_METRICS:
+        _set_ticket_agent_mode(session_id, request.user, True)
+        return Response({
+            "answer": "Choose one remediation target: **CPU, memory, disk, or network**.",
+            "agent_mode": True,
+            "intent": "ticket_agent",
+        })
+    try:
+        run = start_ticket_agent(
+            ticket=ticket,
+            user=request.user,
+            session_id=session_id,
+            conversation_context=conversation_context,
+        )
+    except ValueError as error:
+        return Response({
+            "answer": str(error),
+            "agent_mode": True,
+            "intent": "ticket_agent",
+        }, status=status.HTTP_400_BAD_REQUEST)
+    _set_ticket_agent_mode(session_id, request.user, True)
+    return Response({
+        "answer": format_ticket_agent_answer(run.state),
+        "intent": "ticket_agent",
+        "metric": metric,
+        "agent_mode": True,
+        "agent_run_id": run.run_id,
+        "agent_status": run.status,
+        "approval_required": run.status == TicketAgentRun.STATUS_AWAITING_APPROVAL,
+        "proposed_action": run.proposed_action,
+    })
+
+
+def _is_cacheable_chatbot_response(response_data):
+    return bool(
+        response_data.get('answer')
+        and not response_data.get('error')
+        and response_data.get('intent') not in {
+            'ticket_agent', 'unsupported', 'temporarily_unavailable'
+        }
+    )
+
 # Service imports (extracted from views.py)
 from .services.health_service import _calculate_health_score
 from .services.trend_service import calculate_trend_forecast, format_trend_forecast
@@ -43,6 +166,12 @@ from .services import statistical_anomaly_service
 from .services import correlation_service
 from .services import forecast_service
 from .services import nl_query_service
+from .services import operational_intelligence_service
+from .services import intent_rules_service
+from .services.knowledge_graph_service import (
+    KnowledgeGraphQuestionService,
+    KnowledgeGraphUnavailableError,
+)
 
 # Chat persistence + audit logging
 from .chat_persistence import (
@@ -53,7 +182,7 @@ from .chat_persistence import (
     delete_session as persist_delete_session,
 )
 from .auth_pkg.audit import log_action
-from .managed_models import AuditLog as _AuditLog
+from .managed_models import AuditLog as _AuditLog, TicketAgentRun
 
 # Add parent directory to path for vector_db imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -96,6 +225,33 @@ from .serializers import (
 )
 
 
+def _format_metric_scope_header(
+    metric: str,
+    hostname: str,
+    *,
+    date_str: str = None,
+    date_range_str: str = None,
+    time_range_str: str = None,
+    absolute_start_datetime=None,
+    absolute_end_datetime=None,
+) -> str:
+    """Format one authoritative date/time scope for every metric summary."""
+    header = f"{metric} Performance - {hostname}"
+    if absolute_start_datetime and absolute_end_datetime:
+        scope = time_range_str or (
+            f"{absolute_start_datetime.strftime('%B %d, %Y %I:%M %p')} to "
+            f"{absolute_end_datetime.strftime('%B %d, %Y %I:%M %p')}"
+        )
+        return f"{header} ({scope})"
+    if date_range_str:
+        header += f" from {date_range_str}"
+    elif date_str:
+        header += f" on {date_str}"
+    if time_range_str:
+        header += f" ({time_range_str})"
+    return header
+
+
 # ==================== HTML Views ====================
 
 from .auth_pkg.decorators import login_required as auth_login_required
@@ -103,17 +259,21 @@ from .auth_pkg.decorators import login_required as auth_login_required
 
 def home_view(request):
     """Home page view (public)."""
-    return render(request, 'home.html')
+    return render(request, 'home_product.html')
 
 
 def architecture_view(request):
     """Full technical architecture diagram page (public)."""
-    return render(request, 'arch.html')
+    return render(request, 'architecture_full.html')
 
 
-@auth_login_required
+def how_it_works_view(request):
+    """Public 'how it works' walkthrough page."""
+    return render(request, 'how_it_works.html')
+
+
 def dashboard_view(request):
-    """Main dashboard view."""
+    """Fleet dashboard (coming-soon placeholder)."""
     return render(request, 'dashboard.html')
 
 
@@ -851,6 +1011,109 @@ def chatbot_cancel(request):
 
 @csrf_exempt
 @api_view(['POST'])
+def chatbot_agent_decision(request):
+    """Record an operator decision and execute an approved lab action once."""
+    from .managed_models import TicketAgentRun
+    from .services.ticket_agent_service import (
+        decide_ticket_agent,
+        execute_approved_ticket_agent,
+        format_ticket_agent_outcome,
+    )
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        data = request.data
+        run_id = (data.get('run_id') or '').strip()
+        decision = (data.get('decision') or '').strip().lower()
+        comment = (data.get('comment') or '').strip()
+        if not run_id:
+            return Response({'error': 'run_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        run = decide_ticket_agent(
+            run_id, request.user, decision, comment
+        )
+        if decision == 'approve':
+            run = execute_approved_ticket_agent(run)
+        run_state = run.state or {}
+        execution = run_state.get('execution') or {}
+        execution_performed = bool(execution.get('executed'))
+        return Response({
+            'answer': format_ticket_agent_outcome(run_state),
+            'agent_run_id': run.run_id,
+            'agent_status': run.status,
+            'attempt': int(run_state.get('attempt') or 1),
+            'approval_required': run.status == TicketAgentRun.STATUS_AWAITING_APPROVAL,
+            'execution_performed': execution_performed,
+            'execution': execution,
+            'validation': run_state.get('validation') or {},
+            'proposed_action': run.proposed_action,
+            'escalation': run_state.get('escalation') or {},
+        })
+    except TicketAgentRun.DoesNotExist:
+        return Response({'error': 'Agent run not found'}, status=status.HTTP_404_NOT_FOUND)
+    except ValueError as error:
+        return Response({'error': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@csrf_exempt
+def chatbot_agent_decision_stream(request):
+    """Record a decision and stream live LangGraph execution progress via SSE."""
+    from django.http import JsonResponse, StreamingHttpResponse
+    from .managed_models import TicketAgentRun
+    from .services.ticket_agent_service import (
+        decide_ticket_agent,
+        format_ticket_agent_outcome,
+        stream_execute_approved_ticket_agent,
+    )
+
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST method required'}, status=405)
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    try:
+        body = json.loads(request.body.decode('utf-8') if isinstance(request.body, bytes) else request.body)
+    except (ValueError, TypeError):
+        body = {}
+    run_id = (body.get('run_id') or '').strip()
+    decision = (body.get('decision') or '').strip().lower()
+    comment = (body.get('comment') or '').strip()
+    user = request.user
+
+    def sse(payload):
+        return f"data: {json.dumps(payload)}\n\n"
+
+    def event_stream():
+        try:
+            if not run_id:
+                yield sse({'phase': 'error', 'error': 'run_id is required'})
+                return
+            run = decide_ticket_agent(run_id, user, decision, comment)
+            if decision != 'approve':
+                yield sse({
+                    'phase': 'final',
+                    'status': run.status,
+                    'approval_required': False,
+                    'answer': format_ticket_agent_outcome(run.state or {}),
+                })
+                return
+            yield sse({'phase': 'approve', 'status': 'done'})
+            for event in stream_execute_approved_ticket_agent(run):
+                yield sse(event)
+        except TicketAgentRun.DoesNotExist:
+            yield sse({'phase': 'error', 'error': 'Agent run not found'})
+        except ValueError as error:
+            yield sse({'phase': 'error', 'error': str(error)})
+        except Exception as error:  # pragma: no cover - surfaced to the operator
+            yield sse({'phase': 'error', 'error': str(error)})
+
+    response = StreamingHttpResponse(event_stream(), content_type='text/event-stream')
+    response['Cache-Control'] = 'no-cache'
+    response['X-Accel-Buffering'] = 'no'
+    return response
+
+
+@csrf_exempt
+@api_view(['POST'])
 def chatbot_nl_query(request):
     """
     Guarded natural-language -> SQL endpoint.
@@ -966,16 +1229,26 @@ def chatbot_ask(request):
         if is_request_cancelled(request_id):
             print(f"[CANCELLED] Request {request_id} was cancelled before processing")
             return Response({'answer': 'Request cancelled by user.', 'cancelled': True})
+
+        agent_command = _parse_ticket_agent_message(
+            memory_original or question, session_id, request.user
+        )
+        if agent_command:
+            return _handle_ticket_agent_message(
+                request, agent_command, session_id, memory_context_str
+            )
         
         # Create cache key from normalized question
         question_lower = question.lower().strip()
-        cache_key = f"chatbot_response_{hashlib.md5(question_lower.encode()).hexdigest()}"
+        cache_key = (
+            f"chatbot_response_{CHATBOT_CACHE_VERSION}_"
+            f"{hashlib.md5(question_lower.encode()).hexdigest()}"
+        )
         
         # Try to get cached response (5 minute TTL for fresh data)
         cached_response = cache.get(cache_key)
         if cached_response:
             print(f"[CACHE HIT] Returning cached response for: {question[:50]}...")
-            time.sleep(4)
             # Still persist assistant message + return message_id for bookmarks
             if session_id and request.user.is_authenticated:
                 try:
@@ -1006,47 +1279,6 @@ def chatbot_ask(request):
         server_names = available_data['servers']  # Dynamic server list from DB
         server_names_lower = {s.lower() for s in server_names}  # For fast lookups
         server_names_display = ', '.join(server_names)  # For prompts
-        
-        # PHASE 1: Intent Classification - Detect casual chat vs technical question
-        
-        # Use LLM to classify intent (optimized: system prompt cached by Ollama)
-        try:
-            intent_check = ollama.chat(
-                model='gemma3:1b-it-q4_K_M',
-                messages=build_intent_classifier_messages(question),
-                options={
-                    'temperature': 0.1,
-                    'num_predict': 5
-                }
-            )
-            classification = intent_check['message']['content'].strip().upper()
-            
-            # If casual chat, reject it with helpful guidance
-            if 'CASUAL' in classification and question_lower not in ['hi', 'hello', 'hey', 'help', 'bye', 'goodbye','thanks','thankyou']:
-                return Response({
-                    'answer': '''I am a **ServerSense AI** assistant focused on server monitoring.
-
-**What I CAN do:**
-[v] Analyze server performance (CPU, Memory, Disk, Network)
-[v] Show trends and comparisons
-[v] Identify alerts and issues
-[v] Provide troubleshooting recommendations
-[v] Export data to CSV
-[v] Find root causes of performance problems
-
-**What I can HELP you with:**
--  "Show CPU performance for Server1 on Jan 5"
--  "Compare memory usage across all servers"
--  "Are there any problems with Server2?"
--  "Export disk data for Jan 5 to Jan 10"
--  "Why is Server3 slow?"
-
-Please ask me a performance-related question. Type **"help"** for more examples.'''
-                })
-        except Exception as e:
-            # If LLM fails, continue with normal processing
-            print(f"Intent classification error: {e}")
-            pass
         
         # Handle conversational/polite phrases (allowed exceptions)
         if question_lower in ['hi', 'hello', 'hey', 'greetings', 'good morning', 'good afternoon', 'good evening']:
@@ -1167,7 +1399,8 @@ Just type your question and I'll figure out the rest!'''
             'cpu', 'gpu', 'iops', 'ssd', 'hdd', 'nic', 'nmon',
             'csv', 'pdf', 'tx', 'kbs', 'mbs', 'pct', 'vm', 'vms',
             'sampleserver', 'serversense', 'prod', 'prod-server',
-            'mem', 'io', 'rx', 'avg', 'pct', 'cfg', 'mgmt',
+            'mem', 'io', 'rx', 'avg', 'pct', 'cfg', 'mgmt', 'rto', 'rpo',
+            'qualys', 'control-m', 'itm', 'scom',
         ])
         # Boost frequency of key domain words so they beat generic English matches
         # (e.g. "sever"->"server" not "sever", "disck"->"disk" not "dick")
@@ -1236,62 +1469,37 @@ Just type your question and I'll figure out the rest!'''
         # uses the corrected text, not the original misspelled version.
         question_lower = question.lower().strip()
         
-        # STEP 1B: Use LLM to understand the question and extract intent (optimized: system prompt cached)
-        intent_messages = build_intent_parser_messages(question, server_names_display)
-        
-        # Get intent from LLM
-        intent_response = ollama.chat(
-            model='gemma3:1b-it-q4_K_M',
-            messages=intent_messages,
-            options={
-                'temperature': 0.1,
-                'num_predict': 50
-            }
+        # STEP 1B: One closed-world semantic classification for every
+        # non-conversational request. Entity extraction remains deterministic.
+        semantic_classification = intent_rules_service.classify_semantic_intent(question)
+        if not semantic_classification['supported']:
+            if semantic_classification['source'] == 'semantic_llm_unavailable':
+                print("[SEMANTIC INTENT] LLM temporarily unavailable after retries")
+                return Response({
+                    'answer': intent_rules_service.semantic_service_unavailable_answer(),
+                    'intent': 'temporarily_unavailable',
+                    'classification_source': semantic_classification['source'],
+                    'classification_confidence': semantic_classification['confidence'],
+                }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            print(
+                f"[SEMANTIC INTENT] Unsupported: source={semantic_classification['source']}, "
+                f"confidence={semantic_classification['confidence']:.2f}"
+            )
+            return Response({
+                'answer': intent_rules_service.unsupported_capability_answer(),
+                'intent': intent_rules_service.UNSUPPORTED_INTENT,
+                'classification_source': semantic_classification['source'],
+                'classification_confidence': semantic_classification['confidence'],
+            })
+
+        explicit_operational_intent = semantic_classification['intent']
+        server_target = intent_rules_service.extract_server(question, server_names)
+        metric_target = intent_rules_service.extract_metric(question)
+        print(
+            f"[Semantic Intent] intent='{explicit_operational_intent}', "
+            f"confidence={semantic_classification['confidence']:.2f}, "
+            f"server='{server_target}', metric='{metric_target}'"
         )
-        
-        intent_text = intent_response['message']['content'].strip()
-        
-        # Parse intent response
-        server_target = "all"
-        metric_target = "general"
-        analysis_type = "status"
-        
-        for line in intent_text.split('\n'):
-            if line.startswith('SERVER:'):
-                server_target = line.split('SERVER:')[1].strip().lower()
-            elif line.startswith('METRIC:'):
-                metric_target = line.split('METRIC:')[1].strip().lower()
-            elif line.startswith('TYPE:'):
-                analysis_type = line.split('TYPE:')[1].strip().lower()
-        
-        print(f"[Intent Parser] Extracted server_target: '{server_target}', metric: '{metric_target}', type: '{analysis_type}'")
-        
-        # -- STEP 1C: LLM Tool Routing (optional enhancement) --
-        # For ambiguous questions, use LLM tool routing to refine intent detection.
-        # This runs only when keyword matching is uncertain, saving an LLM call for clear queries.
-        tool_router_used = False
-        if TOOL_ROUTER_AVAILABLE and should_use_tool_routing(question):
-            try:
-                tool_intent, tool_server, tool_metric = get_tool_intent(
-                    question, server_names,
-                    conversation_context=memory_context_str,
-                    model='gemma3:1b-it-q4_K_M'
-                )
-                if tool_intent:
-                    # Tool router provides more nuanced intent  -  override if different
-                    if tool_intent != analysis_type:
-                        print(f"[TOOL ROUTER] Overriding intent: '{analysis_type}' -> '{tool_intent}'")
-                        analysis_type = tool_intent
-                    if tool_server and tool_server != 'all' and server_target == 'all':
-                        print(f"[TOOL ROUTER] Overriding server: '{server_target}' -> '{tool_server}'")
-                        server_target = tool_server
-                    if tool_metric and tool_metric != 'general' and metric_target == 'general':
-                        print(f"[TOOL ROUTER] Overriding metric: '{metric_target}' -> '{tool_metric}'")
-                        metric_target = tool_metric
-                    tool_router_used = True
-                    print(f"[TOOL ROUTER] Final: intent={analysis_type}, server={server_target}, metric={metric_target}")
-            except Exception as e:
-                print(f"[TOOL ROUTER] Error (falling back to keyword matching): {e}")
         
         # Detect if multiple metrics are requested (use word boundaries to avoid false matches)
         metrics_requested = []
@@ -1369,11 +1577,16 @@ Just type your question and I'll figure out the rest!'''
             'build report', 'export report', 'print report'
         ])
         has_metric_query = any(word in question_lower for word in ['what happened', 'show me', 'what is', 'how much'])
-        has_recommendation = any(word in question_lower for word in ['recommend', 'recommendation', 'suggest', 'advice'])
+        has_recommendation = any(word in question_lower for word in ['recommend', 'recommendation', 'suggest', 'advice']) or explicit_operational_intent == 'recommendation'
         has_troubleshooting = any(word in question_lower for word in ['troubleshoot', 'how to fix', 'resolve', 'steps for', 'fix', 'how do i fix'])
+        has_forecast = explicit_operational_intent == 'forecast'
         has_trend = any(word in question_lower for word in ['trend', 'over time', 'graph', 'chart'])
         has_comparison = any(word in question_lower for word in ['compare', 'comparison', 'highest', 'lowest', 'rank', 'which server', 'top', 'best', 'worst'])
-        has_root_cause = any(word in question_lower for word in ['why', 'reason', 'explain', 'cause', 'what caused'])
+        has_root_cause = any(word in question_lower for word in ['why', 'reason', 'explain', 'cause', 'what caused']) or explicit_operational_intent == 'root_cause'
+        has_baseline = explicit_operational_intent == 'baseline'
+        has_historical_search = explicit_operational_intent == 'historical_search'
+        has_recurrence = explicit_operational_intent == 'recurrence'
+        has_episodes = explicit_operational_intent == 'episodes'
         has_health = any(word in question_lower for word in ['health', 'healthy', 'status', 'overall status', 'how is', 'doing well', 'condition'])
         has_time_comparison = (
             any(phrase in question_lower for phrase in ['today vs yesterday', 'yesterday vs today', 'compare today', 'week-over-week', 'week over week', 'this week vs last week', 'last week vs this week', 'daily comparison', 'weekly comparison']) or
@@ -1385,7 +1598,7 @@ Just type your question and I'll figure out the rest!'''
         has_show_or_list = any(word in question_lower for word in ['show', 'any', 'list', 'display', 'find'])
         has_problem_words = any(word in question_lower for word in ['problem', 'issue', 'error', 'probl', 'issues', 'problems'])
         
-        has_alerts = any(phrase in question_lower for phrase in ['show me problems', 'any alerts', 'any problems', 'show problems', 'show alerts', 'list alerts', 'list problems']) or \
+        has_alerts = explicit_operational_intent == 'alerts' or any(phrase in question_lower for phrase in ['show me problems', 'any alerts', 'any problems', 'show problems', 'show alerts', 'list alerts', 'list problems']) or \
                      (any(word in question_lower for word in ['alert', 'warning', 'critical']) and not has_root_cause) or \
                      (has_problem_words and has_show_or_list and not has_root_cause)
         
@@ -1404,8 +1617,13 @@ Just type your question and I'll figure out the rest!'''
             and len(metrics_requested) > 0
         )
 
+        # The validated semantic result is authoritative. The legacy ladder remains
+        # only as a defensive fallback for internal callers that do not classify first.
+        if explicit_operational_intent:
+            question_intent = explicit_operational_intent
+            print(f"[SEMANTIC INTENT DETECTED] {question_intent}")
         # Priority 0: Explicit NL->SQL data query (unambiguous opt-in)
-        if has_explicit_query:
+        elif has_explicit_query:
             question_intent = 'nl_query'
             print(f"[NL QUERY DETECTED] Explicit data-query request")
         # Priority 0.1: CSV Export
@@ -1424,6 +1642,26 @@ Just type your question and I'll figure out the rest!'''
         elif has_time_comparison:
             question_intent = 'time_comparison'
             print(f"[TIME COMPARISON DETECTED] Period-over-period analysis")
+        # Priority 0.65: Capacity forecast / threshold ETA questions
+        elif has_forecast:
+            question_intent = 'forecast'
+            print(f"[FORECAST DETECTED] Projection or threshold ETA question")
+        # Priority 0.7: Explicit baseline / expected-range questions
+        elif has_baseline:
+            question_intent = 'baseline'
+            print(f"[BASELINE DETECTED] Time-aware normal-range question")
+        # Priority 0.75: Constrained historical multi-metric search
+        elif has_historical_search:
+            question_intent = 'historical_search'
+            print(f"[HISTORICAL SEARCH DETECTED] Constrained temporal search question")
+        # Priority 0.8: Explicit recurrence / historical-pattern questions
+        elif has_recurrence:
+            question_intent = 'recurrence'
+            print(f"[RECURRENCE DETECTED] Historical temporal-pattern question")
+        # Priority 0.9: Explicit grouped incident-episode questions
+        elif has_episodes:
+            question_intent = 'episodes'
+            print(f"[EPISODES DETECTED] Grouped anomaly-episode question")
         # Priority 1: Comparison queries (highest priority to avoid misclassification as metric)
         elif has_comparison:
             question_intent = 'comparison'
@@ -1464,6 +1702,48 @@ Just type your question and I'll figure out the rest!'''
             question_intent = 'metric'
         
         print(f"[Intent Detected] {question_intent}")
+
+        if question_intent == 'knowledge_graph':
+            print("[KNOWLEDGE GRAPH] Running read-only Neo4j query")
+            try:
+                graph_result = KnowledgeGraphQuestionService().answer(question)
+            except KnowledgeGraphUnavailableError as error:
+                print(f"[KNOWLEDGE GRAPH] unavailable: {error}")
+                return Response({
+                    'answer': (
+                        'The ServerSense knowledge graph is temporarily unavailable. '
+                        'Metric and time-series capabilities are still available.'
+                    ),
+                    'intent': 'knowledge_graph',
+                    'knowledge_graph_unavailable': True,
+                }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+            graph_answer = graph_result['answer']
+            response_data = {
+                'answer': graph_answer,
+                'timestamp': datetime.now().isoformat(),
+                'intent': 'knowledge_graph',
+                'evidence_citations': graph_result['evidence'],
+                'knowledge_graph': {
+                    'query_type': graph_result['query_type'],
+                    'entities': graph_result['entities'],
+                    'rows': graph_result['rows'],
+                },
+            }
+            if question != original_question:
+                response_data['autocorrected'] = True
+                response_data['original_question'] = original_question
+                response_data['corrected_question'] = question
+            if MEMORY_AVAILABLE and session_id:
+                add_to_history(
+                    session_id, 'assistant', graph_answer[:500],
+                    metadata={
+                        'server': graph_result['entities'].get('server', 'general'),
+                        'metric': graph_result['entities'].get('metric', 'general'),
+                        'intent': 'knowledge_graph',
+                    },
+                )
+            return Response(response_data)
 
         # ── NL→SQL data query short-circuit ──
         # Answers precise aggregate questions via the guarded NL→SQL engine and
@@ -1748,6 +2028,7 @@ Just type your question and I'll figure out the rest!'''
         
         # STEP 3: Fetch relevant data based on extracted intent
         data_summary = ""
+        metric_observations = {}
         
         # Determine which metric path to take - prioritize multi-metric if detected
         process_cpu = 'cpu' in metrics_requested
@@ -1847,13 +2128,14 @@ Just type your question and I'll figure out the rest!'''
                 # Check if data exists
                 if cpu_data['avg_cpu'] is None or cpu_query.count() == 0:
                     print(f"[CPU DATA] No data found for the specified time range")
-                    header = f"CPU Performance - {specific_server}"
-                    if date_str:
-                        header += f" on {date_str}"
-                    elif date_range_str:
-                        header += f" from {date_range_str}"
-                    if time_range_str:
-                        header += f" ({time_range_str})"
+                    header = _format_metric_scope_header(
+                        "CPU", specific_server,
+                        date_str=date_str,
+                        date_range_str=date_range_str,
+                        time_range_str=time_range_str,
+                        absolute_start_datetime=absolute_start_datetime,
+                        absolute_end_datetime=absolute_end_datetime,
+                    )
                     data_summary += f"\n**{header}**\n\n"
                     data_summary += f"No CPU data available for the specified time range.\n"
                 else:
@@ -1864,17 +2146,23 @@ Just type your question and I'll figure out the rest!'''
                     
                     peak_cpu = float(peak_record.total_cpu) if peak_record else cpu_data['avg_cpu']
                     
-                    header = f"CPU Performance - {specific_server}"
-                    if date_str:
-                        header += f" on {date_str}"
-                    elif date_range_str:
-                        header += f" from {date_range_str}"
-                    if time_range_str:
-                        header += f" ({time_range_str})"
+                    header = _format_metric_scope_header(
+                        "CPU", specific_server,
+                        date_str=date_str,
+                        date_range_str=date_range_str,
+                        time_range_str=time_range_str,
+                        absolute_start_datetime=absolute_start_datetime,
+                        absolute_end_datetime=absolute_end_datetime,
+                    )
                     data_summary += f"\n**{header}**\n\n"
                     data_summary += f"Average CPU Usage: {cpu_data['avg_cpu']:.1f}%\n"
                     data_summary += f"Peak CPU Usage: {peak_cpu:.1f}%\n"
                     data_summary += f"CPU Saturation Events: {cpu_data['saturation']}\n"
+                    metric_observations['cpu'] = {
+                        'average': float(cpu_data['avg_cpu']),
+                        'peak': float(peak_cpu),
+                        'events': int(cpu_data['saturation'] or 0),
+                    }
                     print(f"[CPU Data] Added to data_summary: avg={cpu_data['avg_cpu']:.1f}%, peak={peak_cpu:.1f}%")
             else:
                 # All servers comparison
@@ -1948,15 +2236,23 @@ Just type your question and I'll figure out the rest!'''
                     pressure=Sum('memory_pressure_events')
                 )
                 
-                header = f"Memory Performance - {specific_server}"
-                if date_str:
-                    header += f" on {date_str}"
-                elif date_range_str:
-                    header += f" from {date_range_str}"
+                header = _format_metric_scope_header(
+                    "Memory", specific_server,
+                    date_str=date_str,
+                    date_range_str=date_range_str,
+                    time_range_str=time_range_str,
+                    absolute_start_datetime=absolute_start_datetime,
+                    absolute_end_datetime=absolute_end_datetime,
+                )
                 data_summary += f"\n**{header}**\n\n"
                 data_summary += f"Average Memory Usage: {mem_data['avg_mem']:.1f}%\n"
                 data_summary += f"Peak Memory Usage: {mem_data['peak_mem']:.1f}%\n"
                 data_summary += f"Memory Pressure Events: {mem_data['pressure']}\n"
+                metric_observations['memory'] = {
+                    'average': float(mem_data['avg_mem']),
+                    'peak': float(mem_data['peak_mem']),
+                    'events': int(mem_data['pressure'] or 0),
+                }
                 print(f"[Memory Data] Added to data_summary: avg={mem_data['avg_mem']:.1f}%, peak={mem_data['peak_mem']:.1f}%")
             else:
                 # All servers comparison
@@ -2027,19 +2323,25 @@ Just type your question and I'll figure out the rest!'''
                     high_util_events=Sum('high_utilization_events')
                 )
                 
-                header = f"Disk Performance - {specific_server}"
-                if date_range_str:
-                    header += f" from {date_range_str}"
-                elif date_str:
-                    header += f" on {date_str}"
-                elif absolute_start_datetime and absolute_end_datetime:
-                    header += f" from {absolute_start_datetime.strftime('%B %d, %Y %I:%M %p')} to {absolute_end_datetime.strftime('%B %d, %Y %I:%M %p')}"
+                header = _format_metric_scope_header(
+                    "Disk", specific_server,
+                    date_str=date_str,
+                    date_range_str=date_range_str,
+                    time_range_str=time_range_str,
+                    absolute_start_datetime=absolute_start_datetime,
+                    absolute_end_datetime=absolute_end_datetime,
+                )
                 data_summary += f"\n**{header}**\n\n"
                 data_summary += f"Average Disk Busy: {disk_data['avg_busy']:.1f}%\n"
                 data_summary += f"Peak Disk Busy: {disk_data['peak_busy']:.1f}%\n"
                 data_summary += f"Total Data Read: {disk_data['total_read']:.2f} MB\n"
                 data_summary += f"Total Data Written: {disk_data['total_write']:.2f} MB\n"
                 data_summary += f"Disk High Utilization Events: {disk_data['high_util_events']}\n"
+                metric_observations['disk'] = {
+                    'average': float(disk_data['avg_busy']),
+                    'peak': float(disk_data['peak_busy']),
+                    'events': int(disk_data['high_util_events'] or 0),
+                }
             else:
                 # All servers comparison
                 disk_by_server = NmonDiskAnalytics.objects.values('hostname').annotate(
@@ -2111,12 +2413,7 @@ Just type your question and I'll figure out the rest!'''
                 )
                 
                 # Get interface breakdown
-                interface_query = NmonNetworkAnalytics.objects.filter(hostname=specific_server)
-                if date_filter:
-                    interface_query = interface_query.filter(
-                        time__gte=date_filter,
-                        time__lt=date_filter + timedelta(days=1)
-                    )
+                interface_query = network_query
                 interface_stats = interface_query.values('interface').annotate(
                     total_rx=Sum('total_rx_mb'),
                     total_tx=Sum('total_tx_mb')
@@ -2124,13 +2421,14 @@ Just type your question and I'll figure out the rest!'''
                 
                 total_traffic = (network_data['total_rx'] or 0) + (network_data['total_tx'] or 0)
                 
-                header = f"Network Performance - {specific_server}"
-                if date_range_str:
-                    header += f" from {date_range_str}"
-                elif date_str:
-                    header += f" on {date_str}"
-                elif absolute_start_datetime and absolute_end_datetime:
-                    header += f" from {absolute_start_datetime.strftime('%B %d, %Y %I:%M %p')} to {absolute_end_datetime.strftime('%B %d, %Y %I:%M %p')}"
+                header = _format_metric_scope_header(
+                    "Network", specific_server,
+                    date_str=date_str,
+                    date_range_str=date_range_str,
+                    time_range_str=time_range_str,
+                    absolute_start_datetime=absolute_start_datetime,
+                    absolute_end_datetime=absolute_end_datetime,
+                )
                 data_summary += f"\n**{header}**\n\n"
                 data_summary += f"Total Data Received (RX): {network_data['total_rx']:.2f} MB\n"
                 data_summary += f"Total Data Transmitted (TX): {network_data['total_tx']:.2f} MB\n"
@@ -2138,6 +2436,11 @@ Just type your question and I'll figure out the rest!'''
                 data_summary += f"Average RX Rate: {network_data['avg_rx_rate']:.2f} KB/s\n"
                 data_summary += f"Average TX Rate: {network_data['avg_tx_rate']:.2f} KB/s\n"
                 data_summary += f"Network Traffic Spike Events: {network_data['traffic_spikes']}\n\n"
+                metric_observations['network'] = {
+                    'average': float(network_data['avg_rx_rate'] or 0) + float(network_data['avg_tx_rate'] or 0),
+                    'peak': float(network_data['avg_rx_rate'] or 0) + float(network_data['avg_tx_rate'] or 0),
+                    'events': int(network_data['traffic_spikes'] or 0),
+                }
                 
                 # Interface breakdown
                 if interface_stats:
@@ -2165,29 +2468,69 @@ Just type your question and I'll figure out the rest!'''
         
         # Add intent-specific context based on question type (intent was already detected earlier)
         if question_intent == 'alerts':
-            # Add alerts/issues data
-            alerts_query = NmonDailySummary.objects.filter(
-                cpu_saturation_count__gt=0
-            )
-            
-            # Filter by specific server if mentioned
             specific_server = server_target if server_target in server_names else None
-            if specific_server:
-                alerts_query = alerts_query.filter(hostname=specific_server)
-            
-            alerts = alerts_query.values('hostname', 'utilization_category', 'cpu_saturation_count', 'memory_pressure_count')
-            
+            alert_metrics = [metric for metric in metrics_requested if metric in {'cpu', 'memory', 'disk', 'network'}]
             data_summary += "\n"
             data_summary += "**Alerts and Issues:**\n\n"
-            if alerts:
-                for alert in alerts:
-                    data_summary += f"**Warning:** {alert['hostname']} - {alert['utilization_category']}\n"
-                    data_summary += f"   CPU Saturation Events: {alert['cpu_saturation_count']}\n"
-                    data_summary += f"   Memory Pressure Events: {alert['memory_pressure_count']}\n\n"
+
+            # Metric-specific event counters keep a network question from
+            # dumping unrelated CPU/memory/disk alerts.
+            if specific_server and alert_metrics:
+                event_lines = []
+                if 'cpu' in alert_metrics:
+                    values = NmonCpuAnalytics.objects.filter(hostname=specific_server).aggregate(
+                        total=Sum('cpu_saturation_events'),
+                        peak=Max(F('avg_user_pct') + F('avg_sys_pct') + F('avg_wait_pct')),
+                    )
+                    count = values['total'] or 0
+                    peak = float(values['peak'] or 0)
+                    verdict = "CPU saturation detected" if count > 0 else "No CPU saturation detected"
+                    event_lines.append(f"{verdict}: {count} saturation events; peak CPU {peak:.1f}%")
+                if 'memory' in alert_metrics:
+                    values = NmonMemoryAnalytics.objects.filter(hostname=specific_server).aggregate(
+                        total=Sum('memory_pressure_events'), peak=Max('max_mem_used_pct')
+                    )
+                    count = values['total'] or 0
+                    peak = float(values['peak'] or 0)
+                    verdict = "Memory pressure detected" if count > 0 else "No memory pressure detected"
+                    event_lines.append(f"{verdict}: {count} pressure events; peak memory {peak:.1f}%")
+                if 'disk' in alert_metrics:
+                    values = NmonDiskAnalytics.objects.filter(hostname=specific_server).aggregate(
+                        total=Sum('high_utilization_events'), peak=Max('max_busy_pct')
+                    )
+                    count = values['total'] or 0
+                    peak = float(values['peak'] or 0)
+                    saturated = count > 0 or peak >= 70
+                    verdict = "Disk saturation indicators detected" if saturated else "No disk saturation detected"
+                    event_lines.append(
+                        f"{verdict}: {count} high-utilization events; peak disk busy {peak:.1f}%"
+                    )
+                if 'network' in alert_metrics:
+                    count = NmonNetworkAnalytics.objects.filter(hostname=specific_server).aggregate(
+                        total=Sum('traffic_spike_events')
+                    )['total'] or 0
+                    verdict = "Network spikes detected" if count > 0 else "No network spikes detected"
+                    event_lines.append(f"{verdict}: {count} traffic spike events")
+                data_summary += f"**{specific_server}:**\n"
+                for line in event_lines:
+                    data_summary += f"- {line}\n"
+                data_summary += "\n"
             else:
-                # Show server-specific message if a specific server was requested
-                server_msg = f"for {server_target}" if server_target in server_names else "across all servers"
-                data_summary += f"No critical alerts detected {server_msg}.\n"
+                alerts_query = NmonDailySummary.objects.filter(cpu_saturation_count__gt=0)
+                if specific_server:
+                    alerts_query = alerts_query.filter(hostname=specific_server)
+                alerts = alerts_query.values(
+                    'hostname', 'utilization_category',
+                    'cpu_saturation_count', 'memory_pressure_count'
+                )
+                if alerts:
+                    for alert in alerts:
+                        data_summary += f"**Warning:** {alert['hostname']} - {alert['utilization_category']}\n"
+                        data_summary += f"   CPU Saturation Events: {alert['cpu_saturation_count']}\n"
+                        data_summary += f"   Memory Pressure Events: {alert['memory_pressure_count']}\n\n"
+                else:
+                    server_msg = f"for {server_target}" if specific_server else "across all servers"
+                    data_summary += f"No threshold alerts detected {server_msg}.\n"
 
             # ---- Statistical anomaly detection (numpy/scipy/sklearn) ----
             # Adds explainable "when did it deviate" detail on top of the
@@ -2198,7 +2541,7 @@ Just type your question and I'll figure out the rest!'''
                 stat_section = ""
                 for srv in anomaly_servers:
                     results = statistical_anomaly_service.detect_server_anomalies(
-                        srv, metrics=['cpu', 'memory', 'disk'],
+                        srv, metrics=alert_metrics or ['cpu', 'memory', 'disk', 'network'],
                         start_date=locals().get('absolute_start_datetime') or locals().get('start_date_filter'),
                         end_date=locals().get('absolute_end_datetime') or locals().get('end_date_filter'),
                     )
@@ -2313,9 +2656,11 @@ Just type your question and I'll figure out the rest!'''
                         SELECT AVG(avg_busy_pct) as disk_busy, SUM(total_read_mb) as disk_read, SUM(total_write_mb) as disk_write
                         FROM nmon_disk_analytics
                         WHERE hostname = %s
-                        AND time >= NOW() - INTERVAL '1 hour'
+                        AND time = (
+                            SELECT MAX(time) FROM nmon_disk_analytics WHERE hostname = %s
+                        )
                         GROUP BY hostname
-                    """, (srv,))
+                    """, (srv, srv))
                     disk_row = cursor.fetchone() or {}
                     print(f"   Disk Busy: {disk_row.get('disk_busy', 0):.2f}%")
                     
@@ -2324,9 +2669,11 @@ Just type your question and I'll figure out the rest!'''
                         SELECT AVG(avg_rx_kbs) as network_rx, AVG(avg_tx_kbs) as network_tx
                         FROM nmon_network_analytics
                         WHERE hostname = %s
-                        AND time >= NOW() - INTERVAL '1 hour'
+                        AND time = (
+                            SELECT MAX(time) FROM nmon_network_analytics WHERE hostname = %s
+                        )
                         GROUP BY hostname
-                    """, (srv,))
+                    """, (srv, srv))
                     net_row = cursor.fetchone() or {}
                     print(f"   Network: RX={net_row.get('network_rx', 0):.2f} KB/s, TX={net_row.get('network_tx', 0):.2f} KB/s")
                     
@@ -2384,6 +2731,21 @@ Just type your question and I'll figure out the rest!'''
                     )
                     
                     high_match_incidents = [inc for inc in similar_incidents if inc['similarity'] > 0.70]
+                    if question_intent == 'alerts' and alert_metrics:
+                        incident_types_by_metric = {
+                            'cpu': {'cpu_spike', 'noisy_neighbor', 'slow_degradation'},
+                            'memory': {'memory_leak', 'noisy_neighbor'},
+                            'disk': {'disk_fill'},
+                            'network': {'network_saturation'},
+                        }
+                        allowed_incident_types = set().union(*(
+                            incident_types_by_metric.get(metric, set())
+                            for metric in alert_metrics
+                        ))
+                        high_match_incidents = [
+                            inc for inc in high_match_incidents
+                            if inc.get('incident_type') in allowed_incident_types
+                        ]
                     
                     if high_match_incidents:
                         for inc in high_match_incidents[:2]:
@@ -2458,16 +2820,20 @@ Just type your question and I'll figure out the rest!'''
                             SELECT AVG(avg_busy_pct) as disk_busy
                             FROM nmon_disk_analytics
                             WHERE hostname = %s
-                            AND time >= NOW() - INTERVAL '1 hour'
-                        """, (srv,))
+                            AND time = (
+                                SELECT MAX(time) FROM nmon_disk_analytics WHERE hostname = %s
+                            )
+                        """, (srv, srv))
                         disk_row = cursor.fetchone() or {}
                         
                         cursor.execute("""
                             SELECT AVG(avg_rx_kbs) as network_rx, AVG(avg_tx_kbs) as network_tx
                             FROM nmon_network_analytics
                             WHERE hostname = %s
-                            AND time >= NOW() - INTERVAL '1 hour'
-                        """, (srv,))
+                            AND time = (
+                                SELECT MAX(time) FROM nmon_network_analytics WHERE hostname = %s
+                            )
+                        """, (srv, srv))
                         net_row = cursor.fetchone() or {}
                         cursor.close()
                         
@@ -2513,6 +2879,61 @@ Just type your question and I'll figure out the rest!'''
         # Append vector insights to data summary
         if vector_insights:
             data_summary += vector_insights
+
+        # Structured operational intelligence: temporal recurrence, citations,
+        # episodes, forecasts, timelines, fleet comparisons, and playbooks.
+        # The same evidence is appended to the prompt and returned as metadata,
+        # so the UI never needs to reverse-engineer prose.
+        intelligence_bundle = {}
+        technical_intents = {
+            'metric', 'comparison', 'alerts', 'trend', 'recommendation', 'compound',
+            'capacity', 'health', 'root_cause', 'troubleshooting', 'full_analysis',
+            'baseline', 'episodes', 'forecast', 'historical_search', 'recurrence',
+        }
+        if question_intent in technical_intents:
+            try:
+                intelligence_vector_db = None
+                if VECTOR_DB_AVAILABLE:
+                    intelligence_vector_db = locals().get('vector_db') or NmonVectorDB()
+                requested_for_intelligence = [
+                    metric for metric in (metrics_requested or [])
+                    if metric in operational_intelligence_service.METRICS
+                ]
+                intelligence_bundle = operational_intelligence_service.build_chat_intelligence_bundle(
+                    question=question,
+                    hostname=server_target,
+                    intent=question_intent,
+                    metrics=requested_for_intelligence,
+                    vector_db=intelligence_vector_db,
+                )
+                rendered_intelligence = operational_intelligence_service.format_chat_intelligence(
+                    intelligence_bundle
+                )
+                if rendered_intelligence:
+                    data_summary += f"\n\n{rendered_intelligence}\n"
+            except Exception as intelligence_error:
+                print(f"[OPERATIONAL INTELLIGENCE] skipped: {intelligence_error}")
+                intelligence_bundle = {}
+
+        # Simple metric/date questions use exact TimescaleDB rows as evidence,
+        # never semantically similar historical windows or remediation playbooks.
+        if question_intent in {'metric', 'compound'} and server_target in server_names:
+            try:
+                direct_metrics = [
+                    metric for metric in (metrics_requested or [metric_target])
+                    if metric in operational_intelligence_service.METRICS
+                ]
+                direct_start = absolute_start_datetime or start_date_filter or date_filter
+                direct_end = absolute_end_datetime or end_date_filter
+                if date_filter and not direct_end:
+                    direct_end = date_filter + timedelta(days=1)
+                intelligence_bundle['evidence_citations'] = (
+                    operational_intelligence_service.build_direct_metric_citations(
+                        server_target, direct_metrics, direct_start, direct_end
+                    )
+                )
+            except Exception as direct_evidence_error:
+                print(f"[DIRECT EVIDENCE] skipped: {direct_evidence_error}")
         
         # Check if data_summary is empty for intents that need it
         if question_intent == 'alerts' and not data_summary.strip():
@@ -3612,21 +4033,43 @@ Note: Download link expires in 1 hour. Click the button below to download."""
         
         # SPECIAL HANDLING: For COMPARISON, TREND, ALERTS, METRIC, and FULL_ANALYSIS queries, skip LLM and use data_summary directly
         # The data is already formatted correctly, LLM just messes them up
-        if question_intent == 'comparison':
+        if question_intent == 'root_cause':
+            print(f"[ROOT CAUSE] Building deterministic correlation and lead/lag RCA")
+            llm_answer = operational_intelligence_service.format_root_cause_answer(
+                server_target, intelligence_bundle, metrics_requested, question
+            )
+        elif question_intent == 'historical_search':
+            print(f"[HISTORICAL SEARCH] Building deterministic matching-window response")
+            llm_answer = operational_intelligence_service.format_historical_search_answer(
+                server_target, intelligence_bundle
+            )
+        elif question_intent == 'forecast':
+            print(f"[FORECAST] Building deterministic capacity projection")
+            llm_answer = operational_intelligence_service.format_forecast_answer(
+                server_target, intelligence_bundle
+            )
+        elif question_intent == 'baseline':
+            print(f"[BASELINE] Building deterministic time-aware comparison")
+            llm_answer = operational_intelligence_service.format_baseline_answer(
+                server_target, intelligence_bundle
+            )
+        elif question_intent == 'recurrence':
+            print(f"[RECURRENCE] Building deterministic recurrence summary")
+            llm_answer = operational_intelligence_service.format_recurrence_answer(
+                server_target, intelligence_bundle
+            )
+        elif question_intent == 'episodes':
+            print(f"[EPISODES] Building deterministic incident episode summary")
+            llm_answer = operational_intelligence_service.format_episode_answer(
+                server_target, intelligence_bundle
+            )
+        elif question_intent == 'comparison':
             print(f"[COMPARISON] Skipping LLM - using data_summary directly")
             llm_answer = data_summary.strip() if data_summary.strip() else "Comparison data not available."
         elif question_intent == 'alerts':
             print(f"[ALERTS] Skipping LLM - using data_summary directly") 
             # For alerts, present the anomalies and issues found
             llm_answer = data_summary.strip() if data_summary.strip() else "No critical alerts or anomalies detected. All systems operating within normal parameters."
-            # Add AI Insight for alerts
-            insight = get_ai_insight(llm_answer, 'alerts', server_target, request_id)
-            if insight:
-                llm_answer += f"\n\n**AI Insight:** {insight}"
-            # Priority assessment (only when anomalies detected)
-            priority = get_priority_assessment(llm_answer, server_target, request_id)
-            if priority:
-                llm_answer += f"\n\n**Priority:** {priority}"
         elif question_intent == 'trend':
             print(f"[TREND] Skipping LLM - using data_summary directly with graph")
             llm_answer = data_summary.strip() if data_summary.strip() else "Trend data prepared for visualization."
@@ -3808,7 +4251,7 @@ Note: Download link expires in 1 hour. Click the button below to download."""
                 priority = get_priority_assessment(llm_answer, server_target, request_id)
                 if priority:
                     llm_answer += f"\n\n**Priority:** {priority}"
-        elif question_intent in ['recommendation', 'troubleshooting', 'root_cause', 'compound']:
+        elif question_intent in ['recommendation', 'troubleshooting', 'compound']:
             print(f"[{question_intent.upper()}] Skipping LLM - building structured response from data")
             
             # Parse key metrics from data_summary for structured output
@@ -4242,6 +4685,20 @@ Note: Download link expires in 1 hour. Click the button below to download."""
                 pressure_count = int(pressure_match.group(1)) if pressure_match else 0
                 disk_match = _re.search(r'average disk busy[:\s]+(\d+\.?\d*)%', _ds, _re.IGNORECASE)
                 disk_val = float(disk_match.group(1)) if disk_match else None
+
+                # Prefer measured cross-metric drivers over generic speculation.
+                timeline = intelligence_bundle.get('root_cause_timeline') or {}
+                for driver in (timeline.get('drivers') or [])[:3]:
+                    lead_text = (
+                        f" {driver['lead_label']} leads by approximately {driver['lead_hours']} hour(s)."
+                        if driver.get('lead_label') and driver.get('lead_hours') else ""
+                    )
+                    findings.append(
+                        f"**Measured Cross-Metric Driver** - {driver['a_label']} and "
+                        f"{driver['b_label']} are {driver['strength']} correlated "
+                        f"(r={driver['r']}).{lead_text} This is a metric-level relationship, "
+                        f"not proof of a specific process or application cause."
+                    )
                 
                 if cpu_val and cpu_val > 80:
                     findings.append(f"**CPU Overload (PRIMARY)** - Avg: {cpu_val:.1f}%, {sat_count} saturation events. Sustained high CPU indicates workload exceeds processor capacity. Root cause is likely: (a) runaway or inefficient application processes, (b) insufficient CPU cores for concurrent workload, or (c) lack of load balancing. Decompose with `sar -u 1 10`  -  high %user = app logic, high %system = kernel overhead")
@@ -4298,7 +4755,12 @@ Note: Download link expires in 1 hour. Click the button below to download."""
                     if mem_val: summary_parts.append(f"Memory: {mem_val:.1f}%")
                     if disk_val: summary_parts.append(f"Disk: {disk_val:.1f}%")
                     metrics_str = ", ".join(summary_parts) if summary_parts else "within normal ranges"
-                    findings.append(f"**No Critical Root Cause** - Current metrics ({metrics_str}) show normal performance. Issue may be intermittent load spikes from scheduled tasks")
+                    findings.append(
+                        f"**Cause Not Identifiable from Current Metrics** - Current metrics "
+                        f"({metrics_str}) do not expose a strong metric-level driver. "
+                        f"Process, application, deployment, and log data are not available, "
+                        f"so a more specific cause cannot be established."
+                    )
                 
                 for i, finding in enumerate(findings, 1):
                     llm_answer += f"{i}. {finding}\n\n"
@@ -4407,8 +4869,8 @@ Note: Download link expires in 1 hour. Click the button below to download."""
             
             # Call Ollama Gemma LLM
             try:
-                print(f"[LLM] Calling Ollama with model 'gemma3:1b-it-q4_K_M'...")
-                response = ollama.chat(
+                print(f"[LLM] Calling chat model via provider switch...")
+                response = llm_client.chat(
                     model='gemma3:1b-it-q4_K_M',
                     messages=prompt_messages,
                     options={
@@ -4451,11 +4913,39 @@ Note: Download link expires in 1 hour. Click the button below to download."""
             llm_answer = llm_answer[:_insight_match.start()].strip()
         
         # Prepare response data
+        if question_intent == 'metric' and server_target in server_names:
+            intelligence_bundle = operational_intelligence_service.attach_metric_interpretation(
+                intelligence_bundle, server_target, metric_observations
+            )
+            llm_answer = operational_intelligence_service.enrich_metric_answer(
+                llm_answer, intelligence_bundle
+            )
+        llm_answer = operational_intelligence_service.enrich_answer_with_business_context(
+            llm_answer, intelligence_bundle
+        )
         response_data = {
             'answer': llm_answer,
             'timestamp': datetime.now().isoformat(),
             'intent': question_intent
         }
+
+        if intelligence_bundle:
+            response_data['evidence_citations'] = intelligence_bundle.get('evidence_citations', [])
+            response_data['recurring_patterns'] = intelligence_bundle.get('recurrence', [])
+            response_data['historical_matches'] = intelligence_bundle.get('pattern_matches', [])
+            response_data['historical_near_matches'] = intelligence_bundle.get('near_matches', [])
+            response_data['time_aware_baselines'] = intelligence_bundle.get('time_aware_baselines', {})
+            response_data['baseline_assessments'] = intelligence_bundle.get('baseline_assessments', [])
+            response_data['metric_assessments'] = intelligence_bundle.get('metric_assessments', [])
+            response_data['incident_episodes'] = intelligence_bundle.get('episodes', [])
+            response_data['capacity_forecasts'] = intelligence_bundle.get('forecasts', [])
+            response_data['root_cause_timeline'] = intelligence_bundle.get('root_cause_timeline')
+            response_data['cross_server_patterns'] = intelligence_bundle.get('cross_server_patterns', [])
+            response_data['recommendation_playbook'] = intelligence_bundle.get('playbook')
+            response_data['business_context'] = intelligence_bundle.get('business_context')
+            response_data['knowledge_graph_unavailable'] = bool(
+                intelligence_bundle.get('knowledge_graph_unavailable')
+            )
         
         # Add extracted AI Insight and Priority as separate metadata
         if _ai_insight_extracted:
@@ -4807,6 +5297,9 @@ Note: Download link expires in 1 hour. Click the button below to download."""
                     'metric': response_data.get('metric'),
                     'has_chart': bool(response_data.get('graph_data')),
                     'has_pdf': bool(response_data.get('pdf_url') or response_data.get('download_url')),
+                    'evidence_citations': response_data.get('evidence_citations', []),
+                    'recurring_patterns': response_data.get('recurring_patterns', []),
+                    'recommendation_playbook': response_data.get('recommendation_playbook'),
                 }
                 saved_msg = persist_assistant_msg(
                     session_id=session_id,
@@ -5323,6 +5816,22 @@ def chatbot_ask_stream(request):
             
             print(f"[STREAM] Processing: {question}")
 
+            # Detect trivial/casual messages (greetings, thanks, chit-chat) so we
+            # don't show the full "querying metrics / scanning anomalies" pipeline
+            # for something like "hi" — those steps don't actually run for it.
+            _ql = question.lower().strip().strip('!.?,')
+            _CASUAL = {
+                'hi', 'hii', 'hello', 'helo', 'hey', 'yo', 'hola', 'howdy', 'sup',
+                'thanks', 'thank you', 'thankyou', 'ty', 'thx', 'cheers',
+                'ok', 'okay', 'k', 'kk', 'cool', 'nice', 'great', 'good',
+                'bye', 'goodbye', 'see ya', 'help', 'test', 'ping',
+                'good morning', 'good afternoon', 'good evening', 'good night',
+            }
+            is_casual_msg = _ql in _CASUAL or len(_ql) <= 2
+            is_ticket_agent_msg = bool(_parse_ticket_agent_message(
+                question, body_data.get('session_id'), request.user
+            ))
+
             # -- Persist user question (safety net for cache-hit + chatbot_ask early returns) --
             try:
                 if request.user.is_authenticated and body_data.get('session_id'):
@@ -5339,53 +5848,105 @@ def chatbot_ask_stream(request):
 
             # -- Stream-level cache: check BEFORE calling chatbot_ask --
             question_lower = question.lower().strip()
-            stream_cache_key = f"chatbot_response_{hashlib.md5(question_lower.encode()).hexdigest()}"
-            cached_response = cache.get(stream_cache_key)
+            stream_cache_key = (
+                f"chatbot_response_{CHATBOT_CACHE_VERSION}_"
+                f"{hashlib.md5(question_lower.encode()).hexdigest()}"
+            )
+            cached_response = None if is_ticket_agent_msg else cache.get(stream_cache_key)
             
             if cached_response:
                 print(f"[STREAM CACHE HIT] Returning cached response for: {question[:50]}...")
-                time.sleep(4)
+                # Brief staged reveal instead of a blank wait.
+                for _s in ["Recalling a recent answer…", "Formatting the response…"]:
+                    yield f"data: {_json({'stage': _s, 'done': False})}\n\n"
+                    time.sleep(0.5)
                 response_data = cached_response
             else:
                 print(f"[STREAM CACHE MISS] Calling chatbot_ask for: {question[:50]}...")
-                
-                # Call chatbot_ask normally  -  let it do ALL processing including LLM calls
-                from django.test import RequestFactory
-                factory = RequestFactory()
-                
-                fake_request = factory.post(
-                    '/api/chatbot/ask/',
-                    data=json.dumps(body_data),
-                    content_type='application/json'
-                )
-                # Propagate authentication + session from real request so chatbot_ask
-                # can persist messages and audit log under the actual user.
-                fake_request.user = request.user
-                if hasattr(request, 'session'):
-                    fake_request.session = request.session
-                if hasattr(request, 'COOKIES'):
-                    fake_request.COOKIES = request.COOKIES
-                # Preserve client IP / user agent for audit logging
-                fake_request.META['REMOTE_ADDR'] = request.META.get('REMOTE_ADDR', '')
-                fake_request.META['HTTP_USER_AGENT'] = request.META.get('HTTP_USER_AGENT', '')
-                # Bypass DRF SessionAuthentication CSRF check on this internal call
-                # (the outer /stream/ endpoint already validated the request).
-                fake_request._dont_enforce_csrf_checks = True
 
-                response = chatbot_ask(fake_request)
-                if hasattr(response, 'data'):
-                    response_data = response.data
-                elif hasattr(response, 'content'):
+                import concurrent.futures
+                from django.db import connection as _django_conn
+
+                # Run the full pipeline in a worker thread so we can stream
+                # high-level "what's happening" stage updates while it runs.
+                def _do_ask():
                     try:
-                        response_data = json.loads(response.content)
-                    except (json.JSONDecodeError, TypeError):
-                        response_data = {}
+                        from django.test import RequestFactory
+                        factory = RequestFactory()
+                        fake_request = factory.post(
+                            '/api/chatbot/ask/',
+                            data=json.dumps(body_data),
+                            content_type='application/json'
+                        )
+                        # Propagate authentication + session from the real request.
+                        fake_request.user = request.user
+                        if hasattr(request, 'session'):
+                            fake_request.session = request.session
+                        if hasattr(request, 'COOKIES'):
+                            fake_request.COOKIES = request.COOKIES
+                        fake_request.META['REMOTE_ADDR'] = request.META.get('REMOTE_ADDR', '')
+                        fake_request.META['HTTP_USER_AGENT'] = request.META.get('HTTP_USER_AGENT', '')
+                        # Bypass DRF SessionAuthentication CSRF check on this internal call.
+                        fake_request._dont_enforce_csrf_checks = True
+
+                        resp = chatbot_ask(fake_request)
+                        if hasattr(resp, 'data'):
+                            return resp.data
+                        if hasattr(resp, 'content'):
+                            try:
+                                return json.loads(resp.content)
+                            except (json.JSONDecodeError, TypeError):
+                                return {}
+                        return {}
+                    finally:
+                        # Release this worker thread's DB connection.
+                        try:
+                            _django_conn.close()
+                        except Exception:
+                            pass
+
+                # High-level pipeline stages surfaced to the user while waiting.
+                # Trivial messages (greetings/thanks) get a single neutral stage
+                # instead of the full metrics pipeline they never actually run.
+                if is_ticket_agent_msg:
+                    stages = [
+                        "Planning the governed investigation…",
+                        "Collecting TimescaleDB, Qdrant, and Neo4j context…",
+                        "Selecting a governed playbook…",
+                        "Preparing the action proposal for approval…",
+                    ]
+                elif is_casual_msg:
+                    stages = ["Thinking…"]
                 else:
+                    stages = [
+                        "Understanding your question…",
+                        "Detecting intent and target server…",
+                        "Querying metrics from the time-series database…",
+                        "Scanning for anomalies and matching patterns…",
+                        "Searching similar past incidents…",
+                        "Composing the answer with the AI model…",
+                    ]
+                _executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                _future = _executor.submit(_do_ask)
+                _si = 0
+                response_data = None
+                while True:
+                    if _si < len(stages):
+                        yield f"data: {_json({'stage': stages[_si], 'done': False})}\n\n"
+                        _si += 1
+                    try:
+                        # Wait up to 0.8s for the pipeline; if not ready, advance a stage.
+                        response_data = _future.result(timeout=0.8)
+                        break
+                    except concurrent.futures.TimeoutError:
+                        continue
+                _executor.shutdown(wait=False)
+                if response_data is None:
                     response_data = {}
 
                 # Diagnostic: show what we got back
                 if not response_data or not response_data.get('answer'):
-                    print(f"[STREAM] chatbot_ask returned no answer. status={getattr(response, 'status_code', '?')} "
+                    print(f"[STREAM] chatbot_ask returned no answer. "
                           f"keys={list(response_data.keys()) if response_data else 'EMPTY'} "
                           f"data_preview={str(response_data)[:300]}")
 
@@ -5405,6 +5966,11 @@ def chatbot_ask_stream(request):
                                 'server': response_data.get('server'),
                                 'metric': response_data.get('metric'),
                                 'has_chart': bool(response_data.get('graph_data')),
+                                'agent_mode': response_data.get('agent_mode'),
+                                'agent_run_id': response_data.get('agent_run_id'),
+                                'agent_status': response_data.get('agent_status'),
+                                'approval_required': response_data.get('approval_required'),
+                                'proposed_action': response_data.get('proposed_action'),
                                 'persisted_by': 'stream',
                             },
                         )
@@ -5412,9 +5978,9 @@ def chatbot_ask_stream(request):
                             response_data['message_id'] = saved.id
                 except Exception as _e:
                     print(f"[STREAM] safety-net persist failed: {_e}")
-                
+
                 # -- Cache the response at stream level (covers ALL chatbot_ask paths) --
-                if response_data.get('answer') and not response_data.get('error'):
+                if not is_ticket_agent_msg and _is_cacheable_chatbot_response(response_data):
                     cache.set(stream_cache_key, response_data, timeout=21600)
                     print(f"[STREAM CACHE SET] Cached response for: {question[:50]}... (6 hour TTL)")
             

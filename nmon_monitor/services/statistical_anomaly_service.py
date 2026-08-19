@@ -133,12 +133,11 @@ def detect_metric_anomalies(hostname, metric, start_date=None, end_date=None,
             pass
 
     anomalies = []
-    for i in range(len(values)):
-        # Rolling baseline from the trailing window (fall back to global early on)
-        if i >= window:
-            win = values[i - window:i]
-        else:
-            win = values[:i] if i >= 3 else values
+    # Require a complete trailing baseline. Evaluating the first few samples
+    # against a 1–3 point baseline creates extreme z-scores for normal ramp-up
+    # behavior at the start of a dataset.
+    for i in range(window, len(values)):
+        win = values[i - window:i]
         win_mean = float(np.mean(win))
         win_std = float(np.std(win))
         if win_std < 1e-6:

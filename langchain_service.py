@@ -7,6 +7,8 @@ import os
 from typing import List, Dict, Optional
 from datetime import datetime
 
+import config
+
 # Disable telemetry
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 os.environ["CHROMA_TELEMETRY"] = "False"
@@ -32,40 +34,123 @@ class NmonLangChainService:
     def __init__(self, 
                  chroma_host: str = "localhost", 
                  chroma_port: int = 8000,
-                 ollama_model: str = "gemma3:1b-it-q4_K_M"):
-        """Initialize LangChain components."""
-        
-        # Initialize Ollama LLM
-        self.llm = Ollama(
-            model=ollama_model,
-            temperature=0.7,
-            num_predict=800
-        )
-        
-        # Initialize Ollama embeddings using nomic-embed-text (offline, 768 dimensions)
-        self.embeddings = OllamaEmbeddings(
-            model="nomic-embed-text",
-            base_url="http://localhost:11434"
-        )
-        
-        # Connect to existing ChromaDB
-        self.chroma_client = chromadb.HttpClient(
-            host=chroma_host,
-            port=chroma_port,
-            settings=Settings(anonymized_telemetry=False)
-        )
-        
+                 ollama_model: Optional[str] = None,
+                 llm_provider: Optional[str] = None):
+        """Initialize LangChain components.
+
+        Args:
+            llm_provider: 'local' (Ollama), 'github', or 'groq'. Defaults to
+                the LLM_PROVIDER environment setting.
+            ollama_model: Override the local Ollama model name.
+        """
+
+        # Decide which chat LLM backend to use.
+        self.llm_provider = (llm_provider or config.LLM_PROVIDER).strip().lower()
+        self.llm = self._init_llm(ollama_model)
+
+        # Embeddings follow the master mode switch: GitHub-hosted embedding model
+        # (text-embedding-3-small, 1536 dims) in 'new' mode, or Ollama
+        # nomic-embed-text (768 dims) in 'old' mode.
+        self.embeddings = self._init_embeddings()
+
+        # Vector store backend follows config.VECTOR_DB.
+        self.backend = config.VECTOR_DB
+        self.chroma_client = None
+        if self.backend != "qdrant":
+            self.chroma_client = chromadb.HttpClient(
+                host=chroma_host or config.CHROMA_HOST,
+                port=chroma_port or config.CHROMA_PORT,
+                settings=Settings(anonymized_telemetry=False)
+            )
+
         # Initialize vector stores for each collection
         self.incident_store = self._init_vector_store("incident_knowledge")
         self.normal_patterns_store = self._init_vector_store("normal_patterns")
         self.performance_store = self._init_vector_store("performance_patterns")
-        
+
         # Create prompt templates
         self._create_prompts()
+
+    def _init_embeddings(self):
+        """Build the embedding backend based on the active EMBED_PROVIDER."""
+        if config.EMBED_PROVIDER == "github":
+            from langchain_openai import OpenAIEmbeddings
+            print(f"[EMBED] Using GitHub hosted embeddings: {config.GITHUB_EMBED_MODEL}")
+            return OpenAIEmbeddings(
+                model=config.GITHUB_EMBED_MODEL,
+                base_url=config.GITHUB_MODELS_ENDPOINT,
+                api_key=config.GITHUB_TOKEN,
+                check_embedding_ctx_length=False,
+            )
+        print(f"[EMBED] Using local Ollama embeddings: {config.OLLAMA_EMBED_MODEL}")
+        return OllamaEmbeddings(
+            model=config.OLLAMA_EMBED_MODEL,
+            base_url=config.OLLAMA_BASE_URL
+        )
+
+
+    def _init_llm(self, ollama_model: Optional[str] = None):
+        """Build the chat LLM based on the selected provider."""
+        if self.llm_provider in {"github", "groq"}:
+            from langchain_openai import ChatOpenAI
+
+            if self.llm_provider == "github":
+                api_key = config.GITHUB_TOKEN
+                model = config.GITHUB_MODEL
+                base_url = config.GITHUB_MODELS_ENDPOINT
+                key_name = "GITHUB_TOKEN"
+            else:
+                api_key = config.GROQ_API_KEY
+                model = config.GROQ_MODEL
+                base_url = config.GROQ_API_BASE
+                key_name = "GROQ_API_KEY"
+            if not api_key:
+                raise ValueError(
+                    f"LLM_PROVIDER={self.llm_provider} but {key_name} is not set."
+                )
+            print(f"[LLM] Using {self.llm_provider} model: {model}")
+            return ChatOpenAI(
+                model=model,
+                base_url=base_url,
+                api_key=api_key,
+                temperature=config.LLM_TEMPERATURE,
+                max_tokens=config.LLM_MAX_TOKENS,
+            )
+
+        if self.llm_provider != "local":
+            raise ValueError(
+                f"Unsupported LLM provider: {self.llm_provider}. "
+                "Use 'github', 'groq', or 'local'."
+            )
+
+        model_name = ollama_model or config.OLLAMA_MODEL
+        print(f"[LLM] Using local Ollama model: {model_name}")
+        return Ollama(
+            model=model_name,
+            base_url=config.OLLAMA_BASE_URL,
+            temperature=config.LLM_TEMPERATURE,
+            num_predict=config.LLM_MAX_TOKENS,
+        )
     
     def _init_vector_store(self, collection_name: str):
-        """Initialize LangChain Chroma vector store from existing collection."""
+        """Initialize a LangChain vector store from the existing collection."""
         try:
+            if self.backend == "qdrant":
+                from langchain_qdrant import QdrantVectorStore
+                cname = f"{config.QDRANT_COLLECTION_PREFIX}{collection_name}"
+                kwargs = {"api_key": config.QDRANT_API_KEY} if config.QDRANT_API_KEY else {}
+                if config.QDRANT_URL:
+                    kwargs["url"] = config.QDRANT_URL
+                else:
+                    kwargs["host"] = config.QDRANT_HOST
+                    kwargs["port"] = config.QDRANT_PORT
+                # Payload keys match how vector_store.py writes points.
+                return QdrantVectorStore.from_existing_collection(
+                    embedding=self.embeddings,
+                    collection_name=cname,
+                    content_payload_key="document",
+                    **kwargs,
+                )
             return Chroma(
                 client=self.chroma_client,
                 collection_name=collection_name,

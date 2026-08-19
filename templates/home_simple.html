@@ -1,0 +1,385 @@
+<!doctype html>
+{% load static %}
+<html lang="en" data-theme="hum">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ServerSense AI operational monitoring and governed remediation workspace.">
+  <title>ServerSense AI</title>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #fbf8ec;
+      --paper-strong: #f2eedf;
+      --ink: #20211f;
+      --muted: #68675f;
+      --line: #d8d2bd;
+      --yellow: #f4d64e;
+      --yellow-deep: #cda91a;
+      --green: #27785a;
+      --blue: #356b85;
+      --red: #b8493f;
+      --white: #fffef8;
+      --shell: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0;
+    }
+    a { color: inherit; }
+    .shell { width: min(calc(100% - 32px), var(--shell)); margin-inline: auto; }
+    .nav {
+      border-bottom: 1px solid var(--line);
+      background: rgba(251, 248, 236, 0.96);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 800; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      background: var(--yellow);
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 1px 1px 0 var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-links a {
+      padding: 9px 12px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .nav-links a:hover { background: var(--paper-strong); color: var(--ink); }
+    .nav-links .primary { background: var(--ink); color: var(--white); }
+    main { padding: 48px 0 70px; }
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.75fr);
+      gap: 42px;
+      align-items: center;
+      padding-bottom: 36px;
+    }
+    .eyebrow {
+      margin: 0 0 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      max-width: 760px;
+      margin: 0;
+      font-size: clamp(38px, 5vw, 58px);
+      line-height: 1.06;
+      font-weight: 800;
+    }
+    .intro-copy {
+      max-width: 650px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.65;
+    }
+    .intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 17px;
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 750;
+      text-decoration: none;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .button:hover { background: #f8df68; }
+    .button.secondary { background: var(--white); box-shadow: none; }
+    .lab-status {
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--green);
+      border-radius: 6px;
+      background: var(--white);
+      padding: 20px;
+    }
+    .status-line { display: flex; align-items: center; gap: 8px; font-weight: 750; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .lab-status p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .scope-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+    .scope-item { padding: 16px 18px; border-right: 1px solid var(--line); }
+    .scope-item:last-child { border-right: 0; }
+    .scope-item span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .scope-item strong { font-size: 13px; line-height: 1.45; }
+    code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 38px 0 16px;
+    }
+    h2 { margin: 0; font-size: 24px; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 14px; }
+    .workspace-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); }
+    .workspace {
+      min-height: 225px;
+      padding: 22px;
+      background: var(--white);
+      text-decoration: none;
+      border-right: 1px solid var(--line);
+      position: relative;
+      border-top: 3px solid var(--yellow-deep);
+    }
+    .workspace:nth-child(2) { border-top-color: var(--blue); }
+    .workspace:nth-child(3) { border-top-color: var(--green); }
+    .workspace:nth-child(4) { border-top-color: var(--red); }
+    .workspace:last-child { border-right: 0; }
+    .workspace:hover { background: #fff9d6; }
+    .workspace-number {
+      display: block;
+      margin-bottom: 30px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .workspace h3 { margin: 0 0 10px; font-size: 20px; }
+    .workspace p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 14px; }
+    .workspace-link { position: absolute; left: 22px; bottom: 20px; font-weight: 750; font-size: 13px; }
+    .agent-band {
+      margin-top: 42px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.4fr;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--white);
+    }
+    .agent-summary { padding: 28px; border-right: 1px solid #55564f; }
+    .agent-summary .eyebrow { color: #bfbdaf; }
+    .agent-summary h2 { color: var(--white); font-size: 30px; }
+    .agent-summary p { color: #cfcdc1; line-height: 1.6; }
+    .agent-summary .button { margin-top: 10px; }
+    .agent-flow { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .agent-step { padding: 26px 20px; border-right: 1px solid #55564f; position: relative; }
+    .agent-step:last-child { border-right: 0; }
+    .agent-step .step-number {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+      border: 1px solid #77786f;
+      border-radius: 50%;
+      color: var(--yellow);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .agent-step strong { display: block; margin-bottom: 8px; color: var(--yellow); font-size: 15px; }
+    .agent-step span { color: #cfcdc1; font-size: 13px; line-height: 1.5; }
+    .agent-step .step-number { color: var(--yellow); font-size: 11px; line-height: 1; }
+    .platform {
+      margin-top: 42px;
+      padding: 24px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+    .platform-item strong { display: block; font-size: 14px; }
+    .platform-item span { display: block; margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .secondary-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 18px;
+    }
+    .secondary-nav a { color: var(--muted); font-size: 13px; font-weight: 650; text-decoration: none; }
+    .secondary-nav a:hover { color: var(--ink); text-decoration: underline; }
+    footer { padding: 24px 0 36px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 900px) {
+      .intro { grid-template-columns: 1fr; align-items: start; }
+      .scope-grid { grid-template-columns: repeat(2, 1fr); }
+      .scope-item:nth-child(2) { border-right: 0; }
+      .scope-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .workspace-grid { grid-template-columns: repeat(2, 1fr); }
+      .workspace:nth-child(2) { border-right: 0; }
+      .workspace:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .agent-band { grid-template-columns: 1fr; }
+      .agent-summary { border-right: 0; border-bottom: 1px solid #55564f; }
+      .agent-flow { grid-template-columns: repeat(2, 1fr); }
+      .agent-step:nth-child(2) { border-right: 0; }
+      .agent-step:nth-child(-n+2) { border-bottom: 1px solid #55564f; }
+    }
+    @media (max-width: 640px) {
+      .shell { width: min(calc(100% - 24px), var(--shell)); }
+      .nav-inner { min-height: 58px; }
+      .nav-links a:not(.primary) { display: none; }
+      main { padding-top: 36px; }
+      h1 { font-size: 40px; }
+      .intro-copy { font-size: 16px; }
+      .section-head { align-items: start; flex-direction: column; gap: 6px; }
+      .workspace-grid, .agent-flow, .platform { grid-template-columns: 1fr; }
+      .scope-grid { grid-template-columns: 1fr; }
+      .scope-item, .scope-item:nth-child(2) { border-right: 0; border-bottom: 1px solid var(--line); }
+      .scope-item:last-child { border-bottom: 0; }
+      .workspace, .workspace:nth-child(2) { border-right: 0; border-bottom: 1px solid var(--line); }
+      .workspace:last-child { border-bottom: 0; }
+      .agent-step { border-right: 0; border-bottom: 1px solid #55564f; }
+      .agent-step:last-child { border-bottom: 0; }
+      .footer-inner { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="shell nav-inner">
+      <a class="brand" href="/" aria-label="ServerSense home">
+        <span class="brand-mark">SS</span>
+        <span>ServerSense AI</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/dashboard/">Dashboard</a>
+        <a href="/analytics/">Intelligence</a>
+        <a href="/capacity/">Capacity</a>
+        <a class="primary" href="/chatbot/">Open chatbot</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Operational intelligence workspace</p>
+          <h1 id="page-title">Understand the server. Act with evidence.</h1>
+          <p class="intro-copy">Monitor infrastructure, investigate recurring issues, and run governed remediation from one focused workspace.</p>
+          <div class="intro-actions">
+            <a class="button" href="/chatbot/">Ask ServerSense</a>
+            <a class="button secondary" href="/dashboard/">View monitoring</a>
+          </div>
+        </div>
+        <aside class="lab-status" aria-label="Agent scope">
+          <div class="status-line"><span class="status-dot"></span> Governed agent available</div>
+          <p>Execution is restricted to <strong>serversense_lab</strong> at <code>thiru@192.168.36.129</code>. Every action requires approval and validation.</p>
+        </aside>
+      </section>
+
+      <section class="scope-grid" aria-label="Operating model">
+        <div class="scope-item"><span>Environment</span><strong>serversense_lab only</strong></div>
+        <div class="scope-item"><span>Evidence</span><strong>TimescaleDB · Qdrant · Neo4j</strong></div>
+        <div class="scope-item"><span>Execution</span><strong>Strict Paramiko · approval required</strong></div>
+        <div class="scope-item"><span>Policy</span><strong>Maximum 3 governed attempts</strong></div>
+      </section>
+
+      <section aria-labelledby="workspaces-title">
+        <div class="section-head">
+          <h2 id="workspaces-title">Workspaces</h2>
+          <p>Go directly to the task you need.</p>
+        </div>
+        <div class="workspace-grid">
+          <a class="workspace" href="/dashboard/">
+            <span class="workspace-number">01 / Monitor</span>
+            <h3>Dashboard</h3>
+            <p>Review server health and current CPU, memory, disk, and network metrics.</p>
+            <span class="workspace-link">Open dashboard →</span>
+          </a>
+          <a class="workspace" href="/analytics/">
+            <span class="workspace-number">02 / Investigate</span>
+            <h3>Intelligence</h3>
+            <p>Explore anomalies, baselines, recurrence, forecasts, and evidence.</p>
+            <span class="workspace-link">Open intelligence →</span>
+          </a>
+          <a class="workspace" href="/chatbot/">
+            <span class="workspace-number">03 / Ask</span>
+            <h3>Chatbot</h3>
+            <p>Ask metric questions or invoke <code>@agent</code> for governed remediation.</p>
+            <span class="workspace-link">Open chatbot →</span>
+          </a>
+          <a class="workspace" href="/capacity/">
+            <span class="workspace-number">04 / Plan</span>
+            <h3>Capacity</h3>
+            <p>Review utilization trends, forecasts, and capacity recommendations.</p>
+            <span class="workspace-link">Open capacity →</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="agent-band" aria-labelledby="agent-title">
+        <div class="agent-summary">
+          <p class="eyebrow">Governed remediation</p>
+          <h2 id="agent-title">Four agents. One controlled workflow.</h2>
+          <p>If no sustained issue exists, the workflow stops. Confirmed issues require fresh approval before every bounded action.</p>
+          <a class="button" href="/chatbot/">Start with @agent</a>
+        </div>
+        <div class="agent-flow">
+          <div class="agent-step"><span class="step-number">01</span><strong>Diagnose</strong><span>Collect three live samples and preserve the service inventory.</span></div>
+          <div class="agent-step"><span class="step-number">02</span><strong>Plan</strong><span>Combine TimescaleDB, Qdrant, Neo4j, and governed SOP evidence.</span></div>
+          <div class="agent-step"><span class="step-number">03</span><strong>Act</strong><span>Execute only an approved policy action through strict Paramiko.</span></div>
+          <div class="agent-step"><span class="step-number">04</span><strong>Validate</strong><span>Recheck the metric and every service before resolving or escalating.</span></div>
+        </div>
+      </section>
+
+      <section class="platform" aria-label="Platform components">
+        <div class="platform-item"><strong>TimescaleDB</strong><span>Measured metrics, episodes, forecasts, and correlations.</span></div>
+        <div class="platform-item"><strong>Qdrant</strong><span>Historical patterns, SOPs, and semantic evidence.</span></div>
+        <div class="platform-item"><strong>Neo4j</strong><span>Server topology, policies, runbooks, and business context.</span></div>
+        <div class="platform-item"><strong>Paramiko</strong><span>Strict single-host diagnostics and approved execution.</span></div>
+      </section>
+      <nav class="secondary-nav" aria-label="Additional workspaces">
+        <a href="/comparison/">Compare servers</a>
+        <a href="/architecture/">Architecture</a>
+        <a href="/cpu/">CPU metrics</a>
+        <a href="/memory/">Memory metrics</a>
+        <a href="/disk/">Disk metrics</a>
+        <a href="/network/">Network metrics</a>
+      </nav>
+    </div>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>ServerSense AI</span>
+      <span>Evidence before action. Validation after execution.</span>
+    </div>
+  </footer>
+</body>
+</html>

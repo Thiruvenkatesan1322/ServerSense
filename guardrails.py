@@ -236,6 +236,18 @@ _ALLOWLIST_SERVER = re.compile(
     re.IGNORECASE,
 )
 
+_ALLOWLIST_KNOWLEDGE_GRAPH = re.compile(
+    r"(?:"
+    r"\brto\b|\brpo\b|business\s+(?:service|impact)|dependency\s+path|dependencies"
+    r"|\bincident(?:s)?\b|\bplaybook(?:s)?\b|metric\s+correlations?"
+    r"|who\s+(?:owns|manages|administers)|which\s+team|managed\s+by"
+    r"|agents?\s+(?:installed|missing)|missing\s+(?:qualys|control[\s-]?m|itm|scom)"
+    r"|what\s+workload|what\s+runs\s+on|payment\s+(?:processing|service|dependency)"
+    r"|order\s+(?:processing|service|dependency)"
+    r")",
+    re.IGNORECASE,
+)
+
 _ALLOWLIST_GREETINGS = re.compile(
     r"^\s*(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)"
     r"|thanks?(?:\s+you)?(?:\s+(?:for|so|very)\s+[\w\s]{0,20})?|thank\s+you(?:\s+(?:for|so|very)\s+[\w\s]{0,20})?"
@@ -245,14 +257,23 @@ _ALLOWLIST_GREETINGS = re.compile(
     re.IGNORECASE,
 )
 
+_ALLOWLIST_TICKET_AGENT = re.compile(
+    r"^\s*@agent(?:\s+(?:off|exit))?\s*$",
+    re.IGNORECASE,
+)
+
 
 def _is_clearly_allowed(question: str) -> bool:
     """Return True if the input is obviously a server monitoring question or greeting."""
+    if _ALLOWLIST_TICKET_AGENT.match(question):
+        return True
     # Greetings — exact-ish match
     if _ALLOWLIST_GREETINGS.match(question):
         return True
     # Server monitoring — must mention a metric keyword
     if _ALLOWLIST_METRICS.search(question):
+        return True
+    if _ALLOWLIST_KNOWLEDGE_GRAPH.search(question):
         return True
     # Mentions a server by name (server1, sampleserver3, etc.)
     if _ALLOWLIST_SERVER.search(question):

@@ -47,30 +47,31 @@ def clear_timescaledb():
 
 
 def clear_vectordb():
-    """Delete all collections from ChromaDB."""
+    """Delete all collections from the active vector DB (Qdrant or ChromaDB)."""
     print("🗑️  Clearing Vector DB data...")
-    
+
     try:
-        client = chromadb.HttpClient(
-            host="localhost",
-            port=8000,
-            settings=chromadb.Settings(anonymized_telemetry=False)
-        )
-        
-        collections = ['performance_patterns', 'incident_knowledge', 'normal_patterns']
-        
+        import sys
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import config
+        from vector_store import get_vector_store
+
+        store = get_vector_store()
+        collections = ['performance_patterns', 'incident_knowledge',
+                       'normal_patterns', 'knowledge_base', 'timeseries_patterns']
+
         for collection_name in collections:
             try:
-                client.delete_collection(name=collection_name)
-                print(f"   ✅ Deleted collection: {collection_name}")
+                store.reset_collection(collection_name)
+                print(f"   ✅ Reset collection: {collection_name}")
             except Exception as e:
-                print(f"   ⚠️  Collection {collection_name} doesn't exist or error: {e}")
-        
-        print("✅ Vector DB cleared!\n")
-        
+                print(f"   ⚠️  Collection {collection_name} error: {e}")
+
+        print(f"✅ Vector DB ({config.VECTOR_DB}) cleared!\n")
+
     except Exception as e:
-        print(f"❌ Error connecting to ChromaDB: {e}")
-        print("   Make sure ChromaDB server is running on localhost:8000")
+        print(f"❌ Error connecting to vector DB: {e}")
+        print("   Make sure the configured vector DB (Qdrant/ChromaDB) is running.")
 
 
 if __name__ == "__main__":

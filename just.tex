@@ -1,0 +1,142 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,top=0.58in,bottom=0.58in,left=0.68in,right=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tabularx}
+\usepackage{array}
+
+\definecolor{navy}{HTML}{17324D}
+\definecolor{teal}{HTML}{087E8B}
+\definecolor{body}{HTML}{263442}
+\definecolor{muted}{HTML}{5F6B76}
+\definecolor{rule}{HTML}{C9D4DC}
+
+\hypersetup{
+    colorlinks=true,
+    urlcolor=teal,
+    linkcolor=teal,
+    pdfauthor={Thiruvenkatesan R},
+    pdftitle={Thiruvenkatesan R - AI and Platform Automation Engineer}
+}
+\urlstyle{same}
+
+\titleformat{\section}
+    {\large\bfseries\color{navy}\uppercase}
+    {}{0pt}{}
+    [\vspace{-0.45ex}{\color{teal}\titlerule[1.1pt]}]
+\titlespacing*{\section}{0pt}{9pt}{5pt}
+
+\setlist[itemize]{
+    leftmargin=1.25em,
+    label=\textcolor{teal}{\small\textbullet},
+    itemsep=1.5pt,
+    topsep=3pt,
+    parsep=0pt,
+    partopsep=0pt
+}
+
+\newcommand{\contactsep}{\hspace{0.55em}\textcolor{rule}{\textbar}\hspace{0.55em}}
+\newcommand{\role}[4]{%
+    \textbf{\color{navy}#1}\hfill\textbf{\color{muted}#2}\\[-1pt]
+    \textit{#3}\hfill\textit{\color{muted}#4}\par
+}
+\newcommand{\project}[2]{%
+    \textbf{\color{navy}#1}\hfill\textit{\color{muted}#2}\par
+}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\color{body}
+
+\begin{document}
+
+\begin{center}
+    {\fontsize{24}{27}\selectfont\bfseries\color{navy} THIRUVENKATESAN R}\\[3pt]
+    {\large\bfseries\color{teal} AI Engineer \textbullet\ Platform Automation Engineer}\\[5pt]
+    {\small
+    Namakkal, Tamil Nadu
+    \contactsep +91 63740 29523
+    \contactsep \href{mailto:thiruvenkatesan.madhuravi@gmail.com}{thiruvenkatesan.madhuravi@gmail.com}\\[2pt]
+    \href{https://www.linkedin.com/in/thiruvenkatesan}{linkedin.com/in/thiruvenkatesan}}
+\end{center}
+
+\vspace{-3pt}
+\noindent\textcolor{teal}{\rule{\linewidth}{2.2pt}}
+
+\section*{Professional Profile}
+AI and Platform Automation Engineer with 3+ years of experience delivering enterprise automation across Windows, Linux, databases, middleware and reporting platforms. Built 50+ production solutions and enhanced 300+ workflows, reducing manual effort by more than 80\% and saving 530+ engineering hours per month. Experienced in Python, PowerShell, REST APIs, Agentic AI, RAG and LangGraph, with a focus on reliable infrastructure operations and measurable business outcomes.
+
+\section*{Core Expertise}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{navy}}p{0.19\linewidth}X@{}}
+AI \& GenAI & LangGraph, LangChain, RAG, agentic workflows, prompt engineering, local LLMs, Ollama, Hugging Face, embeddings, MCP, vector databases \\
+Automation & Python, PowerShell, Bash, REST APIs, Microsoft Graph API, WinRM, Paramiko, Selenium \\
+Infrastructure & Windows Server, Linux, middleware, storage, networking, monitoring, discovery, Ignio \\
+Cloud \& DevOps & Docker, Git, Azure, CI/CD \\
+Data \& Reporting & SQL, Power BI, Pandas, NumPy, ETL, SQLite, Oracle, cx\_Oracle \\
+Development & Java, C\#, Groovy, HTML, CSS, PyTest, Postman \\
+\end{tabularx}
+
+\section*{Professional Experience}
+\role{Systems Engineer}{Jul 2022 -- Present}{Tata Consultancy Services}{India}
+\begin{itemize}
+    \item Delivered 50+ production automation solutions across infrastructure, DevOps and reporting environments, reducing repetitive operational work and improving service consistency.
+    \item Enhanced and supported 300+ enterprise automation workflows, strengthening reliability through structured debugging, validation and production issue resolution.
+    \item Reduced manual effort by more than 80\%, generating recurring savings of 530+ engineering hours per month.
+    \item Owned the end-to-end automation lifecycle, from requirements analysis and solution design through testing, deployment, documentation and production support.
+    \item Engineered Windows and Linux patch orchestration using Python, PowerShell, WinRM and Paramiko, including pre-checks, execution tracking and rollback planning.
+    \item Integrated Microsoft Graph API and ITSM services through REST APIs to automate enterprise operations and cross-platform workflows.
+    \item Automated SQL and database operations across SQL Server, Oracle and SQLite, and developed Power BI dashboards for operational reporting and decision support.
+    \item Partnered with Infrastructure, DBA and Application teams on production implementations while mentoring engineers and sharing automation practices.
+\end{itemize}
+
+\section*{Selected Projects}
+\project{ServerSense AI}{Agentic infrastructure operations platform}
+\begin{itemize}
+    \item Developing a multi-agent platform that investigates infrastructure incidents, correlates operational evidence and produces root cause analysis and remediation plans.
+    \item Implementing RAG-based knowledge retrieval, local LLM integration and guarded workflows for private, context-aware infrastructure assistance.
+\end{itemize}
+
+\project{Enterprise Infrastructure Automation}{Production automation portfolio}
+\begin{itemize}
+    \item Built automation for Windows and Linux patching, access point recovery through PoE reset workflows, Control-M optimization and cloud resource operations.
+    \item Connected browser, database, Microsoft Graph and ITSM workflows to reduce manual handoffs across enterprise support processes.
+\end{itemize}
+
+\vspace{3pt}
+\project{Proxara Shield}{AI-powered Android security concept}
+\begin{itemize}
+    \item Designed an Android security product concept focused on identifying suspicious SMS activity and improving UPI transaction awareness.
+    \item Developed the product strategy, brand direction and entrepreneurship pitch, earning first prize in the RYLA Entrepreneurship Competition.
+\end{itemize}
+
+\section*{Leadership \& Recognition}
+\begin{tabularx}{\linewidth}{@{}X X@{}}
+\textbf{Leadership} & \textbf{Awards} \\
+Blood Donation Chair, Rotaract Club of Salem Gugai (Jul 2026 -- Present) & First Prize, RYLA Entrepreneurship Competition \\
+Club Service Director, Rotaract Club of Salem Gugai (Jun 2025 -- Jun 2026) & Fly to Singapore Award \\
+Mentor and knowledge-sharing contributor at TCS & On-the-Spot Award, Tata Consultancy Services \\
+& INSPIRE State-Level Science Exhibition Award \\
+& Second Prize, State-Level JAM Competition \\
+\end{tabularx}
+
+\section*{Education}
+\textbf{\color{navy}Bachelor of Engineering in Electronics and Communication Engineering}
+\hfill\textbf{\color{teal}CGPA: 8.7}\\[-1pt]
+\textit{Muthayammal College of Engineering, Anna University}
+
+\section*{Certifications}
+\begin{itemize}
+    \item Machine Learning, Data Science and Generative AI with Python
+    \item Complete Python Bootcamp: From Zero to Hero in Python
+    \item Data Science Bootcamp
+\end{itemize}
+
+\end{document}

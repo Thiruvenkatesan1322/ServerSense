@@ -1,40 +1,41 @@
 <!doctype html>
 {% load static %}
-<html lang="en" class="h-full scroll-smooth">
+<html lang="en" class="h-full scroll-smooth light" data-theme="hum">
  <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="AI Performance Monitoring — Hybrid Architecture combining deterministic Python with LLM intelligence for server metric analysis.">
-  <title>AI Performance Monitoring</title>
+  <meta name="description" content="ServerSense AI operational intelligence — evidence-grounded server analytics, temporal pattern memory, forecasts, incident episodes, and GPT-4o guidance.">
+  <title>ServerSense AI | Operational Intelligence</title>
   {% load static %}
   <script src="{% static 'js/theme.js' %}"></script>
   <script src="{% static 'js/tailwind-3.4.17.js' %}"></script>
   <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <link href="{% static 'css/hum-home.css' %}" rel="stylesheet">
   <style>
     :root {
-      --bg-primary: #0a0e1a;
-      --surface: #111827;
-      --text-primary: #e2e8f0;
-      --accent-blue: #3b82f6;
-      --accent-secondary: #8b5cf6;
+      --bg-primary: oklch(97% 0.012 95);
+      --surface: oklch(97% 0.012 95);
+      --text-primary: oklch(20% 0.012 250);
+      --accent-blue: oklch(66% 0.18 235);
+      --accent-secondary: oklch(68% 0.24 18);
     }
     html { font-family: 'Plus Jakarta Sans', sans-serif; }
     body { background: var(--bg-primary); color: var(--text-primary); }
 
-    /* Light mode */
-    html.light { --bg-primary: #f8fafc; --surface: #ffffff; --text-primary: #1e293b; }
+    /* Hum stays light and warm even when a saved theme preference is present. */
+    html.light { --bg-primary: var(--color-paper); --surface: var(--color-paper); --text-primary: var(--color-ink); }
     html.light body { background: var(--bg-primary); color: var(--text-primary); }
-    html.light .dark-card { background: #ffffff !important; border-color: #e2e8f0 !important; }
-    html.light .dark-card-inner { background: #f8fafc !important; }
-    html.light .dark-text { color: #1e293b !important; }
-    html.light .dark-text-muted { color: #64748b !important; }
-    html.light .dark-nav { background: rgba(248,250,252,0.9) !important; border-color: #e2e8f0 !important; }
-    html.light .dark-hero-bg { background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 30%, #ecfdf5 60%, #f8fafc 100%) !important; }
-    html.light .dark-section-alt { background: #f1f5f9 !important; }
-    html.light .dark-footer { background: #1e293b !important; }
-    html.light .dark-code { background: #f1f5f9 !important; color: #334155 !important; }
-    html.light .dark-border { border-color: #e2e8f0 !important; }
-    html.light .dark-input { background: #f8fafc !important; border-color: #e2e8f0 !important; color: #1e293b !important; }
+    html.light .dark-card { background: var(--color-paper) !important; border-color: oklch(20% 0.012 250 / 0.1) !important; }
+    html.light .dark-card-inner { background: var(--color-paper-2) !important; }
+    html.light .dark-text { color: var(--color-ink) !important; }
+    html.light .dark-text-muted { color: var(--color-ink-2) !important; }
+    html.light .dark-nav { background: oklch(97% 0.012 95 / 0.92) !important; border-color: oklch(20% 0.012 250 / 0.08) !important; }
+    html.light .dark-hero-bg { background: var(--color-paper) !important; }
+    html.light .dark-section-alt { background: var(--color-paper-2) !important; }
+    html.light .dark-footer { background: var(--band-pear) !important; }
+    html.light .dark-code { background: var(--color-paper-2) !important; color: var(--color-ink-2) !important; }
+    html.light .dark-border { border-color: oklch(20% 0.012 250 / 0.1) !important; }
+    html.light .dark-input { background: var(--color-paper) !important; border-color: oklch(20% 0.012 250 / 0.12) !important; color: var(--color-ink) !important; }
 
     /* Grid pattern */
     .grid-pattern {
@@ -334,102 +335,193 @@
     }
     .breadcrumb span { cursor: pointer; }
     .breadcrumb span:hover { color: #3b82f6; }
+
+    /* Product workflow showcase */
+    .workflow-tab {
+      width:100%; text-align:left; padding:16px; border-radius:12px;
+      border:1px solid rgba(148,163,184,.14); background:rgba(17,24,39,.48);
+      transition:border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .workflow-tab:hover { transform:translateX(3px); border-color:rgba(34,211,238,.4); }
+    .workflow-tab.active { border-color:#22d3ee; background:rgba(8,126,139,.12); }
+    .workflow-tab .workflow-index { color:#22d3ee; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; }
+    .workflow-panel { display:none; }
+    .workflow-panel.active { display:block; animation:fadeInUp .4s ease-out both; }
+    .question-chip {
+      display:flex; align-items:flex-start; gap:10px; padding:12px 14px;
+      border-radius:10px; border:1px solid rgba(148,163,184,.14);
+      background:rgba(17,24,39,.45); color:#cbd5e1; font-size:13px;
+      transition:all .2s ease; cursor:pointer;
+    }
+    .question-chip:hover { border-color:rgba(34,211,238,.45); background:rgba(8,126,139,.1); transform:translateY(-2px); }
+    html.light .workflow-tab, html.light .question-chip { background:#fff; border-color:#e2e8f0; color:#334155; }
+    html.light .workflow-tab.active { background:#ecfeff; border-color:#0891b2; }
   </style>
   <style>body { box-sizing: border-box; }</style>
  </head>
- <body class="h-full"><!-- Scroll Progress Bar -->
+ <body class="h-full hum-home"><!-- Scroll Progress Bar -->
   <div id="scroll-progress"></div><!-- Particles Container -->
   <div id="particles-container" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 0;"></div><!-- Sticky CTA Button -->
-  <div id="sticky-cta"><a id="sticky-chatbot" href="/chatbot/" class="flex items-center gap-2 px-5 py-3 rounded-full font-semibold text-white shadow-lg hover:scale-110 transition-transform" style="background: linear-gradient(135deg, #0f766e, #10b981);">
+  <div id="sticky-cta"><a id="sticky-chatbot" href="/chatbot/" class="btn btn--cyan btn--sm">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
      <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
     </svg> Go to Chatbot </a>
   </div>
   <div id="app-root" class="w-full h-full overflow-auto relative" style="z-index: 1;"><!-- Navigation -->
-   <nav id="main-nav" class="dark-nav fixed top-0 left-0 right-0 z-50 border-b border-white/5 backdrop-blur-xl" style="background:rgba(10,14,26,0.85);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+   <nav id="main-nav" class="hum-nav">
+    <div class="hum-shell">
      <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-2">
-       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-        <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+       <div class="hum-logo-mark">
+        <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
          <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
         </svg>
-       </div><span class="dark-text font-bold text-lg tracking-tight" style="color:#e2e8f0;">ServerSense AI</span>
+       </div><span class="font-semibold text-lg tracking-tight">ServerSense AI</span>
       </div>
-      <div class="hidden md:flex items-center gap-6"><a href="#features" class="nav-link dark-text-muted text-sm hover:text-blue-400 transition-colors" style="color:#94a3b8;">Features</a> <a href="#comparison" class="nav-link dark-text-muted text-sm hover:text-blue-400 transition-colors" style="color:#94a3b8;">Comparison</a> <a href="#architecture" class="nav-link dark-text-muted text-sm hover:text-blue-400 transition-colors" style="color:#94a3b8;">Architecture</a> <a href="#rag-pipeline" class="nav-link dark-text-muted text-sm hover:text-blue-400 transition-colors" style="color:#94a3b8;">RAG</a> <a href="#tech-stack" class="nav-link dark-text-muted text-sm hover:text-blue-400 transition-colors" style="color:#94a3b8;">Stack</a>
-       <div class="flex items-center gap-2 pl-4 border-l border-white/10"><button id="theme-toggle" class="p-2 rounded-lg border border-white/10 dark-border hover:border-blue-500/50 transition-colors" aria-label="Toggle dark mode">
-         <svg id="theme-icon-dark" class="w-4 h-4" style="color:#94a3b8;" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
-          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-         </svg>
-         <svg id="theme-icon-light" class="w-4 h-4 hidden" style="color:#94a3b8;" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
-          <circle cx="12" cy="12" r="5" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-         </svg></button>
+      <div class="hidden md:flex items-center gap-6"><a href="#showcase" class="nav-link">Product Tour</a> <a href="#features" class="nav-link">Capabilities</a> <a href="#architecture" class="nav-link">Architecture</a> <a href="#rag-pipeline" class="nav-link">Evidence</a> <a href="/analytics/" class="nav-link nav-link--accent">Intelligence</a> <a href="/dashboard/" class="nav-link">Dashboard</a> <a href="/how-it-works/" class="nav-link">How it works</a>
+       <div class="flex items-center gap-2 pl-4 border-l" style="border-color: oklch(20% 0.012 250 / 0.12);">
          {% if user.is_authenticated %}
-         <a href="/auth/logout/" class="px-3 py-2 rounded-lg border border-white/10 dark-border hover:border-red-500/50 transition-colors text-xs" style="color:#94a3b8;" title="Logout {{ user.username }}">Logout</a>
+         <a href="/auth/logout/" class="btn btn--outline btn--sm" title="Logout {{ user.username }}">Logout</a>
          {% else %}
-         <a href="/auth/login/" class="px-3 py-2 rounded-lg border border-white/10 dark-border hover:border-emerald-500/50 transition-colors text-xs" style="color:#94a3b8;">Login</a>
+         <a href="/auth/login/" class="btn btn--soft btn--sm">Login</a>
          {% endif %}
        </div>
-      </div><!-- Mobile menu button --> <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg border border-white/10 dark-border" aria-label="Open menu">
-       <svg class="w-5 h-5" style="color:#94a3b8;" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+      </div><!-- Mobile menu button --> <button id="mobile-menu-btn" class="md:hidden p-2 rounded-xl border" style="border-color: oklch(20% 0.012 250 / 0.12);" aria-label="Open menu">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
         <path d="M3 12h18M3 6h18M3 18h18" />
        </svg></button>
      </div>
     </div><!-- Mobile menu -->
-    <div id="mobile-menu" class="hidden md:hidden border-t border-white/5 dark-border" style="background:rgba(10,14,26,0.95);">
-     <div class="px-4 py-3 space-y-2"><a href="#features" class="block py-2 text-sm dark-text-muted" style="color:#94a3b8;">Features</a> <a href="#comparison" class="block py-2 text-sm dark-text-muted" style="color:#94a3b8;">Comparison</a> <a href="#architecture" class="block py-2 text-sm dark-text-muted" style="color:#94a3b8;">Architecture</a> <a href="#rag-pipeline" class="block py-2 text-sm dark-text-muted" style="color:#94a3b8;">RAG</a> <a href="#tech-stack" class="block py-2 text-sm dark-text-muted" style="color:#94a3b8;">Stack</a>
+    <div id="mobile-menu" class="hidden md:hidden border-t">
+    <div class="hum-shell py-3 space-y-2"><a href="#showcase" class="block py-2 text-sm nav-link">Product Tour</a> <a href="#features" class="block py-2 text-sm nav-link">Capabilities</a> <a href="#architecture" class="block py-2 text-sm nav-link">Architecture</a> <a href="#rag-pipeline" class="block py-2 text-sm nav-link">Evidence</a> <a href="/analytics/" class="block py-2 text-sm nav-link nav-link--accent">Operational Intelligence</a> <a href="/dashboard/" class="block py-2 text-sm nav-link">Dashboard</a> <a href="/how-it-works/" class="block py-2 text-sm nav-link">How it works</a>
      </div>
     </div>
    </nav><!-- Hero Section -->
-   <header id="hero" class="dark-hero-bg relative overflow-hidden grid-pattern" style="background: linear-gradient(135deg, #0a0e1a 0%, #0f172a 30%, #0a1628 60%, #0a0e1a 100%); padding-top: 96px; padding-bottom: 80px;"><!-- Animated orbs -->
-    <div class="orb animate-float" style="width:400px;height:400px;background:rgba(59,130,246,0.08);top:10%;left:-5%;"></div>
-    <div class="orb animate-float" style="width:300px;height:300px;background:rgba(139,92,246,0.06);top:60%;right:-5%;animation-delay:2s;"></div>
-    <div class="orb animate-float" style="width:200px;height:200px;background:rgba(16,185,129,0.05);bottom:10%;left:40%;animation-delay:4s;"></div>
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center"><!-- Badge -->
-     <div class="animate-fade-in-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-blue-500/20 mb-8" style="background:rgba(59,130,246,0.08);"><span class="w-2 h-2 rounded-full bg-green-400" style="animation: pulse-glow 2s infinite;"></span> <span class="text-xs font-medium code-font" style="color:#94a3b8;">Offline System · Open Source · Production Ready · Zero API Costs</span>
+  <header id="hero" class="hum-hero">
+    <div class="hum-shell hum-hero__grid">
+     <div class="animate-fade-in-up">
+      <p class="mono-label mb-4">Live June dataset · 10 servers · evidence-grounded</p>
+      <h1 id="hero-headline" class="hum-hero__title mb-5">ServerSense AI <em class="hl hl-cyan">operational intelligence</em></h1>
+      <p id="hero-subheadline" class="text-lg sm:text-xl max-w-xl mb-8 leading-relaxed dark-text-muted">Deterministic analytics, <span class="font-medium hl hl-cyan">temporal pattern memory</span>, and GPT-4o reasoning for evidence-backed infrastructure decisions.</p>
+      <div class="flex flex-col sm:flex-row items-start gap-3">
+       <a id="hero-primary-cta" href="/chatbot/" class="btn">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg> Launch AI Chatbot
+       </a>
+       <a href="/analytics/" class="btn btn--soft">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9m5 10V5m5 14v-7m5 7V3" />
+        </svg> Open Intelligence Workspace
+       </a>
+       <a href="/how-it-works/" class="btn btn--outline">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg> How it works
+       </a>
+      </div>
      </div>
-     <h1 id="hero-headline" class="animate-fade-in-up stagger-1 dark-text text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight leading-tight mb-6" style="color:#e2e8f0;">ServerSense AI<br><span class="bg-gradient-to-r from-blue-400 via-purple-400 to-emerald-400 bg-clip-text text-transparent">Performance Monitoring</span></h1>
-     <p id="hero-subheadline" class="animate-fade-in-up stagger-2 dark-text-muted text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed" style="color:#94a3b8;">Hybrid Architecture: <span class="font-semibold" style="color:#3b82f6;">Deterministic Python</span> + <span class="font-semibold" style="color:#8b5cf6;">LLM Intelligence</span></p>
-     <div class="animate-fade-in-up stagger-3 flex flex-col sm:flex-row items-center justify-center gap-4"><a href="/chatbot/" class="group flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-white transition-all hover:scale-105 shadow-lg hover:shadow-xl" style="background:linear-gradient(135deg,#0f766e,#10b981); box-shadow: 0 4px 20px rgba(16,185,129,0.3);">
-       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-       </svg> Launch AI Chatbot </a> <a href="#features" class="group flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-all hover:scale-105" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6);">
-       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-       </svg> Explore Features </a>
-     </div><!-- Terminal snippet -->
-     <div class="animate-fade-in-up stagger-5 mt-16 max-w-2xl mx-auto">
-      <div class="dark-card rounded-2xl border border-white/10 overflow-hidden" style="background:rgba(10,14,26,0.95); box-shadow: 0 0 80px rgba(59,130,246,0.12), 0 0 160px rgba(139,92,246,0.06);">
-       <div class="flex items-center gap-2 px-4 py-3 border-b border-white/5" style="background:rgba(17,24,39,0.8);">
-        <div class="w-3 h-3 rounded-full" style="background:#ef4444;"></div>
-        <div class="w-3 h-3 rounded-full" style="background:#f59e0b;"></div>
-        <div class="w-3 h-3 rounded-full" style="background:#10b981;"></div>
-        <span class="ml-2 text-xs code-font" style="color:#4b5563;">serversense &mdash; bash</span>
+     <div class="hum-hero__panel animate-slide-in-right stagger-2">
+      <p class="mono-label mb-3">Platform snapshot</p>
+      <div class="hum-stat-grid">
+       <div class="hum-stat hum-card--pear hum-card rounded-2xl"><div class="hum-stat__num stat-value" data-target="10">0</div><div class="text-xs mt-1 dark-text-muted">Production servers</div></div>
+       <div class="hum-stat hum-card--cyan hum-card rounded-2xl"><div class="hum-stat__num stat-value" data-target="28800">0</div><div class="text-xs mt-1 dark-text-muted">Hourly analytics rows</div></div>
+       <div class="hum-stat hum-card--coral hum-card rounded-2xl"><div class="hum-stat__num stat-value" data-target="1500">0</div><div class="text-xs mt-1 dark-text-muted">Pattern vectors</div></div>
+       <div class="hum-stat hum-card--mint hum-card rounded-2xl"><div class="hum-stat__num stat-value" data-target="300">0</div><div class="text-xs mt-1 dark-text-muted">Daily summaries</div></div>
+       <div class="hum-stat hum-card--lav hum-card rounded-2xl col-span-2 sm:col-span-1"><div class="hum-stat__num text-xl sm:text-2xl">1024-d</div><div class="text-xs mt-1 dark-text-muted">Local embeddings</div></div>
+       <div class="hum-stat hum-card--pear hum-card rounded-2xl"><div class="hum-stat__num stat-value" data-target="6" style="color: var(--color-accent-3);">0</div><div class="text-xs mt-1 dark-text-muted">Known incidents</div></div>
+      </div>
+     </div>
+    </div>
+  </header><!-- Current platform snapshot -->
+  <section id="platform-now" class="section--band section--cyan">
+   <div class="hum-shell">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-10 reveal">
+    <div><p class="mono-label mb-3">Live platform</p><h2 class="text-3xl sm:text-4xl font-semibold tracking-tight">From telemetry to <em class="hl">evidence-backed action</em>.</h2><p class="dark-text-muted mt-3 max-w-3xl">June 2026 operational data is fully indexed across TimescaleDB and Qdrant, with deterministic routing for baseline, forecast, recurrence, episode, and root-cause questions.</p></div>
+    <div class="flex flex-wrap gap-3"><a href="/analytics/" class="btn btn--cyan btn--sm">Operational Intelligence</a></div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-4 reveal">
+    <div class="hum-card hum-card--pear rounded-2xl p-5"><div class="hum-stat__num stat-value" data-target="10" style="color:var(--color-accent-2-deep);">0</div><div class="text-xs mt-1 dark-text-muted">Production servers</div></div>
+    <div class="hum-card hum-card--cyan rounded-2xl p-5"><div class="hum-stat__num stat-value" data-target="28800" style="color:var(--color-accent-2-deep);">0</div><div class="text-xs mt-1 dark-text-muted">Hourly analytics rows</div></div>
+    <div class="hum-card hum-card--lav rounded-2xl p-5"><div class="hum-stat__num stat-value" data-target="1500" style="color:var(--color-lavender);">0</div><div class="text-xs mt-1 dark-text-muted">Temporal pattern vectors</div></div>
+    <div class="hum-card hum-card--mint rounded-2xl p-5"><div class="hum-stat__num stat-value" data-target="300" style="color:var(--color-mint);">0</div><div class="text-xs mt-1 dark-text-muted">Daily summary vectors</div></div>
+    <div class="hum-card hum-card--pear rounded-2xl p-5"><div class="hum-stat__num text-xl">1024-d</div><div class="text-xs mt-1 dark-text-muted">Local embeddings</div></div>
+    <div class="hum-card hum-card--coral rounded-2xl p-5"><div class="hum-stat__num stat-value" data-target="6" style="color:var(--color-accent-3);">0</div><div class="text-xs mt-1 dark-text-muted">Known incidents</div></div>
+    </div>
+   </div>
+  </section><!-- Product workflow showcase -->
+  <section id="showcase" class="relative py-20 sm:py-28" style="background:rgba(17,24,39,.26);">
+   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-[0.78fr_1.22fr] gap-10 lg:gap-14 items-start">
+     <div class="reveal lg:sticky lg:top-24">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold code-font mb-4" style="background:rgba(244,114,182,.1);color:#f472b6;">PRODUCT TOUR</span>
+      <h2 class="dark-text text-3xl sm:text-4xl font-bold mb-4" style="color:#e2e8f0;">One workflow from signal to action.</h2>
+      <p class="dark-text-muted mb-8 leading-relaxed" style="color:#94a3b8;">Explore the platform by what operators need to accomplish—not by its internal components.</p>
+      <div class="space-y-3" role="tablist" aria-label="ServerSense workflows">
+       <button class="workflow-tab active" data-workflow="observe" role="tab" aria-selected="true"><span class="workflow-index">01 · OBSERVE</span><div class="dark-text font-bold mt-1" style="color:#e2e8f0;">Know what is happening</div><div class="text-xs mt-1" style="color:#94a3b8;">Exact metrics, trends, fleet comparison and health.</div></button>
+       <button class="workflow-tab" data-workflow="investigate" role="tab" aria-selected="false"><span class="workflow-index">02 · INVESTIGATE</span><div class="dark-text font-bold mt-1" style="color:#e2e8f0;">Understand why it matters</div><div class="text-xs mt-1" style="color:#94a3b8;">Baselines, episodes, recurrence, evidence and root cause.</div></button>
+       <button class="workflow-tab" data-workflow="act" role="tab" aria-selected="false"><span class="workflow-index">03 · ACT</span><div class="dark-text font-bold mt-1" style="color:#e2e8f0;">Decide what to do next</div><div class="text-xs mt-1" style="color:#94a3b8;">Forecasts, ETA, playbooks, exports and learning feedback.</div></button>
+      </div>
+     </div>
+
+     <div class="reveal">
+      <div id="workflow-observe" class="workflow-panel active" role="tabpanel">
+       <div class="dark-card rounded-2xl border border-white/5 p-6 sm:p-8" style="background:rgba(17,24,39,.68);">
+        <div class="flex items-start justify-between gap-4 mb-6"><div><div class="text-xs code-font mb-2" style="color:#22d3ee;">OBSERVE · DETERMINISTIC FACTS</div><h3 class="dark-text text-2xl font-bold" style="color:#e2e8f0;">Four metrics. Ten servers. One operational view.</h3></div><a href="/analytics/" class="px-3 py-2 rounded-lg text-xs font-bold" style="background:rgba(59,130,246,.12);color:#60a5fa;">Open intelligence</a></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+         <div class="rounded-xl p-4" style="background:rgba(59,130,246,.08);"><div class="font-bold" style="color:#60a5fa;">CPU</div><div class="text-xs mt-1" style="color:#94a3b8;">Usage · wait · saturation</div></div>
+         <div class="rounded-xl p-4" style="background:rgba(139,92,246,.08);"><div class="font-bold" style="color:#a78bfa;">Memory</div><div class="text-xs mt-1" style="color:#94a3b8;">Pressure · swap · growth</div></div>
+         <div class="rounded-xl p-4" style="background:rgba(245,158,11,.08);"><div class="font-bold" style="color:#fbbf24;">Disk</div><div class="text-xs mt-1" style="color:#94a3b8;">Busy · read · write</div></div>
+         <div class="rounded-xl p-4" style="background:rgba(16,185,129,.08);"><div class="font-bold" style="color:#34d399;">Network</div><div class="text-xs mt-1" style="color:#94a3b8;">RX · TX · spikes</div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <a class="question-chip" href="/chatbot/?q=Show%20CPU%20performance%20for%20prod-server-02%20on%20June%2013."><span style="color:#22d3ee;">→</span><span>Show CPU performance for prod-server-02 on June 13.</span></a>
+         <a class="question-chip" href="/chatbot/?q=Compare%20CPU%20usage%20across%20all%20servers."><span style="color:#22d3ee;">→</span><span>Compare CPU usage across all servers.</span></a>
+         <a class="question-chip" href="/chatbot/?q=Show%20the%20memory%20trend%20for%20prod-server-04%20from%20June%2010%20to%20June%2020."><span style="color:#22d3ee;">→</span><span>Show memory trend for prod-server-04.</span></a>
+         <a class="question-chip" href="/chatbot/?q=What%20is%20the%20health%20score%20of%20prod-server-08%3F"><span style="color:#22d3ee;">→</span><span>What is the health score of prod-server-08?</span></a>
+        </div>
        </div>
-       <div class="p-5 sm:p-6 text-left code-font text-sm leading-relaxed" style="color:#94a3b8;">
-        <div class="terminal-line" style="animation-delay:0s;"><span style="color:#10b981;">$</span> <span style="color:#e2e8f0;">python serversense.py --query</span></div>
-        <div class="terminal-line" style="animation-delay:0.3s;"><span style="color:#8b5cf6;">ServerSense AI</span> <span style="color:#64748b;">v2.1</span> <span style="color:#64748b;">&mdash;</span> <span style="color:#94a3b8;">Initialising...</span></div>
-        <div class="terminal-line" style="animation-delay:0.5s;"><span style="color:#94a3b8;">Loading Ollama</span> <span style="color:#f59e0b;">(gemma3:1b-it-q4_K_M)</span><span style="color:#94a3b8;">...</span></div>
-        <div class="terminal-line" style="animation-delay:0.7s;"><span style="color:#10b981;">&#10003;</span> <span style="color:#e2e8f0;">Model ready.</span> <span style="color:#64748b;">Embedding:</span> <span style="color:#06b6d4;">nomic-embed-text</span></div>
-        <div class="terminal-line" style="animation-delay:0.9s;"><span style="color:#10b981;">&#10003;</span> <span style="color:#e2e8f0;">ChromaDB connected</span> <span style="color:#64748b;">(3 collections)</span></div>
-        <div class="terminal-line" style="animation-delay:1.1s;"><span style="color:#10b981;">&#10003;</span> <span style="color:#e2e8f0;">TimescaleDB connected</span> <span style="color:#64748b;">(6 tables)</span></div>
-        <div class="terminal-line" style="animation-delay:1.4s;">&nbsp;</div>
-        <div class="terminal-line" style="animation-delay:1.6s;"><span style="color:#10b981;">&gt;</span> <span style="color:#f59e0b;">"high CPU on prod-server-01 last 2h?"</span></div>
-        <div class="terminal-line" style="animation-delay:1.9s;">&nbsp;</div>
-        <div class="terminal-line" style="animation-delay:2.1s;"><span style="color:#3b82f6;">Intent:</span> <span style="color:#e2e8f0;">cpu_analysis</span> <span style="color:#64748b;">|</span> <span style="color:#3b82f6;">Server:</span> <span style="color:#e2e8f0;">prod-server-01</span></div>
-        <div class="terminal-line" style="animation-delay:2.3s;"><span style="color:#94a3b8;">Routing &rarr; deterministic Python engine...</span></div>
-        <div class="terminal-line" style="animation-delay:2.6s;">&nbsp;</div>
-        <div class="terminal-line" style="animation-delay:2.8s;"><span style="color:#e2e8f0;">Avg CPU:</span> <span style="color:#ef4444; font-weight:700;">87.3%</span> <span style="color:#64748b;">&mdash;</span> <span style="color:#ef4444; font-weight:700;">CRITICAL</span> <span style="color:#94a3b8;">threshold exceeded</span></div>
-        <div class="terminal-line" style="animation-delay:3.0s;"><span style="color:#e2e8f0;">Peak:</span> <span style="color:#f59e0b; font-weight:700;">96.1%</span> <span style="color:#64748b;">@ 14:32 UTC</span> <span style="color:#64748b;">&mdash;</span> <span style="color:#f59e0b;">3 spikes detected</span></div>
-        <div class="terminal-line" style="animation-delay:3.2s;"><span style="color:#8b5cf6;">ChromaDB:</span> <span style="color:#e2e8f0;">2 similar incidents matched</span> <span style="color:#8b5cf6;">(82%)</span></div>
-        <div class="terminal-line" style="animation-delay:3.4s;"><span style="color:#10b981;">AI Insight:</span> <span style="color:#e2e8f0;">Likely runaway cron &mdash; check /proc/</span></div>
-        <div class="terminal-line" style="animation-delay:3.7s;">&nbsp;</div>
-        <div class="terminal-line" style="animation-delay:3.9s;"><span style="color:#10b981;">$</span> <span style="display:inline-block;width:8px;height:16px;background:#10b981;animation:blink 1s step-end infinite;vertical-align:middle;"></span></div>
+      </div>
+
+      <div id="workflow-investigate" class="workflow-panel" role="tabpanel">
+       <div class="dark-card rounded-2xl border border-white/5 p-6 sm:p-8" style="background:rgba(17,24,39,.68);">
+        <div class="flex items-start justify-between gap-4 mb-6"><div><div class="text-xs code-font mb-2" style="color:#f472b6;">INVESTIGATE · EVIDENCE + MEMORY</div><h3 class="dark-text text-2xl font-bold" style="color:#e2e8f0;">See the episode, precedent and measured driver.</h3></div><a href="/analytics/" class="px-3 py-2 rounded-lg text-xs font-bold" style="background:rgba(8,126,139,.15);color:#22d3ee;">Open intelligence</a></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7">
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Time-aware baseline</div><div class="text-xs mt-1" style="color:#94a3b8;">Morning, afternoon, evening, night, weekday and hour distributions.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Incident episodes</div><div class="text-xs mt-1" style="color:#94a3b8;">Adjacent anomalies grouped by duration, peak and severity.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Temporal recurrence</div><div class="text-xs mt-1" style="color:#94a3b8;">Frequency, first/last occurrence and similar historical windows.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Lead / lag root cause</div><div class="text-xs mt-1" style="color:#94a3b8;">Measured cross-metric relationships without inventing process causes.</div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <a class="question-chip" href="/chatbot/?q=Is%2060%25%20CPU%20normal%20for%20prod-server-02%20in%20the%20afternoon%3F"><span style="color:#f472b6;">→</span><span>Is 60% CPU normal in the afternoon?</span></a>
+         <a class="question-chip" href="/chatbot/?q=Is%20the%20afternoon%20CPU%20spike%20happening%20again%20on%20prod-server-02%3F"><span style="color:#f472b6;">→</span><span>Is the afternoon CPU spike recurring?</span></a>
+         <a class="question-chip" href="/chatbot/?q=Show%20CPU%20incident%20episodes%20for%20prod-server-02."><span style="color:#f472b6;">→</span><span>Show grouped CPU incident episodes.</span></a>
+         <a class="question-chip" href="/chatbot/?q=What%20is%20driving%20CPU%20pressure%20on%20prod-server-02%3F"><span style="color:#f472b6;">→</span><span>What is driving CPU pressure?</span></a>
+        </div>
+       </div>
+      </div>
+
+      <div id="workflow-act" class="workflow-panel" role="tabpanel">
+       <div class="dark-card rounded-2xl border border-white/5 p-6 sm:p-8" style="background:rgba(17,24,39,.68);">
+        <div class="flex items-start justify-between gap-4 mb-6"><div><div class="text-xs code-font mb-2" style="color:#fbbf24;">ACT · CONTROLLED RESPONSE</div><h3 class="dark-text text-2xl font-bold" style="color:#e2e8f0;">Move from risk to a governed next step.</h3></div><a href="/capacity/" class="px-3 py-2 rounded-lg text-xs font-bold" style="background:rgba(245,158,11,.12);color:#fbbf24;">Open capacity</a></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7">
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Forecast + threshold ETA</div><div class="text-xs mt-1" style="color:#94a3b8;">Seasonality-aware projections with confidence ranges.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Recommendation playbooks</div><div class="text-xs mt-1" style="color:#94a3b8;">Diagnose, act, verify, rollback, risk and approval boundary.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Operational outputs</div><div class="text-xs mt-1" style="color:#94a3b8;">Interactive charts, CSV exports, PDF reports and daily digest.</div></div>
+         <div class="rounded-xl border border-white/5 p-4"><div class="font-bold" style="color:#e2e8f0;">Operator learning loop</div><div class="text-xs mt-1" style="color:#94a3b8;">Helpful, wrong match and resolution-outcome feedback.</div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         <a class="question-chip" href="/chatbot/?q=When%20will%20prod-server-04%20memory%20reach%2090%25%3F"><span style="color:#fbbf24;">→</span><span>When will memory reach 90%?</span></a>
+         <a class="question-chip" href="/chatbot/?q=What%20should%20I%20do%20about%20recurring%20CPU%20spikes%20on%20prod-server-02%3F"><span style="color:#fbbf24;">→</span><span>What should I do about recurring CPU spikes?</span></a>
+         <a class="question-chip" href="/chatbot/?q=How%20do%20I%20troubleshoot%20memory%20pressure%20on%20prod-server-04%3F"><span style="color:#fbbf24;">→</span><span>How do I troubleshoot memory pressure?</span></a>
+         <a class="question-chip" href="/chatbot/?q=Generate%20a%20PDF%20performance%20report%20for%20prod-server-04."><span style="color:#fbbf24;">→</span><span>Generate a PDF performance report.</span></a>
+        </div>
        </div>
       </div>
      </div>
     </div>
-   </header><!-- Before/After Comparison Section -->
+   </div>
+  </section><!-- Before/After Comparison Section -->
    <section id="comparison" class="relative py-20 sm:py-28">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
      <div class="text-center mb-16 reveal"><span class="inline-block px-3 py-1 rounded-full text-xs font-semibold code-font mb-4" style="background:rgba(245,158,11,0.1); color:#f59e0b;">COMPARISON</span>
@@ -440,7 +532,7 @@
       <div class="reveal dark-card rounded-2xl border border-white/5 p-6" style="background:rgba(17,24,39,0.6);">
        <h3 class="dark-text font-bold text-lg mb-4" style="color:#ef4444;">❌ Pure Deterministic</h3>
        <ul class="space-y-3 text-sm" style="color:#94a3b8;">
-        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>100% factual, no hallucinations</span></li>
+        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Predictable calculations from explicit rules</span></li>
         <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>Limited to predefined rules</span></li>
         <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>No contextual intelligence</span></li>
         <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>Hard to extend with new insights</span></li>
@@ -452,15 +544,15 @@
         <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Contextually intelligent</span></li>
         <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Flexible &amp; extensible</span></li>
         <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>Hallucinations &amp; inconsistencies</span></li>
-        <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>High API costs (€0 → €1000+/mo)</span></li>
+        <li class="flex items-start gap-2"><span style="color:#ef4444; flex-shrink: 0;">✗</span> <span>Usage-based cost and provider dependency</span></li>
        </ul>
       </div><!-- ServerSense AI -->
       <div class="reveal stagger-2 dark-card rounded-2xl border border-white/5 p-6 ring-2 ring-green-500/30" style="background:rgba(17,24,39,0.6);">
        <h3 class="dark-text font-bold text-lg mb-4" style="color:#10b981;">✅ ServerSense AI Hybrid</h3>
        <ul class="space-y-3 text-sm" style="color:#94a3b8;">
-        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>100% factual core (Python)</span></li>
+        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Deterministic calculations and evidence citations</span></li>
         <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Contextual intelligence (LLM layer)</span></li>
-        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>€0 API costs (offline)</span></li>
+        <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Local embeddings with provider-controlled reasoning</span></li>
         <li class="flex items-start gap-2"><span style="color:#10b981; flex-shrink: 0;">✓</span> <span>Best of both worlds</span></li>
        </ul>
       </div>
@@ -477,10 +569,10 @@
        </thead>
        <tbody>
         <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-         <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">Accuracy</td>
-         <td class="text-center py-3 px-4"><span style="color:#10b981;">100%</span></td>
-         <td class="text-center py-3 px-4"><span style="color:#ef4444;">70-85%</span></td>
-         <td class="text-center py-3 px-4"><span style="color:#10b981; font-weight: bold;">100%</span></td>
+         <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">Answer assurance</td>
+         <td class="text-center py-3 px-4"><span style="color:#10b981;">Rule-bound</span></td>
+         <td class="text-center py-3 px-4"><span style="color:#ef4444;">Variable</span></td>
+         <td class="text-center py-3 px-4"><span style="color:#10b981; font-weight: bold;">Cited + validated</span></td>
         </tr>
         <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
          <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">Contextual Intelligence</td>
@@ -489,10 +581,10 @@
          <td class="text-center py-3 px-4"><span style="color:#10b981; font-weight: bold;">✓</span></td>
         </tr>
         <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-         <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">API Costs</td>
-         <td class="text-center py-3 px-4"><span style="color:#10b981;">€0</span></td>
-         <td class="text-center py-3 px-4"><span style="color:#ef4444;">€500-1000/mo</span></td>
-         <td class="text-center py-3 px-4"><span style="color:#10b981; font-weight: bold;">€0</span></td>
+         <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">Cost Model</td>
+         <td class="text-center py-3 px-4"><span style="color:#10b981;">Local compute</span></td>
+         <td class="text-center py-3 px-4"><span style="color:#ef4444;">Usage based</span></td>
+         <td class="text-center py-3 px-4"><span style="color:#10b981; font-weight: bold;">Hybrid controlled</span></td>
         </tr>
         <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
          <td class="py-3 px-4 dark-text-muted" style="color:#94a3b8;">Extensibility</td>
@@ -657,8 +749,8 @@
           </div>
           <div>
            <div class="dark-text-muted text-xs font-semibold code-font mb-1" style="color:#94a3b8;">ANOMALY DETECTION</div>
-           <div class="dark-text text-sm" style="color:#e2e8f0;">ChromaDB vector similarity (70% threshold)</div>
-           <p class="text-sm mt-1" style="color:#94a3b8;">Semantic matching with cross-server learning</p>
+           <div class="dark-text text-sm" style="color:#e2e8f0;">Statistical anomalies + Qdrant temporal recall</div>
+           <p class="text-sm mt-1" style="color:#94a3b8;">Time-aware baselines, episode grouping, and cross-server similarity</p>
           </div>
          </div>
          <div class="flex items-start gap-4">
@@ -678,10 +770,10 @@
           <div>
            <div class="dark-text-muted text-xs font-semibold code-font mb-1" style="color:#94a3b8;">COST</div>
            <div class="flex items-center gap-2 mb-1">
-            <div class="dark-text text-sm font-bold" style="color:#10b981;">&euro;0</div>
-            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold code-font" style="background:rgba(16,185,129,0.1);color:#10b981;">100% savings</div>
+            <div class="dark-text text-sm font-bold" style="color:#10b981;">Local vector processing</div>
+            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold code-font" style="background:rgba(16,185,129,0.1);color:#10b981;">NO EMBEDDING QUOTA</div>
            </div>
-           <p class="text-sm" style="color:#94a3b8;">Fully open-source, runs offline on local hardware</p>
+           <p class="text-sm" style="color:#94a3b8;">Embeddings and vector search stay local; GPT-4o is provider-controlled</p>
           </div>
          </div>
          <div class="flex items-start gap-4">
@@ -702,9 +794,9 @@
    </section><!-- Features Section -->
    <section id="features" class="relative py-20 sm:py-28">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-     <div class="text-center mb-16 reveal"><span class="inline-block px-3 py-1 rounded-full text-xs font-semibold code-font mb-4" style="background:rgba(59,130,246,0.1); color:#3b82f6;">CORE FEATURES</span>
-      <h2 class="dark-text text-3xl sm:text-4xl font-bold mb-4" style="color:#e2e8f0;">Why ServerSense AI?</h2>
-      <p class="dark-text-muted max-w-2xl mx-auto" style="color:#94a3b8;">A hybrid approach that gives you the reliability of deterministic code with the intelligence of LLMs.</p>
+     <div class="text-center mb-16 reveal"><p class="mono-label mb-4">Core features</p>
+      <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight mb-4">Why ServerSense AI?</h2>
+      <p class="dark-text-muted max-w-2xl mx-auto">A hybrid approach that gives you the reliability of deterministic code with the intelligence of LLMs.</p>
      </div>
      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <div class="feature-card dark-card reveal stagger-1 group rounded-2xl border border-white/5 p-6 glow-blue" style="background:rgba(17,24,39,0.6);">
@@ -713,12 +805,12 @@
          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
        </div>
-       <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Zero Hallucinations</h3>
-       <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">9 out of 12 intents use pure deterministic Python logic. No LLM guessing — just facts.</p>
+      <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Evidence-Grounded Answers</h3>
+      <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Exact TimescaleDB citations for metric queries and dated Qdrant evidence for historical claims.</p>
        <div class="mt-4 flex items-center gap-2">
         <div class="h-1.5 flex-1 rounded-full overflow-hidden" style="background:rgba(59,130,246,0.1);">
-         <div class="h-full rounded-full" style="width:75%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
-        </div><span class="text-xs font-bold code-font" style="color:#3b82f6;">9/12</span>
+         <div class="h-full rounded-full" style="width:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+        </div><span class="text-xs font-bold code-font" style="color:#3b82f6;">CITED</span>
        </div>
       </div>
       <div class="feature-card dark-card reveal stagger-2 group rounded-2xl border border-white/5 p-6 glow-green" style="background:rgba(17,24,39,0.6);">
@@ -727,9 +819,9 @@
          <path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
        </div>
-       <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Cost Efficient</h3>
-       <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">€0 API costs. Runs fully offline with Ollama — no cloud dependencies or subscriptions.</p>
-       <div class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style="background:rgba(16,185,129,0.1);"><span class="text-xs font-bold code-font" style="color:#10b981;">€0 / month</span>
+      <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Local Semantic Memory</h3>
+      <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Docker Model Runner generates 1024-d embeddings locally; Qdrant stores and searches every pattern without embedding API limits.</p>
+      <div class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style="background:rgba(16,185,129,0.1);"><span class="text-xs font-bold code-font" style="color:#10b981;">LOCAL EMBEDDINGS</span>
        </div>
       </div>
       <div class="feature-card dark-card reveal stagger-3 group rounded-2xl border border-white/5 p-6 glow-purple" style="background:rgba(17,24,39,0.6);">
@@ -738,8 +830,8 @@
          <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
         </svg>
        </div>
-       <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Smart Analysis</h3>
-       <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">12 intent types with multi-tier severity detection — from routine checks to critical alerts.</p>
+      <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Operational Intelligence</h3>
+      <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Time-aware baselines, anomaly episodes, recurrence, lead/lag root cause, forecasts, ETA, and governed playbooks.</p>
        <div class="mt-4 flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(16,185,129,0.1);color:#10b981;">LOW</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(245,158,11,0.1);color:#f59e0b;">MED</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(239,68,68,0.1);color:#ef4444;">CRIT</span>
        </div>
       </div>
@@ -771,9 +863,9 @@
          <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" />
         </svg>
        </div>
-       <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Function Calling</h3>
-       <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">LLM-based tool router selects from 12 available tools — matching questions to the right analysis pipeline.</p>
-       <div class="mt-4 flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">12 Tools</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">LLM Router</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">Auto-Select</span>
+      <h3 class="dark-text font-bold text-lg mb-2" style="color:#e2e8f0;">Resilient Intent Routing</h3>
+      <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">High-signal baseline, forecast, recurrence, episode, and root-cause questions route deterministically—even when the cloud model is unavailable.</p>
+      <div class="mt-4 flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">Deterministic</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">GPT-4o</span> <span class="px-2 py-0.5 rounded text-xs code-font" style="background:rgba(236,72,153,0.1);color:#ec4899;">Fallback-Safe</span>
        </div>
       </div>
      </div>
@@ -825,7 +917,7 @@
             <span style="color:#8b5cf6;">threshold</span> = <span style="color:#f59e0b;">70</span>
            </div>
            <div>
-            <span style="color:#8b5cf6;">baseline</span> = <span style="color:#3b82f6;">chromadb.search</span>(
+            <span style="color:#8b5cf6;">baseline</span> = <span style="color:#3b82f6;">qdrant.search</span>(
            </div>
            <div style="padding-left: 20px;">
             <span style="color:#f59e0b;">query_vector</span>, <span style="color:#10b981;">top_k</span>=<span style="color:#f59e0b;">10</span>)
@@ -852,7 +944,7 @@
             <span style="color:#94a3b8;"># LLM only adds recommendations, not facts</span>
            </div>
            <div>
-            <span style="color:#8b5cf6;">insight</span> = <span style="color:#3b82f6;">ollama.generate</span>(
+            <span style="color:#8b5cf6;">insight</span> = <span style="color:#3b82f6;">llm_client.chat</span>(
            </div>
            <div style="padding-left: 20px;">
             <span style="color:#f59e0b;">f"Recommend action for {severity} alert"</span>)
@@ -907,13 +999,13 @@
           <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>7 LAYERS
         </div>
         <div class="arch-stat-pill" style="background:rgba(139,92,246,0.15);color:#a78bfa;">
-          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>12 INTENTS
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>HIGH-SIGNAL ROUTING
         </div>
         <div class="arch-stat-pill" style="background:rgba(16,185,129,0.15);color:#34d399;">
-          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>9/12 PYTHON-DRIVEN
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>1,500 PATTERNS
         </div>
         <div class="arch-stat-pill" style="background:rgba(245,158,11,0.15);color:#fbbf24;">
-          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>0€ API COST
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>1024-D LOCAL EMBEDDING
         </div>
         <div class="arch-stat-pill" style="background:rgba(236,72,153,0.15);color:#f472b6;">
           <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>12 TOOLS
@@ -1095,18 +1187,18 @@
              <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold" style="background:rgba(245,158,11,0.2);color:#fbbf24;">3</div>
              <div>
               <div class="dark-text font-bold text-sm" style="color:#e2e8f0;">Intent Classification + Tool Router</div>
-              <div class="text-xs mt-0.5" style="color:#94a3b8;">LLM classifies intent → selects from 12 tools → extracts parameters</div>
+              <div class="text-xs mt-0.5" style="color:#94a3b8;">Deterministic high-signal rules → GPT-4o fallback → validated parameters</div>
              </div>
             </div>
             <div class="flex items-center gap-2">
-             <span class="arch-tech-badge" style="background:rgba(245,158,11,0.1);color:#fbbf24;">Ollama</span>
+             <span class="arch-tech-badge" style="background:rgba(245,158,11,0.1);color:#fbbf24;">GPT-4o</span>
              <span class="arch-tech-badge" style="background:rgba(245,158,11,0.1);color:#fbbf24;">T=0.1</span>
              <svg class="w-4 h-4 transition-transform" style="color:#64748b;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
             </div>
            </div>
            <div id="arch-d2" class="arch-detail-panel">
             <div class="mb-3">
-             <div class="text-xs font-semibold mb-2" style="color:#fbbf24;">12 Intent Categories</div>
+             <div class="text-xs font-semibold mb-2" style="color:#fbbf24;">Operational Intent Families</div>
              <div class="flex flex-wrap gap-1.5">
               <span class="arch-stat-pill" style="background:rgba(59,130,246,0.12);color:#60a5fa;">metric</span>
               <span class="arch-stat-pill" style="background:rgba(59,130,246,0.12);color:#60a5fa;">comparison</span>
@@ -1125,7 +1217,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
              <div class="rounded-lg p-3" style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);">
               <div class="text-xs font-semibold mb-1" style="color:#fbbf24;">Model</div>
-              <div class="text-xs" style="color:#94a3b8;">gemma3:1b-it-q4_K_M<br>Custom Modelfile (815 MB)</div>
+              <div class="text-xs" style="color:#94a3b8;">openai/gpt-4o<br>GitHub Models provider</div>
              </div>
              <div class="rounded-lg p-3" style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);">
               <div class="text-xs font-semibold mb-1" style="color:#fbbf24;">Tool Router</div>
@@ -1176,11 +1268,11 @@
              <div class="text-xs font-bold mb-0.5" style="color:#a78bfa;">Python Engine</div>
              <div class="text-[10px] leading-tight" style="color:#94a3b8;">psycopg2 SQL<br>Regex parsing<br>Linear regression</div>
             </div>
-            <!-- ChromaDB -->
+            <!-- Qdrant -->
             <div class="rounded-lg p-3 text-center" style="border:1px solid rgba(16,185,129,0.2); background:rgba(16,185,129,0.05);">
              <svg class="w-6 h-6 mx-auto mb-1.5" style="color:#34d399;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-             <div class="text-xs font-bold mb-0.5" style="color:#34d399;">ChromaDB</div>
-             <div class="text-[10px] leading-tight" style="color:#94a3b8;">nomic-embed (768d)<br>Anomaly detection<br>Incident matching</div>
+             <div class="text-xs font-bold mb-0.5" style="color:#34d399;">Qdrant</div>
+             <div class="text-[10px] leading-tight" style="color:#94a3b8;">mxbai (1024d)<br>Temporal patterns<br>Incident matching</div>
             </div>
             <!-- LangChain RAG -->
             <div class="rounded-lg p-3 text-center" style="border:1px solid rgba(139,92,246,0.2); background:rgba(139,92,246,0.05);">
@@ -1200,11 +1292,11 @@
               </div>
              </div>
              <div class="rounded-lg p-3" style="background:rgba(139,92,246,0.05);border:1px solid rgba(139,92,246,0.15);">
-              <div class="text-xs font-semibold mb-1" style="color:#a78bfa;">ChromaDB Collections</div>
+              <div class="text-xs font-semibold mb-1" style="color:#a78bfa;">Qdrant Collections</div>
               <div class="text-xs leading-relaxed" style="color:#94a3b8;">
-               <code style="color:#c4b5fd;font-size:10px;">performance_patterns</code> (50 records)<br>
-               <code style="color:#c4b5fd;font-size:10px;">incident_knowledge</code> (5 incidents)<br>
-               <code style="color:#c4b5fd;font-size:10px;">normal_patterns</code> (5 baselines)
+               <code style="color:#c4b5fd;font-size:10px;">timeseries_patterns</code> (1,500 windows)<br>
+               <code style="color:#c4b5fd;font-size:10px;">performance_patterns</code> (300 daily summaries)<br>
+               <code style="color:#c4b5fd;font-size:10px;">incident_knowledge</code> (6 incidents) · <code style="color:#c4b5fd;font-size:10px;">normal_patterns</code> (10)
               </div>
              </div>
             </div>
@@ -1241,7 +1333,7 @@
               <span class="arch-stat-pill ml-auto" style="background:rgba(16,185,129,0.15);color:#34d399;">9 INTENTS</span>
              </div>
              <div class="text-[10px] leading-relaxed" style="color:#94a3b8;">
-              Zero hallucinations • Threshold logic<br>
+              Evidence citations • Threshold logic<br>
               Multi-tier recommendations<br>
               Peak-aware severity scoring<br>
               Linux diagnostic commands
@@ -1447,7 +1539,7 @@
           </div>
           <div class="flex items-center gap-2 rounded-md px-2 py-1.5" style="background:rgba(16,185,129,0.06);">
            <div class="w-1.5 h-1.5 rounded-full" style="background:#34d399;"></div>
-           <span class="text-[11px] font-medium" style="color:#94a3b8;">Trend Forecast (LinReg)</span>
+           <span class="text-[11px] font-medium" style="color:#94a3b8;">Seasonality-Aware Forecast</span>
           </div>
          </div>
         </div>
@@ -1460,15 +1552,15 @@
          </div>
          <div class="grid grid-cols-2 gap-2">
           <div class="text-center rounded-lg p-2" style="background:rgba(0,0,0,0.2);">
-           <div class="text-lg font-bold" style="color:#60a5fa;">0€</div>
-           <div class="text-[9px]" style="color:#64748b;">API Cost</div>
+           <div class="text-lg font-bold" style="color:#60a5fa;">Local</div>
+           <div class="text-[9px]" style="color:#64748b;">Embedding Runtime</div>
           </div>
           <div class="text-center rounded-lg p-2" style="background:rgba(0,0,0,0.2);">
            <div class="text-lg font-bold" style="color:#a78bfa;">3</div>
            <div class="text-[9px]" style="color:#64748b;">AI Guard Layers</div>
           </div>
           <div class="text-center rounded-lg p-2" style="background:rgba(0,0,0,0.2);">
-           <div class="text-lg font-bold" style="color:#34d399;">768</div>
+           <div class="text-lg font-bold" style="color:#34d399;">1024</div>
            <div class="text-[9px]" style="color:#64748b;">Embed. Dims</div>
           </div>
           <div class="text-center rounded-lg p-2" style="background:rgba(0,0,0,0.2);">
@@ -1483,7 +1575,7 @@
       </div><!-- end flex row -->
      </div><!-- end reveal -->
 
-     <p class="dark-text-muted text-sm text-center mt-8 reveal" style="color:#64748b;">The deterministic Python layer ensures factual accuracy (9/12 intents, zero hallucinations), while the LLM layer adds contextual intelligence with a 3-layer metric guard system — the best of both worlds.</p>
+    <p class="dark-text-muted text-sm text-center mt-8 reveal" style="color:#64748b;">Deterministic Python owns calculations, routing, baselines, forecasts, episodes, and evidence; GPT-4o communicates the findings without replacing the source data.</p>
 
     </div>
 
@@ -1507,29 +1599,29 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
      <div class="text-center mb-16 reveal"><span class="inline-block px-3 py-1 rounded-full text-xs font-semibold code-font mb-4" style="background:rgba(139,92,246,0.1); color:#8b5cf6;">RAG ARCHITECTURE</span>
       <h2 class="dark-text text-3xl sm:text-4xl font-bold mb-4" style="color:#e2e8f0;">Retrieval-Augmented Generation</h2>
-      <p class="dark-text-muted max-w-2xl mx-auto" style="color:#94a3b8;">ChromaDB vector database with nomic-embed-text embeddings — matching current metrics against historical patterns and past incidents for context-aware AI responses.</p>
+      <p class="dark-text-muted max-w-2xl mx-auto" style="color:#94a3b8;">Qdrant semantic memory with local mxbai embeddings — retrieving time-series windows, incidents, and direct evidence for explainable answers.</p>
      </div>
 
      <!-- RAG Stats Row -->
      <div class="flex flex-wrap justify-center gap-4 mb-12 reveal">
       <div class="dark-card rounded-xl border border-white/5 px-5 py-3 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="text-2xl font-bold code-font" style="color:#3b82f6;">840</div>
-       <div class="text-xs mt-1" style="color:#94a3b8;">Performance Snapshots</div>
+      <div class="text-2xl font-bold code-font" style="color:#3b82f6;">1,500</div>
+      <div class="text-xs mt-1" style="color:#94a3b8;">Temporal Windows</div>
       </div>
       <div class="dark-card rounded-xl border border-white/5 px-5 py-3 text-center" style="background:rgba(17,24,39,0.6);">
        <div class="text-2xl font-bold code-font" style="color:#10b981;">10</div>
        <div class="text-xs mt-1" style="color:#94a3b8;">Normal Baselines</div>
       </div>
       <div class="dark-card rounded-xl border border-white/5 px-5 py-3 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="text-2xl font-bold code-font" style="color:#f59e0b;">20</div>
+      <div class="text-2xl font-bold code-font" style="color:#f59e0b;">6</div>
        <div class="text-xs mt-1" style="color:#94a3b8;">Incident Knowledge</div>
       </div>
       <div class="dark-card rounded-xl border border-white/5 px-5 py-3 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="text-2xl font-bold code-font" style="color:#8b5cf6;">768</div>
+      <div class="text-2xl font-bold code-font" style="color:#8b5cf6;">1024</div>
        <div class="text-xs mt-1" style="color:#94a3b8;">Embedding Dimensions</div>
       </div>
       <div class="dark-card rounded-xl border border-white/5 px-5 py-3 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="text-2xl font-bold code-font" style="color:#06b6d4;">5</div>
+      <div class="text-2xl font-bold code-font" style="color:#06b6d4;">10</div>
        <div class="text-xs mt-1" style="color:#94a3b8;">Servers Monitored</div>
       </div>
      </div>
@@ -1546,15 +1638,15 @@
        <div class="space-y-3">
         <div class="rounded-lg p-3" style="background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.15);">
          <div class="text-xs font-semibold mb-1" style="color:#60a5fa;">Hourly Snapshots</div>
-         <div class="text-xs leading-relaxed" style="color:#94a3b8;">~168 snapshots per server from TimescaleDB. CPU, memory, disk, network, swap, iowait — every metric embedded as a 768-dim vector via nomic-embed-text.</div>
+         <div class="text-xs leading-relaxed" style="color:#94a3b8;">Thirty daily summaries and 120 time-of-day segments per server. CPU, memory, disk, network, swap, and I/O wait are encoded into 1024-d local vectors.</div>
         </div>
         <div class="rounded-lg p-3" style="background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.15);">
          <div class="text-xs font-semibold mb-1" style="color:#34d399;">Time-Aware Baselines</div>
-         <div class="text-xs leading-relaxed" style="color:#94a3b8;">Separate normal patterns for <span class="code-font" style="color:#34d399;">morning_peak</span>, <span class="code-font" style="color:#34d399;">afternoon</span>, <span class="code-font" style="color:#34d399;">evening</span>, <span class="code-font" style="color:#34d399;">night_quiet</span>, <span class="code-font" style="color:#34d399;">weekend</span> — so anomaly detection compares against the right baseline.</div>
+         <div class="text-xs leading-relaxed" style="color:#94a3b8;">Hourly, weekday, and morning/afternoon/evening/night distributions provide labelled means, p95 ranges, and sample counts for correct normality assessment.</div>
         </div>
         <div class="rounded-lg p-3" style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);">
          <div class="text-xs font-semibold mb-1" style="color:#fbbf24;">Incident Knowledge</div>
-         <div class="text-xs leading-relaxed" style="color:#94a3b8;">20 real-world incidents: swap thrashing, iowait spikes, runaway log rotation, OOM kills, network floods — each with metric signatures and proven solutions.</div>
+         <div class="text-xs leading-relaxed" style="color:#94a3b8;">Six seeded incident classes cover CPU spikes, memory leaks, disk saturation, network saturation, noisy neighbors, and slow degradation with verified resolutions.</div>
         </div>
        </div>
       </div>
@@ -1621,7 +1713,7 @@
        </div>
        <svg class="w-6 h-6 sm:rotate-0 rotate-90 flex-shrink-0" style="color:#f59e0b;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
        <div class="rounded-lg px-4 py-3 code-font text-xs" style="background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);color:#a78bfa;min-width:130px;">
-        Embed &amp; Search<br><span class="text-[10px]" style="color:#94a3b8;">nomic → ChromaDB</span>
+        Embed &amp; Search<br><span class="text-[10px]" style="color:#94a3b8;">mxbai → Qdrant</span>
        </div>
        <svg class="w-6 h-6 sm:rotate-0 rotate-90 flex-shrink-0" style="color:#8b5cf6;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
        <div class="rounded-lg px-4 py-3 code-font text-xs" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399;min-width:130px;">
@@ -1668,10 +1760,10 @@
         <h3 class="dark-text font-bold" style="color:#e2e8f0;">AI / ML</h3>
        </div>
        <ul class="space-y-3">
-        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">Ollama (gemma3:1b-it-q4_K_M)</span></li>
-        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">ChromaDB</span></li>
+        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">GPT-4o · GitHub Models</span></li>
+        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">Qdrant</span></li>
         <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">LangChain</span></li>
-        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">nomic-embed-text</span></li>
+        <li class="flex items-center gap-3"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6;"></span><span class="dark-text-muted text-sm" style="color:#94a3b8;">mxbai-embed-large · Docker</span></li>
        </ul>
       </div>
       <div class="dark-card reveal stagger-3 rounded-2xl border border-white/5 p-6" style="background:rgba(17,24,39,0.6);">
@@ -1745,7 +1837,7 @@
          </div>
          <div class="flex-1 pb-2">
           <h3 class="dark-text font-bold text-lg mb-1" style="color:#e2e8f0;">LLM Classifies Intent + Tool Selection</h3>
-          <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Ollama (gemma3:1b-it-q4_K_M) classifies the query into one of 12 intent categories. The Tool Router selects the optimal analysis pipeline from 12 available tools.</p>
+           <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Deterministic high-signal rules route baseline, forecast, recurrence, episode, and root-cause questions; GPT-4o and the tool router handle ambiguous requests.</p>
          </div>
         </div>
         <div class="reveal stagger-3 flex gap-5 sm:gap-8">
@@ -1754,7 +1846,7 @@
          </div>
          <div class="flex-1 pb-2">
           <h3 class="dark-text font-bold text-lg mb-1" style="color:#e2e8f0;">Data Collection</h3>
-          <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Pulls metrics from TimescaleDB and searches ChromaDB for similar historical patterns via vector similarity.</p>
+           <p class="dark-text-muted text-sm leading-relaxed" style="color:#94a3b8;">Pulls exact metrics from TimescaleDB and searches Qdrant for similar temporal windows, incidents, and historical behavior.</p>
          </div>
         </div>
         <div class="reveal stagger-4 flex gap-5 sm:gap-8">
@@ -1767,7 +1859,7 @@
           <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style="background:rgba(16,185,129,0.1);">
            <svg class="w-3 h-3" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
-           </svg><span class="text-xs font-semibold code-font" style="color:#10b981;">Zero Hallucinations</span>
+           </svg><span class="text-xs font-semibold code-font" style="color:#10b981;">Evidence-Grounded</span>
           </div>
          </div>
         </div>
@@ -1815,7 +1907,7 @@
           <svg class="w-4 h-4" style="color:#8b5cf6;" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
            <path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" />
           </svg>
-         </div><span class="dark-text font-semibold" style="color:#e2e8f0;">Intent Classification — 12 Types</span>
+         </div><span class="dark-text font-semibold" style="color:#e2e8f0;">Expanded Intent Routing</span>
         </div>
         <svg class="accordion-chevron w-5 h-5 flex-shrink-0" style="color:#94a3b8;" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
          <path d="M19 9l-7 7-7-7" />
@@ -1859,6 +1951,18 @@
           <div class="flex items-center gap-2 text-sm" style="color:#94a3b8;">
            <span style="color:#f59e0b;">⬤</span> pdf_report
           </div>
+          <div class="flex items-center gap-2 text-sm" style="color:#94a3b8;">
+           <span style="color:#10b981;">⬤</span> baseline
+          </div>
+          <div class="flex items-center gap-2 text-sm" style="color:#94a3b8;">
+           <span style="color:#10b981;">⬤</span> forecast
+          </div>
+          <div class="flex items-center gap-2 text-sm" style="color:#94a3b8;">
+           <span style="color:#10b981;">⬤</span> recurrence
+          </div>
+          <div class="flex items-center gap-2 text-sm" style="color:#94a3b8;">
+           <span style="color:#10b981;">⬤</span> episodes
+          </div>
          </div>
          <p class="mt-3 text-xs" style="color:#64748b;"><span style="color:#3b82f6;">Blue</span> = Deterministic Python &nbsp;|&nbsp; <span style="color:#8b5cf6;">Purple</span> = AI-Enhanced &nbsp;|&nbsp; <span style="color:#f59e0b;">Amber</span> = Export</p>
         </div>
@@ -1877,7 +1981,7 @@
         </svg></button>
        <div class="accordion-content">
         <div class="px-5 pb-5">
-         <p class="text-sm mb-3" style="color:#94a3b8;">Detects abnormal server behaviour using a <span class="font-semibold" style="color:#ef4444;">70% threshold</span> with ChromaDB vector search for historical pattern matching.</p>
+         <p class="text-sm mb-3" style="color:#94a3b8;">Combines rolling z-score, IQR, Isolation Forest, time-aware baselines, and Qdrant retrieval for historical pattern matching.</p>
          <ul class="space-y-2 text-sm" style="color:#94a3b8;">
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
@@ -1886,7 +1990,7 @@
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
-           </svg>ChromaDB vector similarity search</li>
+           </svg>Qdrant temporal similarity search</li>
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
@@ -1912,16 +2016,16 @@
         </svg></button>
        <div class="accordion-content">
         <div class="px-5 pb-5">
-         <p class="text-sm mb-3" style="color:#94a3b8;">Predicts future resource utilization using linear regression on historical TimescaleDB data.</p>
+         <p class="text-sm mb-3" style="color:#94a3b8;">Projects future utilization from de-seasonalized historical data, then reapplies hour-of-day patterns with a widening confidence range.</p>
          <ul class="space-y-2 text-sm" style="color:#94a3b8;">
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
-           </svg>Linear regression forecasting</li>
+           </svg>Daily seasonality + trend forecasting</li>
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
-           </svg>Configurable time horizons</li>
+           </svg>95% confidence range + threshold ETA</li>
           <li class="flex items-center gap-2">
            <svg class="w-3.5 h-3.5 flex-shrink-0" style="color:#10b981;" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
             <path d="M5 13l4 4L19 7" />
@@ -2045,72 +2149,79 @@
      </div>
      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
       <div class="reveal dark-card rounded-2xl border border-white/5 p-6 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#10b981;" data-target="0" data-prefix="€">
-        €0
+      <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#10b981;" data-target="10">
+       10
        </div>
        <div class="dark-text-muted text-xs font-medium code-font" style="color:#94a3b8;">
-        API COSTS
+        SERVERS
        </div>
       </div>
       <div class="reveal stagger-1 dark-card rounded-2xl border border-white/5 p-6 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#3b82f6;" data-target="12">
-        12
+      <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#3b82f6;" data-target="28800">
+       28,800
        </div>
        <div class="dark-text-muted text-xs font-medium code-font" style="color:#94a3b8;">
-        INTENT TYPES
+        ANALYTICS ROWS
        </div>
       </div>
       <div class="reveal stagger-2 dark-card rounded-2xl border border-white/5 p-6 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#8b5cf6;" data-target="9" data-suffix="/12">
-        9/12
+      <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#8b5cf6;" data-target="1500">
+       1,500
        </div>
        <div class="dark-text-muted text-xs font-medium code-font" style="color:#94a3b8;">
-        PYTHON‑DRIVEN
+        TEMPORAL VECTORS
        </div>
       </div>
       <div class="reveal stagger-3 dark-card rounded-2xl border border-white/5 p-6 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#f59e0b;" data-target="70" data-suffix="%">
-        70%
+      <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#f59e0b;" data-target="300">
+       300
        </div>
        <div class="dark-text-muted text-xs font-medium code-font" style="color:#94a3b8;">
-        ANOMALY THRESHOLD
+        DAILY VECTORS
        </div>
       </div>
       <div class="reveal stagger-4 dark-card col-span-2 lg:col-span-1 rounded-2xl border border-white/5 p-6 text-center" style="background:rgba(17,24,39,0.6);">
-       <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#e2e8f0;" data-target="100" data-suffix="%">
-        100%
+      <div class="stat-value text-3xl sm:text-4xl font-black mb-1" style="color:#e2e8f0;" data-target="1024" data-suffix="-D">
+       1024-D
        </div>
        <div class="dark-text-muted text-xs font-medium code-font" style="color:#94a3b8;">
-        FULLY OFFLINE SYSTEM
+        LOCAL EMBEDDING
        </div>
       </div>
      </div>
     </div>
    </section><!-- Footer / Contact -->
-   <footer id="contact" class="dark-footer relative py-16 sm:py-20" style="background:#0a0e1a; border-top: 1px solid rgba(255,255,255,0.05);">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+   <footer id="contact" class="dark-footer section--pear py-16 sm:py-20">
+    <div class="hum-shell max-w-4xl text-center">
      <div class="mb-8">
-      <div class="w-14 h-14 rounded-2xl mx-auto mb-5 flex items-center justify-center" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6);">
-       <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="hum-logo-mark mx-auto mb-5" style="width:3.5rem;height:3.5rem;border-radius:16px;">
+       <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
        </svg>
       </div>
-      <h2 class="text-2xl sm:text-3xl font-bold mb-3" style="color:#e2e8f0;">Built by <span id="footer-author" style="background:linear-gradient(90deg,#3b82f6,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Thiru</span></h2>
-      <p id="footer-availability" class="text-lg mb-8" style="color:#94a3b8;">Engineer in M&S</p>
+      <h2 class="text-2xl sm:text-3xl font-semibold mb-3">Built by <span id="footer-author"><em class="hl hl-coral">Thiru</em></span></h2>
+      <p id="footer-availability" class="text-lg mb-8 dark-text-muted">Engineer in M&S</p>
      </div>
-     <div class="flex flex-wrap items-center justify-center gap-4 mb-10"><a id="footer-chatbot-link" href="/chatbot/" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 font-medium text-sm hover:border-emerald-500/50 transition-all hover:scale-105" style="color:#e2e8f0;">
+    <div class="flex flex-wrap items-center justify-center gap-3 mb-10">
+     <a id="footer-chatbot-link" href="/chatbot/" class="btn btn--sm">
        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-       </svg> Go to Chatbot </a> <a id="footer-linkedin-link" href="https://linkedin.com/in/your-profile" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 font-medium text-sm hover:border-blue-500/50 transition-all hover:scale-105" style="color:#e2e8f0;">
+      </svg> Go to Chatbot
+     </a>
+     <a href="/analytics/" class="btn btn--soft btn--sm">Operational Intelligence</a>
+     <a id="footer-linkedin-link" href="https://www.linkedin.com/in/thiruvenkatesan" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--sm">
        <svg class="w-4 h-4" fill="currentColor" viewbox="0 0 24 24">
         <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-       </svg> LinkedIn </a> <a id="footer-email-link" href="mailto:your@email.com" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm text-white transition-all hover:scale-105" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6);">
+      </svg> LinkedIn
+     </a>
+     <a id="footer-email-link" href="mailto:thiruvenkatesan.madhuravi@gmail.com" class="btn btn--cyan btn--sm">
        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
         <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-       </svg> Contact </a>
+       </svg> Contact
+     </a>
      </div>
-     <div class="pt-8" style="border-top: 1px solid rgba(255,255,255,0.05);">
-      <p class="text-xs" style="color:#4b5563;">© 2025 ServerSense AI Performance Monitoring. Designed &amp; built with 💙</p>
+     <div class="pt-8" style="border-top: 1px dashed oklch(20% 0.012 250 / 0.15);">
+      <p class="text-xs dark-text-muted">© 2026 ServerSense AI Operational Intelligence. Evidence first, explanation second.</p>
      </div>
     </div>
    </footer>
@@ -2120,61 +2231,50 @@
     // Default Config & Element SDK Setup
     // ==========================================
     const defaultConfig = {
-      background_color: '#0a0e1a',
-      surface_color: '#111827',
-      text_color: '#e2e8f0',
-      primary_action_color: '#3b82f6',
-      secondary_action_color: '#8b5cf6',
+      background_color: 'oklch(97% 0.012 95)',
+      surface_color: 'oklch(97% 0.012 95)',
+      text_color: 'oklch(20% 0.012 250)',
+      primary_action_color: 'oklch(66% 0.18 235)',
+      secondary_action_color: 'oklch(68% 0.24 18)',
       font_family: 'Plus Jakarta Sans',
       font_size: 16,
-      hero_headline: 'ServerSense AI Performance Monitoring',
-      hero_subheadline: 'Hybrid Architecture: Deterministic Python + LLM Intelligence',
+      hero_headline: 'ServerSense AI operational intelligence',
+      hero_subheadline: 'Deterministic analytics, temporal pattern memory, and GPT-4o reasoning for evidence-backed infrastructure decisions.',
       author_name: 'Thiru',
       github_url: 'https://github.com/your-repo',
-      email_address: 'your@email.com',
-      linkedin_url: 'https://linkedin.com/in/your-profile',
-      availability_text: 'Available for AI Engineer roles in Germany'
+      email_address: 'thiruvenkatesan.madhuravi@gmail.com',
+      linkedin_url: 'https://www.linkedin.com/in/thiruvenkatesan',
+      availability_text: 'AI Engineer · Platform Automation Engineer'
     };
 
     function applyConfig(config) {
       const c = Object.assign({}, defaultConfig, config);
-      const root = document.documentElement;
       const fontStack = (c.font_family || defaultConfig.font_family) + ', sans-serif';
       document.body.style.fontFamily = fontStack;
       const headline = document.getElementById('hero-headline');
       if (headline) headline.style.fontFamily = fontStack;
       const subheadline = document.getElementById('hero-subheadline');
       if (subheadline) subheadline.style.fontFamily = fontStack;
-      root.style.setProperty('--bg-primary', c.background_color);
-      root.style.setProperty('--surface', c.surface_color);
-      root.style.setProperty('--text-primary', c.text_color);
-      root.style.setProperty('--accent-blue', c.primary_action_color);
-      root.style.setProperty('--accent-secondary', c.secondary_action_color);
-      if (headline) {
-        const parts = (c.hero_headline || defaultConfig.hero_headline).split(' ');
-        if (parts.length > 2) {
-          headline.innerHTML = parts.slice(0, 2).join(' ') + '<br><span class="bg-gradient-to-r from-blue-400 via-purple-400 to-emerald-400 bg-clip-text text-transparent">' + parts.slice(2).join(' ') + '</span>';
+      if (headline && c.hero_headline) {
+        const text = c.hero_headline || defaultConfig.hero_headline;
+        if (text.toLowerCase().includes('operational intelligence')) {
+          headline.innerHTML = text.replace(/operational intelligence/i, '<em class="hl hl-cyan">operational intelligence</em>');
         } else {
-          headline.innerHTML = c.hero_headline || defaultConfig.hero_headline;
+          headline.textContent = text;
         }
-        headline.style.color = c.text_color;
       }
-      if (subheadline) {
+      if (subheadline && c.hero_subheadline) {
         subheadline.innerHTML = (c.hero_subheadline || defaultConfig.hero_subheadline)
-          .replace('Deterministic Python', '<span class="font-semibold" style="color:' + c.primary_action_color + '">Deterministic Python</span>')
-          .replace('LLM Intelligence', '<span class="font-semibold" style="color:' + c.secondary_action_color + '">LLM Intelligence</span>');
+          .replace('temporal pattern memory', '<span class="font-medium hl hl-cyan">temporal pattern memory</span>');
       }
       const footerAuthor = document.getElementById('footer-author');
-      if (footerAuthor) footerAuthor.textContent = c.author_name || defaultConfig.author_name;
+      if (footerAuthor) footerAuthor.innerHTML = '<em class="hl hl-coral">' + (c.author_name || defaultConfig.author_name) + '</em>';
       const footerAvail = document.getElementById('footer-availability');
       if (footerAvail) footerAvail.textContent = c.availability_text || defaultConfig.availability_text;
-      // Chatbot links (replaced GitHub buttons)
-      // No dynamic URL needed — they all point to /chatbot/
       const linkedinLink = document.getElementById('footer-linkedin-link');
       if (linkedinLink) linkedinLink.href = c.linkedin_url || defaultConfig.linkedin_url;
       const emailLink = document.getElementById('footer-email-link');
       if (emailLink) emailLink.href = 'mailto:' + (c.email_address || defaultConfig.email_address);
-      document.body.style.background = c.background_color;
     }
 
     if (window.elementSdk) {
@@ -2205,30 +2305,26 @@
       });
     }
 
-    // ==========================================
-    // Particle Effects
-    // ==========================================
-    function createParticles() {
-      const container = document.getElementById('particles-container');
-      const particleCount = window.innerWidth > 768 ? 30 : 10;
-      for (let i = 0; i < particleCount; i++) {
-        const particle = document.createElement('div');
-        particle.className = 'particle';
-        const size = Math.random() * 3 + 1;
-        particle.style.width = size + 'px';
-        particle.style.height = size + 'px';
-        particle.style.left = Math.random() * 100 + '%';
-        particle.style.top = Math.random() * 100 + '%';
-        particle.style.background = ['#3b82f6', '#8b5cf6', '#10b981'][Math.floor(Math.random() * 3)];
-        particle.style.borderRadius = '50%';
-        particle.style.opacity = Math.random() * 0.5 + 0.2;
-        particle.style.setProperty('--tx', (Math.random() - 0.5) * 100 + 'px');
-        particle.style.animation = `particleFloat ${Math.random() * 15 + 10}s linear infinite`;
-        particle.style.animationDelay = Math.random() * 5 + 's';
-        container.appendChild(particle);
-      }
+    // Hum theme: force light cream paper (no dark mode on home)
+    document.documentElement.classList.add('light');
+    if (window.ServerSenseTheme) window.ServerSenseTheme.set('light', false);
+
+    // Star-burst on primary CTA click
+    function spawnStarBurst(el) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = el.getBoundingClientRect();
+      const star = document.createElement('span');
+      star.className = 'star-burst';
+      star.style.left = (rect.left + rect.width / 2 - 12) + 'px';
+      star.style.top = (rect.top + rect.height / 2 - 12) + 'px';
+      star.style.position = 'fixed';
+      document.body.appendChild(star);
+      star.addEventListener('animationend', () => star.remove());
     }
-    createParticles();
+    const heroPrimaryCta = document.getElementById('hero-primary-cta');
+    if (heroPrimaryCta) {
+      heroPrimaryCta.addEventListener('click', (e) => spawnStarBurst(e.currentTarget));
+    }
 
     // ==========================================
     // Scroll Progress Bar
@@ -2253,24 +2349,7 @@
       }
     });
 
-    // ==========================================
-    // Theme Toggle (3-state via ServerSenseTheme)
-    // ==========================================
-    const themeToggle = document.getElementById('theme-toggle');
-    const iconDark = document.getElementById('theme-icon-dark');
-    const iconLight = document.getElementById('theme-icon-light');
-    function refreshHomeThemeIcon() {
-      const isLight = document.documentElement.classList.contains('light');
-      iconDark.classList.toggle('hidden', isLight);
-      iconLight.classList.toggle('hidden', !isLight);
-      themeToggle.title = 'Theme: ' + window.ServerSenseTheme.label() + ' (click to cycle)';
-    }
-    themeToggle.addEventListener('click', () => {
-      window.ServerSenseTheme.cycle();
-      refreshHomeThemeIcon();
-    });
-    refreshHomeThemeIcon();
-    themeToggle.setAttribute('data-theme-toggle', '1');
+    // Theme toggle removed — Hum theme is light-only on home
 
     // ==========================================
     // Mobile Menu
@@ -2280,6 +2359,25 @@
     mobileBtn.addEventListener('click', () => { mobileMenu.classList.toggle('hidden'); });
     mobileMenu.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // ==========================================
+    // Product Workflow Showcase
+    // ==========================================
+    const workflowTabs = document.querySelectorAll('.workflow-tab');
+    const workflowPanels = document.querySelectorAll('.workflow-panel');
+    workflowTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.workflow;
+        workflowTabs.forEach(item => {
+          const selected = item === tab;
+          item.classList.toggle('active', selected);
+          item.setAttribute('aria-selected', selected ? 'true' : 'false');
+        });
+        workflowPanels.forEach(panel => {
+          panel.classList.toggle('active', panel.id === 'workflow-' + target);
+        });
+      });
     });
 
     // ==========================================
@@ -2294,7 +2392,7 @@
       track.style.transform = `translateX(-${currentSlide * 100}%)`;
       dotscontroller.forEach((dot, i) => {
         dot.classList.toggle('active', i === currentSlide);
-        dot.style.background = i === currentSlide ? '#3b82f6' : '#4b5563';
+        dot.style.background = i === currentSlide ? 'var(--color-accent-2)' : 'oklch(20% 0.012 250 / 0.25)';
       });
     }
 
@@ -2354,33 +2452,34 @@
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const el = entry.target;
-          const target = parseInt(el.dataset.target);
+          const target = parseInt(el.dataset.target, 10);
           const prefix = el.dataset.prefix || '';
           const suffix = el.dataset.suffix || '';
-          if (target === 0) {
-            el.textContent = prefix + '0';
+          if (isNaN(target) || target === 0) {
+            if (target === 0) el.textContent = prefix + '0' + suffix;
             statObserver.unobserve(el);
             return;
           }
-          let current = 0;
-          const step = Math.max(1, Math.floor(target / 40));
-          const interval = setInterval(() => {
-            current += step;
-            if (current >= target) {
-              current = target;
-              clearInterval(interval);
-            }
-            let display = current;
-            if (target >= 1000) display = current.toLocaleString();
+          const start = performance.now();
+          const duration = 1200;
+          function tick(now) {
+            const t = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            let current = Math.round(target * eased);
+            let display = target >= 1000 ? current.toLocaleString() : String(current);
             el.textContent = prefix + display + suffix;
-          }, 30);
+            if (t < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              el.classList.add('is-done');
+            }
+          }
+          requestAnimationFrame(tick);
           statObserver.unobserve(el);
         }
       });
     }, { threshold: 0.5 });
-    document.querySelectorAll('.stat-value').forEach(el => {
-      if (el.dataset.target !== undefined) statObserver.observe(el);
-    });
+    document.querySelectorAll('.stat-value[data-target]').forEach(el => statObserver.observe(el));
 
     // ==========================================
     // Before/After Toggle
@@ -2391,12 +2490,10 @@
       const panels = grid.querySelectorAll('.comparison-panel');
       // Update button styles
       document.querySelectorAll('.toggle-btn').forEach(b => {
-        b.style.color = '#94a3b8';
-        b.style.background = 'rgba(17,24,39,0.6)';
+        b.style.color = '';
+        b.style.background = '';
         b.classList.remove('active');
       });
-      btn.style.color = '#e2e8f0';
-      btn.style.background = 'rgba(59,130,246,0.2)';
       btn.classList.add('active');
       // Show/hide panels
       panels.forEach(p => {

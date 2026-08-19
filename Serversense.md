@@ -4,6 +4,14 @@
 
 The ServerSense AI chatbot uses a **Hybrid AI Architecture** combining deterministic Python logic with LLM-powered intelligence. The system features **Three-Tier Input Guardrails** (deny-by-default, all regex, 0ms), **Conversation Memory** for multi-turn context resolution, **LLM-based Tool Routing** (function calling) for intelligent intent selection, **4 LCEL chains** via LangChain, and **12 intent types** — 9 fully Python-driven, 3 AI-enhanced. This document describes the complete AI pipeline, all modules, and LLM integration points.
 
+> **Two subsystems share the chatbot.** (1) The **analytics assistant** documented above answers read-only performance questions. (2) A separate **governed remediation ticket-agent** (activated with `@agent`) investigates and *fixes* incidents on one fixed lab host through deterministic, human-approved SSH actions. Its troubleshooting knowledge lives in **markdown skills** (`nmon_monitor/skills/*.md`), not the vector DB. Both are covered below.
+
+> **Master mode switch (`SERVERSENSE_MODE`, default `new`).** One env var flips the entire AI stack:
+> - **`new`** — GitHub Models LLM (`openai/gpt-4o`) + GitHub embeddings (`text-embedding-3-small`, 1536-dim) + **Qdrant** vector DB.
+> - **`old`** — local Ollama LLM (`gemma3:1b-it-q4_K_M`) + Ollama embeddings (`nomic-embed-text`, 768-dim) + **ChromaDB**.
+>
+> Neo4j is used in both modes. The Ollama/ChromaDB/nomic-embed-text details throughout this document describe **`old` mode**; in the default `new` mode the equivalent GitHub Models + Qdrant components are used.
+
 ## Hybrid AI Architecture
 
 ```
@@ -389,7 +397,9 @@ calculate_trend_forecast(server_name)
 - Calculates overall risk level: Low / Medium / High / Critical
 - Output includes: direction arrows, rate per day, total change, projected breach date
 
-## Vector DB Integration (ChromaDB + nomic-embed-text)
+## Vector DB Integration (Qdrant / ChromaDB)
+
+> **Backend follows the master switch:** `new` mode uses **Qdrant** (`nmon_`-prefixed collections, GitHub `text-embedding-3-small` 1536-dim); `old` mode uses **ChromaDB** (`nomic-embed-text` 768-dim). Collection names, cosine distance, and the anomaly/incident logic below are identical across both. The section describes `old` mode; substitute the Qdrant/GitHub equivalents for `new` mode.
 
 ### Embedding Model
 - **Model:** `nomic-embed-text` (via Ollama, fully offline)
@@ -633,6 +643,82 @@ Built with **ReportLab + Matplotlib**:
 - Auto-generated page numbers
 - Download link expires in 1 hour
 
+## Governed Remediation Ticket-Agent (`@agent`)
+
+A second, separate subsystem that **acts** on incidents rather than only answering questions. It investigates and remediates a single fixed lab host through deterministic, human-approved SSH actions. It never operates on any other server and never executes LLM-generated shell text.
+
+### Scope & Safety Boundary
+- **Fixed target only:** `serversense_lab` (`thiru@192.168.36.129`). Alternate SSH targets or legacy monitored servers are rejected before tool selection.
+- **Metrics:** CPU, memory, disk, network.
+- **Separation of duties:** the AI/skill *recommends*; the deterministic policy engine + fixed Paramiko executors *act*. They are linked only by an explicit `action_id`, never by scraping commands from text.
+- **Two-step approval:** a proposal is produced, a human approves or rejects, and only then is a single governed action executed and validated.
+
+### Activation
+- Send `@agent` in the chatbot to enter agent mode, then choose a metric (e.g. "Reduce CPU").
+- Handled by `/api/chatbot/ask/` → `_handle_ticket_agent_message` → `start_ticket_agent`.
+- Operator decisions post to `/api/chatbot/agent/decision/` → `decide_ticket_agent` (+ `execute_approved_ticket_agent` on approve).
+- Every run is persisted as a `TicketAgentRun` for audit (decisions, attempts, execution, validation).
+
+### LangGraph Workflow
+```
+Investigation graph:
+  parse target → diagnose (3-sample threshold) → plan → select tools →
+  gather context → reason (LLM, evidence-only) → policy engine → await approval
+
+Execution graph (after approval):
+  execute governed action → validate (live telemetry) →
+    healthy      → resolved
+    unhealthy    → advance attempt → fresh approval (retry)
+    service regression / max attempts → escalate (human handoff)
+```
+
+### Evidence Sources (`gather_context`)
+| Source | Provides |
+|--------|----------|
+| `timescale_analysis` | Measured anomaly episodes, capacity forecasts, root-cause timeline |
+| `skill_guidance` | The routed **markdown skill**: investigation steps + governed actions (executable vs recommendation-only) |
+| `qdrant_history` | Similar historical time-series windows and knowledge documents |
+| `neo4j_context` | Ownership, workloads, dependencies, runbooks, policy levels |
+| `governed_playbook` | Approved diagnosis / action / verification / rollback steps |
+
+### Deterministic Policy Engine (`agent_policy_service`)
+Thresholds, allowlists, and the retry ladder live in code (not markdown) and are the sole authority for what may run. The **CPU attempt ladder**:
+
+| Attempt | Action | Signal | Risk | Process CPU threshold | Reversible? |
+|---|---|---|---|---|---|
+| 1 | Temporary containment | SIGSTOP → 5s → SIGCONT | LOW | ≥ 20% | ✅ auto-resumes |
+| 2 | Graceful termination | SIGTERM | MEDIUM | ≥ 15% | ❌ restart from approved definition |
+| 3 | Forced termination | SIGKILL | HIGH | ≥ 10% | ❌ state lost |
+
+Validation requires aggregate, busiest-core, and governed-process CPU below threshold for three samples **and** all baseline services active; otherwise the ladder escalates.
+
+## Markdown Skills System
+
+Static troubleshooting knowledge lives in human-editable, git-versioned markdown at `nmon_monitor/skills/*.md`. This **replaces the former Qdrant governed-action catalog** — the 12-document CPU catalog was purged from the `nmon_knowledge_base` collection and re-expressed as [`cpu_troubleshooting.md`](nmon_monitor/skills/cpu_troubleshooting.md).
+
+### Why markdown instead of a vector DB
+The governed actions are a small, fixed, exact-match set (12 CPU actions keyed by metric) — a lookup, not a semantic-search problem. Markdown is reviewable in PRs, needs no embedding/seeding infrastructure, and keeps knowledge next to the code that gates it.
+
+### Skill Structure
+- **YAML frontmatter (machine-safe):** `schema_version`, `skill_id`, `routing` (metrics / alerts / servicenow_categories / keywords / priority), `supported_os`, `policy_id`, `required_tools`, structured `actions[]`, `validation[]`.
+- **Markdown body (human knowledge):** Purpose, Investigation Steps, Decision Tree, Validation, Escalation. Commands are shown as operator guidance only.
+
+### Execution Gate (derived, never trusted from prose)
+An action is executable **only if** all hold:
+1. `kind: remediate` (not `investigate`/`notify`), and
+2. its `executor` is in `REGISTERED_EXECUTORS` (bound to real Paramiko functions), and
+3. every tool in its `requires` is in `REGISTERED_TOOLS`.
+
+Consequences: Windows and API actions (`winrm`, `servicenow_api`, `kubernetes_api`, …) **auto-degrade to recommendation-only** until their adapters are registered — no per-action flag to maintain. Thresholds/allowlists stay in `agent_policy_service` and are referenced by `policy_id`, so markdown can never weaken a safety gate.
+
+### Registry & Router (`skill_registry_service`)
+- Loads and validates every skill; computes derived `execution_enabled` per action.
+- **Deterministic routing:** scores skills by signal specificity (metric > alert/servicenow > keyword) plus `priority`, and boosts a skill when live **evidence corroborates** its domain (so "high CPU caused by a full filesystem" resolves to the disk skill).
+- **`select()`** returns a **primary + supporting** skill set; an optional LLM tie-break is consulted **only** when top candidates are within an ambiguity margin, and may only reorder the closed candidate set.
+
+### Planned Skills
+`memory`, `filesystem_full`, `apache_restart`, `windows_patching`, `qualys_install`, `servicenow_update` — same frontmatter template; execution stays gated until each executor/adapter is registered.
+
 ## Key Files
 
 | File | Purpose |
@@ -653,6 +739,12 @@ Built with **ReportLab + Matplotlib**:
 | `Modelfile` | Custom Ollama model definition (234 lines, `gemma3:1b-it-q4_K_M` base) |
 | `config.py` | Database credentials and configuration |
 | `testing_scripts/populate_vector_db.py` | Populates ChromaDB with ~870 records (840 hourly snapshots + ~10 time-aware baselines + 20 realistic incidents) |
+| `nmon_monitor/services/ticket_agent_service.py` | Governed `@agent` LangGraph workflow — diagnose, plan, gather evidence, reason, policy, approve, execute, validate |
+| `nmon_monitor/services/agent_policy_service.py` | Deterministic policy engine — thresholds, allowlists, attempt ladder, executor binding |
+| `nmon_monitor/services/skill_registry_service.py` | Markdown skill loader/registry/router — derives `execution_enabled`, routes + selects skills |
+| `nmon_monitor/skills/cpu_troubleshooting.md` | CPU remediation skill (frontmatter + operational runbook) |
+| `nmon_monitor/services/serversense_lab_service.py` | Fixed-host diagnosis, Paramiko execution, and validation for `serversense_lab` |
+| `nmon_monitor/management/commands/purge_governed_action_vectors.py` | One-off purge of stale `governed_action` vectors after the skills migration |
 
 ## Tech Stack
 
@@ -660,9 +752,11 @@ Built with **ReportLab + Matplotlib**:
 |-----------|-----------|---------|
 | Backend | Django 5.0.1 + DRF 3.14.0 | REST API framework |
 | Database | PostgreSQL 16 + TimescaleDB | Time-series metrics storage |
-| Vector DB | ChromaDB (cosine distance) | Anomaly detection, incident matching |
-| Embedding | nomic-embed-text (768-dim, Ollama) | Offline semantic embeddings for Vector DB |
-| LLM | Ollama (`gemma3:1b-it-q4_K_M`, 815 MB) | AI Insights, anomaly explanation, tool routing |
+| Vector DB | `new`: Qdrant · `old`: ChromaDB (cosine distance) | Anomaly detection, incident + history matching |
+| Knowledge Graph | Neo4j (both modes) | Topology, ownership, runbooks, policy levels for the agent |
+| Remediation Skills | Markdown (`nmon_monitor/skills/*.md`) | Governed troubleshooting knowledge (replaces vector-DB action catalog) |
+| Embedding | `new`: GitHub `text-embedding-3-small` (1536-dim) · `old`: nomic-embed-text (768-dim) | Semantic embeddings for Vector DB |
+| LLM | `new`: GitHub Models (`openai/gpt-4o`) · `old`: Ollama (`gemma3:1b-it-q4_K_M`) | AI Insights, anomaly explanation, tool routing, agent reasoning |
 | Custom Model | performance-insights | 234-line system prompt baked into `gemma3:1b-it-q4_K_M` |
 | Conversation Memory | Django Cache (session-based) | Multi-turn context resolution, 5 follow-up patterns |
 | Tool Router | LLM function calling (12 tools) | Intelligent intent selection with JSON tool definitions |
@@ -773,4 +867,4 @@ ollama list | grep gemma3
 
 ---
 
-**Last Updated:** April 2026 | **Built by Thiru**
+**Last Updated:** August 2026 | **Built by Thiru**

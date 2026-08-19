@@ -1,0 +1,17 @@
+{
+  "skill_id": "cpu_troubleshooting",
+  "examples": [
+    {
+      "incident": "One logical core pinned at 100% for three samples; aggregate CPU moderate.",
+      "diagnosis": "Single runaway governed lab process; busiest-core saturated while aggregate stays mid-range.",
+      "plan": "Attempt 1 temporary containment: SIGSTOP the verified process for the bounded window, then SIGCONT.",
+      "outcome": "If CPU climbs back after resume, escalate to Attempt 2 graceful termination (SIGTERM) with fresh approval."
+    },
+    {
+      "incident": "CPU high with elevated I/O wait.",
+      "diagnosis": "CPU pressure driven by disk contention, not a compute-bound process.",
+      "plan": "Route the disk skill (depends_on) before any CPU termination; contain only if a compute-bound process is confirmed.",
+      "outcome": "Resolve the disk root cause; CPU recovers without terminating a process."
+    }
+  ]
+}

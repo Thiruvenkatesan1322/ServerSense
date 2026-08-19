@@ -1,0 +1,99 @@
+{
+  "agent": "ServerSense AI CPU Agent",
+  "version": "1.0",
+  "investigation": {
+    "cpu": [
+      "top -bn1",
+      "htop",
+      "mpstat 1 5",
+      "sar -u 1 5",
+      "vmstat 1 5",
+      "uptime",
+      "cat /proc/loadavg",
+      "lscpu",
+      "nproc"
+    ],
+    "process": [
+      "ps aux --sort=-%cpu",
+      "ps -eo pid,ppid,user,%cpu,%mem,cmd --sort=-%cpu",
+      "ps -fp PID",
+      "top -H -p PID",
+      "pstree -p PID",
+      "pwdx PID",
+      "readlink -f /proc/PID/exe",
+      "cat /proc/PID/status",
+      "cat /proc/PID/cmdline",
+      "ls -l /proc/PID/fd"
+    ],
+    "memory": [
+      "free -m",
+      "vmstat",
+      "cat /proc/meminfo",
+      "pmap PID"
+    ],
+    "disk": [
+      "df -h",
+      "iostat -x 1 5",
+      "iotop -o",
+      "lsblk"
+    ],
+    "network": [
+      "ss -tunap",
+      "netstat -tunap",
+      "ip -s link"
+    ],
+    "logs": [
+      "journalctl -n 100",
+      "journalctl -xe",
+      "dmesg | tail -100"
+    ],
+    "services": [
+      "systemctl status SERVICE",
+      "systemctl --failed"
+    ]
+  },
+  "actions": {
+    "safe": [
+      "kill -STOP PID",
+      "kill -CONT PID",
+      "renice +10 -p PID",
+      "taskset -cp 0 PID"
+    ],
+    "moderate": [
+      "systemctl restart SERVICE",
+      "docker restart CONTAINER",
+      "kubectl rollout restart deployment DEPLOYMENT"
+    ],
+    "destructive": [
+      "kill -15 PID",
+      "kill -9 PID",
+      "docker stop CONTAINER",
+      "kubectl delete pod POD"
+    ]
+  },
+  "validation": [
+    "top -bn1",
+    "mpstat 1 3",
+    "ps -p PID",
+    "systemctl status SERVICE",
+    "journalctl -n 20"
+  ],
+  "rollback": [
+    "kill -CONT PID",
+    "renice 0 -p PID",
+    "systemctl start SERVICE",
+    "kubectl rollout undo deployment DEPLOYMENT"
+  ],
+  "never_touch": [
+    "systemd",
+    "init",
+    "sshd",
+    "kthreadd",
+    "ksoftirqd",
+    "postgres",
+    "mysqld",
+    "oracle",
+    "etcd",
+    "kube-apiserver"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "skill_id": "memory_troubleshooting",
+  "examples": [
+    {
+      "incident": "Memory climbs steadily over hours; swap usage rising.",
+      "diagnosis": "Slow leak in a governed lab process; not reclaimable cache.",
+      "plan": "Attempt 1 graceful termination (SIGTERM) of the verified leaking process after approval.",
+      "outcome": "Memory recovers; restart the workload from its approved definition if still required."
+    },
+    {
+      "incident": "High memory but mostly buff/cache; low swap.",
+      "diagnosis": "Reclaimable filesystem cache, not true pressure.",
+      "plan": "Recommendation only: reclaim cache; do not terminate any process.",
+      "outcome": "No governed termination needed; document as non-incident."
+    }
+  ]
+}

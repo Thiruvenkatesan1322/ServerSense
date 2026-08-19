@@ -1,25 +1,32 @@
 """
 Synthetic data generator for ServerSense AI demo.
 
-Generates realistic-looking nmon metrics for 10 production servers
-over May 1 – May 31, 2026 (every 20 minutes = 3 samples/hour).
+Generates realistic-looking nmon metrics for 10 production servers over a fixed
+calendar month: June 1 – June 30, 2026 (every 10 minutes = 6 samples/hour).
 
 Server "personalities":
-  - web-prod-01..03    : day-active, bursty network, moderate CPU
-  - db-prod-01..02     : steady CPU, high memory, moderate disk
-  - cache-prod-01..02  : high memory, low CPU/disk, high network
-  - batch-prod-01..02  : nightly CPU+disk spikes
-  - app-prod-01        : noisy neighbor (random anomalies)
+  - web-prod (01-03)   : day-active, bursty network, moderate CPU
+  - db-prod  (04-05)   : steady CPU, high memory, moderate disk
+  - cache-prod (06-07) : high memory, low CPU/disk, high network
+  - batch-prod (08-09) : nightly CPU+disk spikes
+  - app-prod  (10)     : noisy neighbor (random anomalies)
 
-Anomalies injected:
-  - CPU spike            (web-prod-02 around May 8)
-  - Memory leak          (db-prod-01 May 12 – May 14, gradual climb)
-  - Disk fill            (batch-prod-02 May 18 – May 19, sustained 95%+)
-  - Network saturation   (cache-prod-01 May 22 afternoon)
-  - Noisy neighbor       (app-prod-01 random throughout)
-  - Slow degradation     (web-prod-03 entire month, slope up)
+Instead of a single hard-coded anomaly per scenario, every server gets a
+SCHEDULE of RECURRING incidents spread across the whole 90-day window, plus
+recurring operational patterns:
+  - CPU spikes           (every server, every ~5-12 days, midday)
+  - Memory-leak episodes (db servers, every ~18-30 days, multi-day climb)
+  - Disk-fill episodes   (batch servers, every ~16-28 days) + nightly batch runs
+  - Network saturation   (cache servers, every ~6-14 days, afternoon)
+  - Noisy-neighbor bursts (app server, recurring unstable windows)
+  - Weekly backup surge   (fleet-wide, Sunday 01:00-03:00)
+  - Slow degradation      (prod-server-03, sawtooth: climbs ~21 days then resets)
+Each occurrence varies in timing, duration and magnitude — nothing is a
+copy-paste of another day, and patterns genuinely repeat so the time-series
+matcher can recognise "this happened again".
 
-Also seeds ChromaDB incident_knowledge collection with the 6 anomalies.
+Also seeds the vector DB incident_knowledge collection with representative
+incidents, per-server baselines, and ~900 daily-summary vectors.
 
 Run:
     .\\nmonenv\\Scripts\\python.exe testing_scripts\\generate_demo_data.py
@@ -28,13 +35,22 @@ import os
 import sys
 import math
 import random
+import zlib
 import psycopg2
+from psycopg2.extras import execute_values
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 # Make Django settings importable so we can talk to ChromaDB too
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'nmon_project.settings')
+
+# Ensure non-ASCII console output doesn't crash under Windows cp1252 redirection.
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 
 # DB connection (matches settings.py)
 DB_CONFIG = {
@@ -45,13 +61,18 @@ DB_CONFIG = {
     'port': '5432',
 }
 
-# Date window
-START_DATE = datetime(2026, 5, 1, 0, 0, 0)
-END_DATE = datetime(2026, 5, 31, 23, 59, 59)
-INTERVAL_MIN = 20  # every 20 minutes = 3 per hour
+# ─── Date window: fixed calendar month (June 2026) ─────────────────────────
+START_DATE = datetime(2026, 6, 1, 0, 0, 0)
+END_DATE = datetime(2026, 6, 30, 23, 59, 59)
+INTERVAL_MIN = 10  # every 10 minutes = 6 samples/hour (realistic "live" cadence)
 
 # Reproducible randomness
 random.seed(42)
+
+
+def _stable_seed(*parts) -> int:
+    """Deterministic 32-bit seed from arbitrary parts (independent of PYTHONHASHSEED)."""
+    return zlib.crc32('|'.join(str(p) for p in parts).encode()) & 0xFFFFFFFF
 
 # ─── Server fleet ───────────────────────────────────────────────────────────
 # Names follow user's convention: prod-server-01 .. prod-server-10
@@ -109,14 +130,14 @@ def day_factor(server: str, t: datetime) -> float:
 
     # Deterministic-but-varied per server+day using a dedicated RNG stream so the
     # value is identical for every sample within the same day.
-    seed = hash(key) & 0xFFFFFFFF
+    seed = _stable_seed(*key)
     rng = random.Random(seed)
 
     day_index = (datetime(t.year, t.month, t.day) - START_DATE).days
 
     # 1. Slow random walk across the month (cumulative, smooth drift).
     walk = 0.0
-    walk_rng = random.Random(hash((server, 'walk')) & 0xFFFFFFFF)
+    walk_rng = random.Random(_stable_seed(server, 'walk'))
     for _ in range(day_index + 1):
         walk += walk_rng.gauss(0, 0.012)
     walk = max(-0.18, min(0.18, walk))  # cap drift at ±18%
@@ -146,48 +167,134 @@ def clamp(v: float, lo=0.0, hi=100.0) -> float:
     return max(lo, min(hi, v))
 
 
-# ─── Anomaly windows ────────────────────────────────────────────────────────
-def in_window(t: datetime, start_iso: str, end_iso: str) -> bool:
-    return datetime.fromisoformat(start_iso) <= t <= datetime.fromisoformat(end_iso)
+# ─── Recurring incident model ───────────────────────────────────────────────
+# Instead of a single hard-coded anomaly per scenario, every server gets a
+# SCHEDULE of recurring incidents spread across the whole 90-day window, plus
+# recurring daily/weekly operational patterns. This produces genuine repetition
+# ("the afternoon CPU spike happened again on Tuesday") that the time-series
+# pattern matcher can learn — while each occurrence still varies in timing,
+# duration and magnitude, so nothing is a copy-paste of another day.
+_EVENTS: dict = {}
+
+
+def build_events(start: datetime, end: datetime) -> dict:
+    """Generate per-server recurring incident schedules over the window."""
+    events = {name: [] for (name, *_rest) in SERVERS}
+    span_days = max(1, (end - start).days)
+
+    for name, role, *_rest in SERVERS:
+        rng = random.Random(_stable_seed(name, 'events'))
+
+        # A) CPU spikes — every server, recurring every ~5-12 days, midday-ish.
+        day = rng.randint(0, 6)
+        while day < span_days:
+            hour = rng.choice([9, 10, 11, 13, 14, 15, 16])
+            st = start + timedelta(days=day, hours=hour, minutes=rng.choice([0, 10, 20, 30, 40]))
+            dur_h = rng.choice([1, 1.5, 2, 2.5, 3])
+            events[name].append((st, st + timedelta(hours=dur_h), 'cpu_spike', rng.uniform(28, 55)))
+            day += rng.randint(5, 12)
+
+        # B) Role-specific recurring incidents.
+        if role == 'db':
+            # Memory-leak episodes every ~18-30 days, lasting 1.5-3 days.
+            day = rng.randint(3, 15)
+            while day < span_days:
+                st = start + timedelta(days=day, hours=rng.randint(0, 6))
+                dur_h = rng.uniform(36, 72)
+                events[name].append((st, st + timedelta(hours=dur_h), 'memory_leak', rng.uniform(0.28, 0.5)))
+                day += rng.randint(18, 30)
+
+        if role == 'batch':
+            # Multi-day disk-fill episodes every ~16-28 days (on top of nightly runs).
+            day = rng.randint(5, 20)
+            while day < span_days:
+                st = start + timedelta(days=day, hours=2)
+                dur_h = rng.uniform(20, 40)
+                events[name].append((st, st + timedelta(hours=dur_h), 'disk_fill', rng.uniform(45, 72)))
+                day += rng.randint(16, 28)
+
+        if role == 'cache':
+            # Network saturation bursts every ~6-14 days in the afternoon.
+            day = rng.randint(2, 10)
+            while day < span_days:
+                hour = rng.choice([12, 13, 14, 15, 16, 17])
+                st = start + timedelta(days=day, hours=hour, minutes=rng.choice([0, 15, 30]))
+                dur_h = rng.choice([2, 3, 4])
+                events[name].append((st, st + timedelta(hours=dur_h), 'network_saturation', rng.uniform(5, 13)))
+                day += rng.randint(6, 14)
+
+        if role == 'app':
+            # Noisy-neighbor clusters: a few multi-hour windows of instability.
+            day = rng.randint(1, 8)
+            while day < span_days:
+                hour = rng.randint(8, 20)
+                st = start + timedelta(days=day, hours=hour)
+                dur_h = rng.uniform(1, 5)
+                events[name].append((st, st + timedelta(hours=dur_h), 'noisy_neighbor', rng.uniform(0.03, 0.10)))
+                day += rng.randint(4, 11)
+
+    return events
+
+
+def _active_events(server: str, t: datetime):
+    """Yield (type, magnitude, start) for events active at time t."""
+    for st, en, kind, mag in _EVENTS.get(server, ()):  # noqa: E741
+        if st <= t <= en:
+            yield kind, mag, st
 
 
 def anomaly_adjust(server: str, role: str, t: datetime,
                    cpu: float, mem: float, disk: float, net_kbs: float):
-    """Apply scenario-based adjustments. Returns (cpu, mem, disk, net_kbs, anomaly_label)."""
+    """Apply recurring incident + operational-pattern adjustments.
+
+    Returns (cpu, mem, disk, net_kbs, anomaly_label).
+    """
     label = None
+    hour = t.hour
 
-    # 1. CPU spike on prod-server-02, May 8 14:00 – 16:00
-    if server == 'prod-server-02' and in_window(t, '2026-05-08T14:00', '2026-05-08T16:00'):
-        cpu = clamp(cpu + 50)
-        label = 'cpu_spike'
+    # 1) Scheduled recurring incidents for this server.
+    for kind, mag, st in _active_events(server, t):
+        if kind == 'cpu_spike':
+            cpu = clamp(cpu + mag)
+            label = 'cpu_spike'
+        elif kind == 'memory_leak':
+            hours_in = (t - st).total_seconds() / 3600
+            mem = clamp(mem + hours_in * mag)
+            label = 'memory_leak'
+        elif kind == 'disk_fill':
+            disk = clamp(disk + mag)
+            label = 'disk_fill'
+        elif kind == 'network_saturation':
+            net_kbs *= mag
+            label = 'network_saturation'
+        elif kind == 'noisy_neighbor':
+            # mag is a per-sample burst probability during the unstable window.
+            if random.random() < mag * 5:
+                cpu = clamp(cpu + random.uniform(20, 55))
+                mem = clamp(mem + random.uniform(5, 18))
+                label = 'noisy_neighbor'
 
-    # 2. Memory leak on prod-server-04, gradual climb May 12 00:00 – May 14 12:00
-    if server == 'prod-server-04' and in_window(t, '2026-05-12T00:00', '2026-05-14T12:00'):
-        hours_in = (t - datetime(2026, 5, 12, 0, 0)).total_seconds() / 3600
-        mem = clamp(mem + hours_in * 0.4)  # ~+0.4%/hr = ~+25% over 60h
-        label = 'memory_leak'
+    # 2) Recurring OPERATIONAL patterns (repeat every day / week).
+    #    Nightly batch window: CPU + disk climb 02:00-04:00 on batch servers.
+    if role == 'batch' and 2 <= hour < 4:
+        disk = clamp(disk + random.uniform(18, 30))
+        cpu = clamp(cpu + random.uniform(10, 20))
+        label = label or 'nightly_batch'
 
-    # 3. Disk fill on prod-server-09, May 18 02:00 – May 19 14:00
-    if server == 'prod-server-09' and in_window(t, '2026-05-18T02:00', '2026-05-19T14:00'):
-        disk = clamp(disk + 70)
-        label = 'disk_fill'
+    #    Weekly backup: Sunday 01:00-03:00 network + disk surge fleet-wide.
+    if t.weekday() == 6 and 1 <= hour < 3:
+        net_kbs *= random.uniform(3, 5)
+        disk = clamp(disk + random.uniform(12, 25))
+        label = label or 'weekly_backup'
 
-    # 4. Network saturation on prod-server-06, May 22 13:00 – 17:00
-    if server == 'prod-server-06' and in_window(t, '2026-05-22T13:00', '2026-05-22T17:00'):
-        net_kbs *= 12
-        label = 'network_saturation'
-
-    # 5. Noisy neighbor on prod-server-10 — random burst ~5% of samples
-    if server == 'prod-server-10' and random.random() < 0.05:
-        cpu = clamp(cpu + random.uniform(25, 60))
-        mem = clamp(mem + random.uniform(5, 20))
-        label = 'noisy_neighbor'
-
-    # 6. Slow degradation on prod-server-03 entire month
+    # 3) Slow degradation as a recurring sawtooth on prod-server-03: baseline
+    #    creeps up over ~21 days, then a "fix" resets it — and it starts again.
     if server == 'prod-server-03':
         days_in = (t - START_DATE).total_seconds() / 86400
-        cpu = clamp(cpu + days_in * 0.8)  # +24% over 30 days
-        label = label or 'slow_degradation'
+        cycle_pos = days_in % 21
+        cpu = clamp(cpu + cycle_pos * 1.1)  # up to ~+23% then resets
+        if cycle_pos > 16:
+            label = label or 'slow_degradation'
 
     return cpu, mem, disk, net_kbs, label
 
@@ -283,21 +390,25 @@ def insert_raw_samples(cur, samples_by_server):
                              s['net']['rx_kbs'], s['net']['tx_kbs'],
                              s['net']['rx_pkts'], s['net']['tx_pkts']))
 
-    cur.executemany(
-        'INSERT INTO nmon_cpu (time, hostname, cpu_id, user_pct, sys_pct, wait_pct, idle_pct) VALUES (%s,%s,%s,%s,%s,%s,%s)',
-        cpu_rows)
+    execute_values(
+        cur,
+        'INSERT INTO nmon_cpu (time, hostname, cpu_id, user_pct, sys_pct, wait_pct, idle_pct) VALUES %s',
+        cpu_rows, page_size=1000)
     print(f'    nmon_cpu: {len(cpu_rows)} rows')
-    cur.executemany(
-        'INSERT INTO nmon_memory (time, hostname, memtotal, memfree, cached, swaptotal, swapfree) VALUES (%s,%s,%s,%s,%s,%s,%s)',
-        mem_rows)
+    execute_values(
+        cur,
+        'INSERT INTO nmon_memory (time, hostname, memtotal, memfree, cached, swaptotal, swapfree) VALUES %s',
+        mem_rows, page_size=1000)
     print(f'    nmon_memory: {len(mem_rows)} rows')
-    cur.executemany(
-        'INSERT INTO nmon_disk (time, hostname, disk_name, busy_pct, read_kbs, write_kbs) VALUES (%s,%s,%s,%s,%s,%s)',
-        disk_rows)
+    execute_values(
+        cur,
+        'INSERT INTO nmon_disk (time, hostname, disk_name, busy_pct, read_kbs, write_kbs) VALUES %s',
+        disk_rows, page_size=1000)
     print(f'    nmon_disk: {len(disk_rows)} rows')
-    cur.executemany(
-        'INSERT INTO nmon_network (time, hostname, interface, read_kbs, write_kbs, read_packets, write_packets) VALUES (%s,%s,%s,%s,%s,%s,%s)',
-        net_rows)
+    execute_values(
+        cur,
+        'INSERT INTO nmon_network (time, hostname, interface, read_kbs, write_kbs, read_packets, write_packets) VALUES %s',
+        net_rows, page_size=1000)
     print(f'    nmon_network: {len(net_rows)} rows')
 
 
@@ -511,14 +622,10 @@ def seed_chromadb_incidents():
     # stale "Sampleserver*" data lingers and contaminates retrieval.
     for cname in ('performance_patterns', 'incident_knowledge', 'normal_patterns'):
         try:
-            vdb.client.delete_collection(name=cname)
-            print(f'    dropped collection: {cname}')
+            vdb.reset_collection(cname)
+            print(f'    reset collection: {cname}')
         except Exception as e:
-            print(f'    (no existing {cname}: {e})')
-
-    vdb.performance_collection     = vdb._get_or_create_collection('performance_patterns')
-    vdb.incident_collection        = vdb._get_or_create_collection('incident_knowledge')
-    vdb.normal_patterns_collection = vdb._get_or_create_collection('normal_patterns')
+            print(f'    (could not reset {cname}: {e})')
 
     # ── Seed the 6 demo incidents ────────────────────────────────────────
     inc_count = 0
@@ -561,7 +668,7 @@ def seed_chromadb_incidents():
         try:
             vdb.store_normal_pattern(
                 hostname=hostname,
-                pattern_name='baseline_may2026',
+                pattern_name='baseline_90d',
                 metrics={
                     'cpu':        float(cpu_avg or 0),
                     'memory':     float(mem_avg or 0),
@@ -570,7 +677,7 @@ def seed_chromadb_incidents():
                     'network_tx': float(tx_avg or 0),
                 },
                 description=(f'Healthy operating baseline for {hostname} averaged across '
-                             f'May 1 – May 31 2026. Use this as the reference point when '
+                             f'the trailing 90 days. Use this as the reference point when '
                              f'judging whether current readings are normal.'),
             )
             norm_count += 1
@@ -580,8 +687,8 @@ def seed_chromadb_incidents():
     conn.close()
     print(f'    normal_patterns seeded: {norm_count} baselines')
 
-    # ── Seed daily summaries (310 vectors = 10 servers × 31 days) ────────
-    print('    seeding daily summary vectors (this takes a minute)...')
+    # ── Seed daily summaries (~900 vectors = 10 servers × ~90 days) ──────
+    print('    seeding daily summary vectors (this takes a few minutes)...')
     seed_daily_summary_vectors(vdb)
 
 
@@ -685,11 +792,12 @@ def seed_daily_summary_vectors(vdb):
                 'utilization_category': str(cat),
                 'doc_type':            'daily_summary',
             }
-            vdb.performance_collection.add(
-                embeddings=[embedding],
-                documents=[doc],
-                metadatas=[meta],
-                ids=[doc_id],
+            vdb.store.upsert(
+                'performance_patterns',
+                [doc_id],
+                [embedding],
+                [doc],
+                [meta],
             )
             seeded += 1
             if seeded % 50 == 0:
@@ -740,9 +848,15 @@ def refresh_capacity_insights(cur):
 def main():
     print(f'\nServerSense demo data generator')
     print(f'  servers : {len(SERVERS)}')
-    print(f'  window  : {START_DATE} → {END_DATE}')
+    print(f'  window  : {START_DATE} -> {END_DATE}  (June 2026)')
     print(f'  interval: every {INTERVAL_MIN} minutes ({60 // INTERVAL_MIN}/hour)')
     print()
+
+    # Build recurring incident schedules ONCE for the whole window.
+    global _EVENTS
+    _EVENTS = build_events(START_DATE, END_DATE)
+    total_events = sum(len(v) for v in _EVENTS.values())
+    print(f'  scheduled {total_events} recurring incidents across the fleet\n')
 
     # Build all samples in-memory first
     samples_by_server = {}

@@ -22,11 +22,19 @@ from nmon_monitor.models import (
 from nmon_monitor.services import statistical_anomaly_service as anomaly_svc
 from nmon_monitor.services import forecast_service
 
+import config
+import llm_client
+
 try:
     import ollama
     _OLLAMA_OK = True
 except Exception:
     _OLLAMA_OK = False
+
+# Cloud providers do not require a local Ollama installation.
+_LLM_OK = config.LLM_PROVIDER in {'github', 'groq'} or (
+    config.LLM_PROVIDER == 'local' and _OLLAMA_OK
+)
 
 LLM_MODEL = "gemma3:1b-it-q4_K_M"
 
@@ -45,7 +53,7 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         days = opts['days']
         out_dir = opts['out']
-        use_llm = (not opts['no_llm']) and _OLLAMA_OK
+        use_llm = (not opts['no_llm']) and _LLM_OK
 
         end = timezone.now()
         start = end - timedelta(days=days)
@@ -180,7 +188,7 @@ class Command(BaseCommand):
                 f"Capacity risks: {risk_txt}\n\n"
                 "Write the summary:"
             )
-            resp = ollama.chat(
+            resp = llm_client.chat(
                 model=LLM_MODEL,
                 messages=[{'role': 'user', 'content': prompt}],
                 options={'temperature': 0.3},

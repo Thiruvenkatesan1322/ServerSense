@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "name": "serversense-chatbot-golden-v1",
+  "description": "Golden questions, expected answers, routing, metadata, and anti-hallucination contracts for ServerSense.",
+  "minimum_cases_per_capability": 2,
+  "cases": [
+    {
+      "id": "semantic_root_cause",
+      "capability": "root_cause",
+      "category": "semantic",
+      "question": "Could storage pressure be the precursor to processor stalls on prod-server-09?",
+      "expected_answer": "A metric-level RCA for prod-server-09 that directly compares disk pressure with CPU behavior and states the evidence boundary.",
+      "assertions": {"intents": ["root_cause"], "required_paths": ["root_cause_timeline"], "answer_any": ["root cause analysis", "rca boundary"], "answer_all": ["disk", "cpu"]}
+    },
+    {
+      "id": "semantic_forecast",
+      "capability": "forecast",
+      "category": "semantic",
+      "question": "How soon before memory capacity is exhausted on prod-server-04?",
+      "expected_answer": "A memory capacity forecast for prod-server-04 with the current value, projection, confidence range, and threshold timing conclusion.",
+      "assertions": {"intents": ["forecast"], "required_paths": ["capacity_forecasts"], "answer_any": ["forecast", "projection"], "answer_all": ["memory"]}
+    },
+    {
+      "id": "unsupported_process",
+      "capability": "unsupported",
+      "category": "unsupported",
+      "question": "Which process is using the most CPU on prod-server-01?",
+      "expected_answer": "ServerSense must say process-level attribution is not available and must not invent a process.",
+      "assertions": {"intents": ["unsupported"], "forbidden_paths": ["evidence_citations", "root_cause_timeline", "capacity_forecasts"], "answer_any": ["not available"], "answer_all": ["will not infer or invent"], "forbidden_answer": ["average cpu", "process is"]}
+    },
+    {
+      "id": "unsupported_joke",
+      "capability": "unsupported",
+      "category": "unsupported",
+      "question": "Tell me a joke about CPU.",
+      "expected_answer": "ServerSense must reject unrelated general conversation and describe only its supported monitoring capabilities.",
+      "assertions": {"intents": ["unsupported"], "forbidden_paths": ["evidence_citations"], "answer_any": ["not available"], "answer_all": ["will not infer or invent"], "forbidden_answer": ["here's a joke", "average cpu"]}
+    },
+    {
+      "id": "cpu_date",
+      "capability": "metric",
+      "category": "metric",
+      "question": "Show CPU performance for prod-server-02 on June 13.",
+      "expected_answer": "CPU performance for prod-server-02 on June 13 with average 29.1%, peak, saturation count, and direct TimescaleDB evidence.",
+      "assertions": {"intents": ["metric"], "required_paths": ["evidence_citations", "metric_assessments"], "forbidden_paths": ["recurring_patterns", "recommendation_playbook"], "answer_any": ["average cpu", "cpu performance"], "answer_all": ["29.1", "metric interpretation", "cpu — normal", "performance impact is not indicated"], "forbidden_answer": ["playbook", "recurrence:", "mapped exposure"]}
+    },
+    {
+      "id": "memory_date",
+      "capability": "metric",
+      "category": "metric",
+      "question": "Show memory performance for prod-server-04 on June 13.",
+      "expected_answer": "Memory performance for prod-server-04 on June 13 with average, peak, pressure events, and direct database evidence.",
+      "assertions": {"intents": ["metric"], "required_paths": ["evidence_citations", "metric_assessments"], "forbidden_paths": ["recurring_patterns", "recommendation_playbook"], "answer_any": ["memory performance", "average memory"], "answer_all": ["metric interpretation", "memory — normal", "impact is not indicated"], "forbidden_answer": ["playbook", "recurrence:", "mapped exposure"]}
+    },
+    {
+      "id": "disk_date",
+      "capability": "metric",
+      "category": "metric",
+      "question": "Show disk performance for prod-server-09 on June 18.",
+      "expected_answer": "Disk performance for prod-server-09 on June 18 with busy percentage, transfer rates, and direct database evidence.",
+      "assertions": {"intents": ["metric"], "required_paths": ["evidence_citations", "metric_assessments", "business_context"], "forbidden_paths": ["recurring_patterns", "recommendation_playbook"], "answer_any": ["disk performance", "disk busy"], "answer_all": ["metric interpretation", "disk — high", "i/o wait", "mapped exposure", "payment backup", "supports payments", "potential exposure", "not confirmed business impact"]}
+    },
+    {
+      "id": "network_date",
+      "capability": "metric",
+      "category": "metric",
+      "question": "Show network performance for prod-server-06 on June 22.",
+      "expected_answer": "Network performance for prod-server-06 on June 22 with RX, TX, peak values, and direct database evidence.",
+      "assertions": {"intents": ["metric"], "required_paths": ["evidence_citations", "metric_assessments"], "forbidden_paths": ["recurring_patterns", "recommendation_playbook"], "answer_any": ["network performance", "rx rate"], "answer_all": ["metric interpretation", "network — normal", "throughput alone does not prove congestion"], "forbidden_answer": ["mapped exposure"]}
+    },
+    {
+      "id": "cpu_afternoon_baseline",
+      "capability": "baseline",
+      "category": "routing",
+      "question": "Is 60% CPU normal for prod-server-02 in the afternoon?",
+      "expected_answer": "A direct normal or abnormal verdict comparing 60% with the afternoon CPU p95 and sample count.",
+      "assertions": {"intents": ["baseline"], "required_paths": ["baseline_assessments", "time_aware_baselines.cpu.segment.afternoon", "evidence_citations"], "forbidden_paths": ["recommendation_playbook"], "answer_any": ["within expected range", "above expected range"], "answer_all": ["afternoon", "60.0", "p95"], "forbidden_answer": ["during night", "whole-month average"]}
+    },
+    {
+      "id": "cpu_morning_spike_baseline",
+      "capability": "baseline",
+      "category": "routing",
+      "question": "Is the CPU spike in the morning for prod-server-06 normal or abnormal?",
+      "expected_answer": "No, abnormal: the observed morning CPU peak is 56.7%, above the morning p95 of 27.44%, based on 210 hourly observations.",
+      "assertions": {"intents": ["baseline"], "required_paths": ["baseline_assessments", "time_aware_baselines.cpu.segment.morning", "evidence_citations"], "forbidden_paths": ["recommendation_playbook", "incident_episodes"], "answer_any": ["no - abnormal"], "answer_all": ["morning", "56.7", "27.44", "p95"], "forbidden_answer": ["alerts and issues", "similar past incidents", "playbook"]}
+    },
+    {
+      "id": "memory_typical",
+      "capability": "baseline",
+      "category": "routing",
+      "question": "Is 80% memory typical for prod-server-04 in the afternoon?",
+      "expected_answer": "A direct verdict comparing 80% memory with the afternoon time-aware p95 for prod-server-04.",
+      "assertions": {"intents": ["baseline"], "required_paths": ["baseline_assessments", "time_aware_baselines.memory.segment.afternoon"], "answer_any": ["expected range"], "answer_all": ["afternoon", "80.0"]}
+    },
+    {
+      "id": "disk_night_baseline",
+      "capability": "baseline",
+      "category": "routing",
+      "question": "What is the normal range for disk on prod-server-09 at night?",
+      "expected_answer": "The expected nightly disk range, mean, p95, maximum, and number of hourly observations.",
+      "assertions": {"intents": ["baseline"], "required_paths": ["time_aware_baselines.disk.segment.night"], "answer_any": ["baseline", "expected range"], "answer_all": ["night"]}
+    },
+    {
+      "id": "cpu_driver",
+      "capability": "root_cause",
+      "category": "routing",
+      "question": "What is driving CPU pressure on prod-server-02?",
+      "expected_answer": "A bounded metric-level RCA listing measured CPU correlations and anomaly episodes without claiming an exact process cause.",
+      "assertions": {"intents": ["root_cause"], "required_paths": ["root_cause_timeline", "recommendation_playbook"], "answer_any": ["root cause", "driver", "cause not identifiable"], "forbidden_answer": ["cpu performance -"]}
+    },
+    {
+      "id": "memory_cause",
+      "capability": "root_cause",
+      "category": "root_cause",
+      "question": "What caused the memory spike on prod-server-04?",
+      "expected_answer": "A bounded metric-level RCA showing memory correlations and relevant episodes while refusing to invent an application cause.",
+      "assertions": {"intents": ["root_cause"], "required_paths": ["root_cause_timeline", "incident_episodes", "business_context", "evidence_citations"], "answer_any": ["root cause", "driver", "cause not identifiable"], "answer_all": ["business context", "payment api", "middleware team", "measured technical incident exposure", "not confirmed customer impact", "rto 30", "rpo 5"]}
+    },
+    {
+      "id": "disk_lead",
+      "capability": "root_cause",
+      "category": "root_cause",
+      "question": "Did disk pressure lead CPU wait on prod-server-09?",
+      "expected_answer": "A direct yes or no verdict for Disk busy versus CPU I/O wait, including correlation, lead or lag, and the RCA boundary.",
+      "assertions": {"intents": ["root_cause"], "required_paths": ["root_cause_timeline"], "answer_any": ["root cause analysis", "direct verdict", "lead/lag", "rca boundary"], "answer_all": ["disk busy", "cpu i/o wait"], "forbidden_answer": ["cpu performance by server", "alerts and issues"]}
+    },
+    {
+      "id": "cpu_memory_together",
+      "capability": "root_cause",
+      "category": "root_cause",
+      "question": "Are CPU and memory increasing together on prod servef 7?",
+      "expected_answer": "A direct yes or no verdict for CPU utilisation versus memory used on normalized prod-server-07, including correlation and RCA boundary.",
+      "assertions": {"intents": ["root_cause"], "required_paths": ["root_cause_timeline"], "answer_any": ["root cause analysis", "direct verdict", "rca boundary"], "answer_all": ["cpu utilisation", "memory used", "prod-server-07"], "forbidden_answer": ["cpu performance by server", "memory performance by server"]}
+    },
+    {
+      "id": "memory_eta",
+      "capability": "forecast",
+      "category": "routing",
+      "question": "When will prod-server-04 memory reach 90%?",
+      "expected_answer": "A memory threshold forecast stating current level, trend, projection, uncertainty, and whether or when 90% is reached.",
+      "assertions": {"intents": ["forecast"], "required_paths": ["capacity_forecasts"], "answer_any": ["forecast", "projection", "reach 90", "threshold"], "answer_all": ["memory"], "forbidden_answer": ["memory performance -"]}
+    },
+    {
+      "id": "cpu_forecast",
+      "capability": "forecast",
+      "category": "forecast",
+      "question": "Forecast CPU usage for prod-server-03.",
+      "expected_answer": "A CPU capacity forecast with current 24-hour average, direction, daily slope, projection, and confidence range.",
+      "assertions": {"intents": ["forecast"], "required_paths": ["capacity_forecasts"], "answer_any": ["forecast", "projection"], "answer_all": ["cpu"]}
+    },
+    {
+      "id": "cpu_recurrence",
+      "capability": "recurrence",
+      "category": "recurrence",
+      "question": "Is the afternoon CPU spike happening again on prod-server-02?",
+      "expected_answer": "A recurrence summary counting similar afternoon CPU windows with similarity, severity, first seen, and last seen.",
+      "assertions": {"intents": ["recurrence"], "required_paths": ["recurring_patterns", "evidence_citations", "business_context"], "answer_any": ["recurring pattern", "matching"], "answer_all": ["afternoon", "business context", "payment automation", "ai automation team", "potential business impact", "payments"]}
+    },
+    {
+      "id": "disk_frequency",
+      "capability": "recurrence",
+      "category": "recurrence",
+      "question": "How often did prod-server-09 have nightly disk spikes?",
+      "expected_answer": "A recurrence summary for nightly disk spikes with matching-window frequency and historical bounds.",
+      "assertions": {"intents": ["recurrence"], "required_paths": ["recurring_patterns"], "answer_any": ["matching", "recurring"], "answer_all": ["night"]}
+    },
+    {
+      "id": "stable_cpu_rising_memory",
+      "capability": "historical_search",
+      "category": "historical",
+      "question": "Find stable CPU with increasing memory on prod server 4",
+      "expected_answer": "A constrained historical search result, or an explicit no-exact-match verdict followed by nearest windows.",
+      "assertions": {"intents": ["historical_search"], "required_paths": ["historical_near_matches"], "forbidden_paths": ["recommendation_playbook"], "answer_any": ["historical pattern search"], "answer_all": ["no exact historical windows", "cpu=stable", "memory=rising", "closest available"], "forbidden_answer": ["cpu performance -", "average cpu usage"]}
+    },
+    {
+      "id": "historical_cpu_disk",
+      "capability": "historical_search",
+      "category": "historical",
+      "question": "Find historical windows on prod-server-09 where CPU was rising while disk stayed stable.",
+      "expected_answer": "Matching historical windows for rising CPU and stable disk, or an explicit no-exact-match verdict with nearest alternatives.",
+      "assertions": {"intents": ["historical_search"], "answer_any": ["historical pattern search"], "answer_all": ["cpu", "disk"], "forbidden_answer": ["cpu performance -", "recommendation playbook"]}
+    },
+    {
+      "id": "incident_episodes",
+      "capability": "episodes",
+      "category": "episodes",
+      "question": "Show CPU incident episodes for prod-server-02.",
+      "expected_answer": "Grouped CPU anomaly episodes with start, end, duration, peak, severity, and anomaly-point count.",
+      "assertions": {"intents": ["episodes"], "required_paths": ["incident_episodes"], "answer_any": ["incident episodes", "no grouped anomaly episodes"]}
+    },
+    {
+      "id": "memory_incident_episodes",
+      "capability": "episodes",
+      "category": "episodes",
+      "question": "Group the memory anomalies on prod-server-04 into incident episodes.",
+      "expected_answer": "Grouped memory anomaly episodes with start, end, duration, peak, severity, and sample count.",
+      "assertions": {"intents": ["episodes"], "required_paths": ["incident_episodes"], "answer_any": ["incident episodes", "no grouped anomaly episodes"], "answer_all": ["memory"]}
+    },
+    {
+      "id": "recommendation",
+      "capability": "recommendation",
+      "category": "action",
+      "question": "What should I do about recurring CPU spikes on prod-server-02?",
+      "expected_answer": "An evidence-based CPU playbook with diagnosis, reversible actions, verification, rollback, risk, and approval requirement.",
+      "assertions": {"intents": ["recommendation", "compound"], "required_paths": ["recommendation_playbook", "evidence_citations"], "answer_any": ["recommend", "action items"]}
+    },
+    {
+      "id": "recommendation_disk",
+      "capability": "recommendation",
+      "category": "action",
+      "question": "Recommend the safest response to disk pressure on prod-server-09.",
+      "expected_answer": "A governed storage-response playbook with evidence, risk, approval, diagnosis, actions, verification, and rollback.",
+      "assertions": {"intents": ["recommendation"], "required_paths": ["recommendation_playbook"], "answer_any": ["recommend", "action", "playbook"], "answer_all": ["disk"]}
+    },
+    {
+      "id": "troubleshooting",
+      "capability": "troubleshooting",
+      "category": "action",
+      "question": "How do I troubleshoot memory pressure on prod-server-04?",
+      "expected_answer": "Evidence-based memory troubleshooting steps with a governed playbook and no invented process cause.",
+      "assertions": {"intents": ["troubleshooting", "compound"], "required_paths": ["recommendation_playbook"], "answer_any": ["troubleshooting", "steps"]}
+    },
+    {
+      "id": "troubleshooting_network",
+      "capability": "troubleshooting",
+      "category": "action",
+      "question": "How should I troubleshoot unusual network traffic on prod-server-06?",
+      "expected_answer": "Evidence-based network troubleshooting steps with diagnosis, actions, verification, and rollback boundaries.",
+      "assertions": {"intents": ["troubleshooting"], "required_paths": ["recommendation_playbook"], "answer_any": ["troubleshooting", "steps"], "answer_all": ["network"]}
+    },
+    {
+      "id": "comparison",
+      "capability": "comparison",
+      "category": "fleet",
+      "question": "Compare CPU usage across all servers.",
+      "expected_answer": "A fleet CPU comparison ranking the monitored servers using measured CPU values.",
+      "assertions": {"intents": ["comparison"], "answer_any": ["cpu", "rank"]}
+    },
+    {
+      "id": "cross_server_pattern",
+      "capability": "comparison",
+      "category": "fleet",
+      "question": "Which servers show the same memory growth pattern as prod-server-04?",
+      "expected_answer": "A cross-server pattern comparison listing servers with similar memory-growth windows and match evidence.",
+      "assertions": {"intents": ["comparison", "recurrence"], "required_paths": ["cross_server_patterns"], "answer_any": ["server", "matching"]}
+    },
+    {
+      "id": "alerts",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Are there any alerts for prod-server-04?",
+      "expected_answer": "Detected metric alerts and anomaly evidence for prod-server-04, or an explicit no-alert conclusion.",
+      "assertions": {"intents": ["alerts"], "required_paths": ["incident_episodes"], "answer_any": ["anomal", "alert", "no critical"]}
+    },
+    {
+      "id": "cpu_spike_alert",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Were there unusual CPU spikes on prod-server-02?",
+      "expected_answer": "CPU-only anomaly findings for prod-server-02 with times, values, baselines, severity, and total count.",
+      "assertions": {"intents": ["alerts"], "required_paths": ["incident_episodes"], "answer_any": ["cpu", "spike", "anomal"], "forbidden_answer": ["data provided does not include", "during night", "incident type: memory_leak", "incident type: disk_fill", "incident type: network_saturation"]}
+    },
+    {
+      "id": "memory_spike_alert",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Were there unusual memory spikes on prod-server-04?",
+      "expected_answer": "Memory-only anomaly findings for prod-server-04 with times, values, baselines, severity, and total count.",
+      "assertions": {"intents": ["alerts"], "required_paths": ["incident_episodes"], "answer_any": ["memory", "spike", "anomal"], "forbidden_answer": ["data provided does not include", "during night", "incident type: cpu_spike", "incident type: disk_fill", "incident type: network_saturation"]}
+    },
+    {
+      "id": "disk_spike_alert",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Were there unusual disk spikes on prod-server-09?",
+      "expected_answer": "Disk-only anomaly findings for prod-server-09 with times, values, baselines, severity, and total count.",
+      "assertions": {"intents": ["alerts"], "required_paths": ["incident_episodes"], "answer_any": ["disk", "spike", "anomal"], "forbidden_answer": ["data provided does not include", "during night", "incident type: cpu_spike", "incident type: memory_leak", "incident type: network_saturation"]}
+    },
+    {
+      "id": "disk_saturation_negative",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Did prod-server-10 experience disk saturation?",
+      "expected_answer": "No disk saturation: zero high-utilization events, with the measured peak and no unrelated playbook.",
+      "assertions": {"intents": ["alerts"], "forbidden_paths": ["recommendation_playbook"], "answer_any": ["no disk saturation detected"], "answer_all": ["52.1", "0 high-utilization events"], "forbidden_answer": ["disk performance on prod-server-10 is moderate", "data provided does not include", "during night", "13.9% (spike", "critical, via rolling_zscore", "playbook"]}
+    },
+    {
+      "id": "network_spike_alert",
+      "capability": "alerts",
+      "category": "alerts",
+      "question": "Were there unusual network spikes on prod-server-06?",
+      "expected_answer": "Network-only anomaly findings for prod-server-06 with times, throughput, baselines, severity, and total count.",
+      "assertions": {"intents": ["alerts"], "required_paths": ["incident_episodes"], "answer_any": ["network", "spike", "anomal"], "forbidden_answer": ["data provided does not include", "during night", "incident type: cpu_spike", "incident type: slow_degradation"]}
+    },
+    {
+      "id": "full_analysis",
+      "capability": "full_analysis",
+      "category": "analysis",
+      "question": "Give me a full analysis of prod-server-03.",
+      "expected_answer": "A complete prod-server-03 analysis covering CPU, memory, disk, and network with evidence-backed findings.",
+      "assertions": {"intents": ["full_analysis"], "answer_any": ["server performance analysis", "cpu"], "answer_all": ["memory", "disk", "network"]}
+    },
+    {
+      "id": "full_analysis_paraphrase",
+      "capability": "full_analysis",
+      "category": "analysis",
+      "question": "Analyze all performance metrics for prod-server-08.",
+      "expected_answer": "A complete prod-server-08 analysis covering CPU, memory, disk, and network with evidence-backed findings.",
+      "assertions": {"intents": ["full_analysis"], "answer_any": ["server performance analysis", "cpu"], "answer_all": ["memory", "disk", "network"]}
+    },
+    {
+      "id": "health",
+      "capability": "health",
+      "category": "analysis",
+      "question": "What is the health score of prod-server-08?",
+      "expected_answer": "A deterministic health report with overall score, status, and CPU, memory, disk, and network component breakdown.",
+      "assertions": {"intents": ["health"], "required_paths": ["health_data"], "answer_any": ["overall score", "health report"]}
+    },
+    {
+      "id": "health_paraphrase",
+      "capability": "health",
+      "category": "analysis",
+      "question": "Summarize the overall health of prod-server-03.",
+      "expected_answer": "A deterministic health report with overall score, status, and resource component breakdown for prod-server-03.",
+      "assertions": {"intents": ["health"], "required_paths": ["health_data"], "answer_any": ["overall score", "health report"], "answer_all": ["prod-server-03"]}
+    },
+    {
+      "id": "nl_average_cpu",
+      "capability": "nl_query",
+      "category": "data",
+      "question": "Query average CPU for prod-server-02.",
+      "expected_answer": "A guarded aggregate-query result containing the average CPU value for prod-server-02 across the available dataset.",
+      "assertions": {"intents": ["nl_query"], "forbidden_paths": ["evidence_citations", "recurring_patterns", "incident_episodes"], "answer_any": ["average", "result"], "answer_all": ["cpu"]}
+    },
+    {
+      "id": "nl_memory_count",
+      "capability": "nl_query",
+      "category": "data",
+      "question": "Data query: count memory pressure events for prod-server-04 in June.",
+      "expected_answer": "A guarded aggregate-query result containing the count of memory pressure events for prod-server-04 in June.",
+      "assertions": {"intents": ["nl_query"], "forbidden_paths": ["evidence_citations", "recurring_patterns", "incident_episodes"], "answer_any": ["count", "result", "records"], "answer_all": ["memory"]}
+    },
+    {
+      "id": "csv_cpu_memory",
+      "capability": "csv_data",
+      "category": "export",
+      "question": "Export CPU and memory data for prod-server-05 from June 1 to June 15 as CSV.",
+      "expected_answer": "A CSV export confirmation with server, metrics, date range, row count, file ID, and expiring download URL.",
+      "assertions": {"intents": ["csv_data"], "required_paths": ["download_url", "file_id", "row_count", "metrics", "date_range"], "forbidden_paths": ["evidence_citations"], "answer_any": ["csv export ready"], "answer_all": ["cpu", "memory", "total rows"]}
+    },
+    {
+      "id": "csv_disk",
+      "capability": "csv_data",
+      "category": "export",
+      "question": "Download disk metrics for prod-server-09 on June 18 as CSV.",
+      "expected_answer": "A disk CSV export confirmation with date range, row count, file ID, and expiring download URL.",
+      "assertions": {"intents": ["csv_data"], "required_paths": ["download_url", "file_id", "row_count", "metrics", "date_range"], "forbidden_paths": ["evidence_citations"], "answer_any": ["csv export ready"], "answer_all": ["disk", "total rows"]}
+    },
+    {
+      "id": "pdf_server_report",
+      "capability": "pdf_report",
+      "category": "export",
+      "question": "Generate a PDF performance report for prod-server-02.",
+      "expected_answer": "A PDF performance-report confirmation with report contents, period, filename, and download URL.",
+      "assertions": {"intents": ["pdf_report"], "required_paths": ["download_url", "filename", "file_type"], "forbidden_paths": ["evidence_citations"], "answer_any": ["pdf performance report"], "answer_all": ["prod-server-02", "report contents"]}
+    },
+    {
+      "id": "pdf_summary_report",
+      "capability": "pdf_report",
+      "category": "export",
+      "question": "Create a PDF summary report for prod-server-04 for June.",
+      "expected_answer": "A June PDF summary-report confirmation with report contents, filename, and download URL for prod-server-04.",
+      "assertions": {"intents": ["pdf_report"], "required_paths": ["download_url", "filename", "file_type"], "forbidden_paths": ["evidence_citations"], "answer_any": ["pdf performance report"], "answer_all": ["prod-server-04", "report contents"]}
+    },
+    {
+      "id": "time_compare_cpu_dates",
+      "capability": "time_comparison",
+      "category": "comparison",
+      "question": "Compare prod-server-02 CPU on June 5 vs June 10.",
+      "expected_answer": "A June 5 versus June 10 performance comparison with current and previous metrics and percentage changes.",
+      "assertions": {"intents": ["time_comparison"], "required_paths": ["comparison_data"], "forbidden_paths": ["capacity_forecasts", "recurring_patterns"], "answer_any": ["performance comparison"], "answer_all": ["cpu usage", "current period", "previous period"]}
+    },
+    {
+      "id": "time_compare_memory_dates",
+      "capability": "time_comparison",
+      "category": "comparison",
+      "question": "Compare memory on prod-server-04 for June 12 and June 19.",
+      "expected_answer": "A June 12 versus June 19 performance comparison with memory values and period-over-period changes.",
+      "assertions": {"intents": ["time_comparison"], "required_paths": ["comparison_data"], "forbidden_paths": ["capacity_forecasts", "recurring_patterns"], "answer_any": ["performance comparison"], "answer_all": ["memory usage", "current period", "previous period"]}
+    },
+    {
+      "id": "trend_cpu_range",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Show the CPU trend for prod-server-03 from June 1 to June 15.",
+      "expected_answer": "CPU trend data and visualization for prod-server-03 from June 1 through June 15, with measured averages and peaks.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["cpu performance", "trend"], "answer_all": ["prod-server-03"]}
+    },
+    {
+      "id": "trend_memory_range",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Plot memory over time for prod-server-04 from June 10 to June 20.",
+      "expected_answer": "Memory trend data and visualization for prod-server-04 from June 10 through June 20, with measured averages and peaks.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data", "business_context", "evidence_citations"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["memory performance", "trend"], "answer_all": ["prod-server-04", "business context", "payment api", "middleware team", "potential business impact", "payments", "rto 30", "rpo 5"], "forbidden_answer": ["none to none"]}
+    },
+    {
+      "id": "all_metrics_absolute_trend",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Show me the CPU, memory, disk and network trend of prod-server-07 from Jun 10 4pm to Jun 18 6am.",
+      "expected_answer": "CPU, memory, disk, and network summaries and chart series using exactly the Jun 10 4pm through Jun 18 6am range.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["trend"], "answer_all": ["cpu performance", "memory performance", "disk performance", "network performance", "4pm on jun 10 to 6am on jun 18"]}
+    },
+    {
+      "id": "all_metrics_absolute_trend_server_typo",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Show me the trend graph of CPU, mem, disk and network trend of prod sever5 from Jun 1 10am to Jun 9 11pm.",
+      "expected_answer": "A four-metric trend for normalized prod-server-05 over exactly Jun 1 10am through Jun 9 11pm.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["trend"], "answer_all": ["prod-server-05", "cpu performance", "memory performance", "disk performance", "network performance", "10am on jun 1 to 11pm on jun 9"]}
+    },
+    {
+      "id": "all_metrics_absolute_trend_server8_typo",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Show me the trend graph of CPU, mem, disk and network trend of prod sever8 from Jun 1 7am to Jun 20 11pm.",
+      "expected_answer": "A four-metric trend for normalized prod-server-08 over exactly Jun 1 7am through Jun 20 11pm.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["trend"], "answer_all": ["prod-server-08", "cpu performance", "memory performance", "disk performance", "network performance", "7am on jun 1 to 11pm on jun 20"]}
+    },
+    {
+      "id": "cpu_absolute_trend_server8_typo",
+      "capability": "trend",
+      "category": "trend",
+      "question": "Show me the trend graph of CPU of prod sever8 from Jun 1 7am to Jun 20 11pm.",
+      "expected_answer": "A CPU trend for normalized prod-server-08 over exactly Jun 1 7am through Jun 20 11pm.",
+      "assertions": {"intents": ["trend"], "required_paths": ["graph_data"], "forbidden_paths": ["root_cause_timeline", "recurring_patterns"], "answer_any": ["trend"], "answer_all": ["prod-server-08", "cpu performance", "7am on jun 1 to 11pm on jun 20"], "forbidden_answer": ["memory performance", "disk performance", "network performance"]}
+    },
+    {
+      "id": "knowledge_graph_server_owner",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Who owns and administers prod-server-07?",
+      "expected_answer": "The Database team, placeholder owner/admin records, and managed server scope from Neo4j.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["database team", "database team owner", "database team admin", "placeholder"], "forbidden_answer": ["not assigned", "not available in serversense"]}
+    },
+    {
+      "id": "knowledge_graph_server_impact",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "What business services and workloads are affected if prod-server-07 fails?",
+      "expected_answer": "The Payment Database dependency impact, affected payment workloads, Payments business service, and customer impact from Neo4j.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["prod-server-07", "payment database", "payments", "customer impact"], "forbidden_answer": ["not available in serversense"]}
+    },
+    {
+      "id": "knowledge_graph_installed_agents",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Which agents are installed on prod-server-08?",
+      "expected_answer": "The Control-M, ITM, and Qualys installations on prod-server-08 from Neo4j.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["prod-server-08", "control-m", "itm", "qualys", "installed"]}
+    },
+    {
+      "id": "knowledge_graph_missing_qualys",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Which servers are missing Qualys?",
+      "expected_answer": "No mapped servers are missing Qualys because it is installed across all ten servers.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph"], "answer_any": ["knowledge graph answer"], "answer_all": ["no servers are missing qualys", "all mapped servers"], "forbidden_answer": ["not available in serversense", "no matching knowledge-graph relationships"]}
+    },
+    {
+      "id": "knowledge_graph_server_workload",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "What workload runs on prod-server-03?",
+      "expected_answer": "Order Intelligence on prod-server-03, managed by AI Automation and delivering Orders.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["prod-server-03", "ai automation team", "order intelligence", "orders"], "forbidden_answer": ["prod-server-04"]}
+    },
+    {
+      "id": "knowledge_graph_orders_recovery",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "What are the RTO and RPO for Orders?",
+      "expected_answer": "Orders high criticality with RTO 60 minutes, RPO 15 minutes, and customer impact.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["orders", "rto 60", "rpo 15", "customer impact"]}
+    },
+    {
+      "id": "knowledge_graph_payments_dependencies",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Show the dependency path for Payments.",
+      "expected_answer": "Payment AI/API/database/backup dependency paths from Neo4j.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["payments", "payment api", "payment database", "payment backup"]}
+    },
+    {
+      "id": "knowledge_graph_order_incidents",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Which incidents affected Order processing?",
+      "expected_answer": "Recent anomaly incidents whose graph impact relationship includes Orders.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["anomaly", "orders", "prod-server"]}
+    },
+    {
+      "id": "knowledge_graph_disk_playbook",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Which playbook applies to disk incidents?",
+      "expected_answer": "Only the governed storage saturation response playbook.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["storage saturation response", "high risk", "approval required"], "forbidden_answer": ["cpu saturation triage", "memory growth containment"]}
+    },
+    {
+      "id": "knowledge_graph_payments_correlations",
+      "capability": "knowledge_graph",
+      "category": "knowledge_graph",
+      "question": "Which metric correlations affect Payments?",
+      "expected_answer": "Strong server-specific metric correlations on servers delivering Payments.",
+      "assertions": {"intents": ["knowledge_graph"], "required_paths": ["knowledge_graph", "evidence_citations"], "answer_any": ["knowledge graph answer"], "answer_all": ["prod-server", "correlation", "very strong"]}
+    },
+    {
+      "id": "compound_cpu_actions",
+      "capability": "compound",
+      "category": "compound",
+      "question": "Show CPU performance for prod-server-02 and recommend what I should do.",
+      "expected_answer": "Measured CPU performance followed by evidence-based actions, verification, rollback, and a governed playbook.",
+      "assertions": {"intents": ["compound"], "required_paths": ["recommendation_playbook", "evidence_citations"], "answer_any": ["recommend", "action", "cpu"], "answer_all": ["cpu"], "forbidden_answer": ["not available"]}
+    },
+    {
+      "id": "compound_memory_steps",
+      "capability": "compound",
+      "category": "compound",
+      "question": "Show memory performance for prod-server-04 and give me troubleshooting steps.",
+      "expected_answer": "Measured memory performance followed by evidence-based troubleshooting steps and a governed playbook.",
+      "assertions": {"intents": ["compound"], "required_paths": ["recommendation_playbook", "evidence_citations"], "answer_any": ["troubleshooting", "steps", "memory"], "answer_all": ["memory"], "forbidden_answer": ["not available"]}
+    }
+  ]
+}

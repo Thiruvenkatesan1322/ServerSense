@@ -258,6 +258,111 @@ class Bookmark(models.Model):
 
 
 # ────────────────────────────────────────────────────────────────────
+# Operator Feedback
+# ────────────────────────────────────────────────────────────────────
+
+class OperatorFeedback(models.Model):
+    """Human feedback on an assistant answer, retrieved match, or playbook."""
+
+    RATING_HELPFUL = 'helpful'
+    RATING_NOT_HELPFUL = 'not_helpful'
+    RATING_CORRECT_INCIDENT = 'correct_incident'
+    RATING_WRONG_MATCH = 'wrong_match'
+    RATING_RESOLUTION_WORKED = 'resolution_worked'
+    RATING_RESOLUTION_FAILED = 'resolution_failed'
+    RATING_CHOICES = [
+        (RATING_HELPFUL, 'Helpful'),
+        (RATING_NOT_HELPFUL, 'Not Helpful'),
+        (RATING_CORRECT_INCIDENT, 'Correct Incident'),
+        (RATING_WRONG_MATCH, 'Wrong Match'),
+        (RATING_RESOLUTION_WORKED, 'Resolution Worked'),
+        (RATING_RESOLUTION_FAILED, 'Resolution Failed'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='operator_feedback')
+    message = models.ForeignKey(
+        ChatMessage, null=True, blank=True, on_delete=models.CASCADE,
+        related_name='operator_feedback'
+    )
+    rating = models.CharField(max_length=32, choices=RATING_CHOICES)
+    comment = models.CharField(max_length=500, blank=True)
+    context = models.JSONField(
+        default=dict, blank=True,
+        help_text='Retrieved vector ids, incident type, playbook, server, and metric context.'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'serversense_operator_feedback'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['rating', '-created_at']),
+            models.Index(fields=['user', '-created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username}: {self.rating}"
+
+
+class TicketAgentRun(models.Model):
+    """Durable state for a governed LangGraph ticket investigation."""
+
+    STATUS_RUNNING = 'running'
+    STATUS_AWAITING_APPROVAL = 'awaiting_approval'
+    STATUS_APPROVED = 'approved'
+    STATUS_REJECTED = 'rejected'
+    STATUS_FAILED = 'failed'
+    STATUS_NO_ISSUE = 'no_issue'
+    STATUS_RESOLVED = 'resolved'
+    STATUS_ESCALATED = 'escalated'
+    STATUS_CHOICES = [
+        (STATUS_RUNNING, 'Running'),
+        (STATUS_AWAITING_APPROVAL, 'Awaiting Approval'),
+        (STATUS_APPROVED, 'Approved'),
+        (STATUS_REJECTED, 'Rejected'),
+        (STATUS_FAILED, 'Failed'),
+        (STATUS_NO_ISSUE, 'No Issue'),
+        (STATUS_RESOLVED, 'Resolved'),
+        (STATUS_ESCALATED, 'Escalated'),
+    ]
+
+    run_id = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='ticket_agent_runs'
+    )
+    session = models.ForeignKey(
+        ChatSession, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='ticket_agent_runs'
+    )
+    ticket_text = models.TextField()
+    status = models.CharField(
+        max_length=32, choices=STATUS_CHOICES, default=STATUS_RUNNING,
+        db_index=True,
+    )
+    state = models.JSONField(default=dict, blank=True)
+    proposed_action = models.JSONField(default=dict, blank=True)
+    decision_comment = models.CharField(max_length=500, blank=True)
+    decided_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='ticket_agent_decisions'
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'serversense_ticket_agent_run'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', '-created_at']),
+            models.Index(fields=['status', '-updated_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.run_id}: {self.status}"
+
+
+# ────────────────────────────────────────────────────────────────────
 # User Preferences (theme, etc.)
 # ────────────────────────────────────────────────────────────────────
 
