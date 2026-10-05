@@ -363,9 +363,9 @@ def deterministic_parse(
 
 
 def semantic_service_unavailable_answer() -> str:
-    """Explain a temporary classifier outage without calling the request unsupported."""
+    """Explain a classifier provider failure without calling the request unsupported."""
     return (
-        "ServerSense is temporarily waiting for the AI provider to accept requests. "
-        "Your question may be supported, but it could not be classified after the "
-        "configured rate-limit retries. Please retry shortly."
+        "ServerSense could not reach a configured AI model for classification. "
+        "Your question may be supported; an administrator should verify provider access "
+        "and the configured model ID, then retry."
     )

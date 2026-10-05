@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from django.db import transaction
-from django.db.models import Avg
 from django.utils import timezone
 
 from vector_db_service import NmonVectorDB
@@ -24,17 +24,34 @@ from nmon_monitor.models import (
 )
 
 from .knowledge_graph_service import Neo4jKnowledgeGraphService
+from .cpu_process_service import group_cpu_processes
 from .paramiko_lab_tool import ParamikoLabTool
 from .ticket_agent_service import AGENT_SERVER_NAME, AGENT_SSH_TARGET
 
 
 DIAGNOSIS_SAMPLE_COUNT = 3
 DIAGNOSIS_SAMPLE_INTERVAL_SECONDS = 15
+SERVICE_SAMPLE_COUNT = 3
+SERVICE_SAMPLE_INTERVAL_SECONDS = 5
 ISSUE_THRESHOLDS = {"cpu": 80.0, "memory": 85.0, "disk": 85.0}
+DEFAULT_NETWORK_BASELINE_KBPS = 100.0
+
+
+def _emit_progress(
+    callback: Optional[Callable[[Dict[str, Any]], None]],
+    payload: Dict[str, Any],
+) -> None:
+    if callback is None:
+        return
+    try:
+        callback(dict(payload))
+    except Exception:
+        return
 
 _REMOTE_SNAPSHOT_SCRIPT = r"""
 import json
 import os
+import pwd
 import socket
 import time
 from pathlib import Path
@@ -57,7 +74,7 @@ def cpu_utilization(delta):
     return 100.0 * (total - delta[3]) / total
 
 def lab_process_values():
-    task_root = (Path.home() / 'serversense_lab_tasks').resolve()
+    task_root = Path('/home/thiru/serversense_lab_tasks').resolve()
     processes = {}
     for entry in Path('/proc').iterdir():
         if not entry.name.isdigit():
@@ -66,13 +83,60 @@ def lab_process_values():
             cwd = (entry / 'cwd').resolve()
             cwd.relative_to(task_root)
             raw_stat = (entry / 'stat').read_text()
+            sampled_at = time.monotonic()
             stat_fields = raw_stat[raw_stat.rfind(')') + 2:].split()
             ticks = int(stat_fields[11]) + int(stat_fields[12])
+            start_time = int(stat_fields[19])
+            uid_fields = next(
+                line.split()[1:] for line in (entry / 'status').read_text().splitlines()
+                if line.startswith('Uid:')
+            )
+            uids = [int(value) for value in uid_fields]
+            if len(uids) != 4:
+                continue
             command = (entry / 'comm').read_text().strip()
-        except (FileNotFoundError, PermissionError, OSError, ValueError, IndexError):
+            executable = str((entry / 'exe').resolve())
+            cmdline = (entry / 'cmdline').read_bytes().replace(b'\x00', b' ').decode(
+                'utf-8', errors='replace'
+            ).strip()
+            owner = pwd.getpwuid(uids[1]).pw_name
+        except (OSError, ValueError, IndexError, KeyError, StopIteration):
             continue
-        processes[entry.name] = {'ticks': ticks, 'command': command, 'cwd': str(cwd)}
+        processes[entry.name] = {
+            'ticks': ticks,
+            'sampled_at': sampled_at,
+            'start_time': start_time,
+            'uids': uids,
+            'owner_uid': uids[1],
+            'command': command,
+            'cwd': str(cwd),
+            'executable': executable,
+            'cmdline': cmdline,
+            'owner': owner,
+        }
     return processes
+
+def process_cpu_sample(pid, before, after, clock_ticks):
+    if not after or before['start_time'] != after['start_time'] or before['uids'] != after['uids']:
+        return None
+    elapsed = after['sampled_at'] - before['sampled_at']
+    if elapsed <= 0 or clock_ticks <= 0:
+        return None
+    process_pct = 100.0 * max(0, after['ticks'] - before['ticks']) / clock_ticks / elapsed
+    return {
+        'pid': int(pid),
+        'command': after['command'],
+        'cwd': after['cwd'],
+        'executable': after['executable'],
+        'cmdline': after['cmdline'],
+        'owner': after['owner'],
+        'owner_uid': after['owner_uid'],
+        'uids': after['uids'],
+        'start_time': after['start_time'],
+        'cpu_pct': process_pct,
+        'cpu_cores': process_pct / 100.0,
+        'measurement_interval_seconds': elapsed,
+    }
 
 def disk_values():
     totals = [0, 0, 0]
@@ -134,16 +198,9 @@ per_cpu_pct = [
 clock_ticks = float(os.sysconf('SC_CLK_TCK'))
 lab_processes = []
 for pid, before in lab_process_before.items():
-    after = lab_process_after.get(pid)
-    if not after:
-        continue
-    process_pct = 100.0 * max(0, after['ticks'] - before['ticks']) / clock_ticks / elapsed
-    lab_processes.append({
-        'pid': int(pid),
-        'command': after['command'],
-        'cwd': after['cwd'],
-        'cpu_pct': process_pct,
-    })
+    sample = process_cpu_sample(pid, before, lab_process_after.get(pid), clock_ticks)
+    if sample is not None:
+        lab_processes.append(sample)
 lab_processes.sort(key=lambda item: item['cpu_pct'], reverse=True)
 memory = {}
 for line in open('/proc/meminfo'):
@@ -159,9 +216,11 @@ result = {
         'idle_pct': 100.0 * aggregate_delta[3] / cpu_total,
         'aggregate_pct': cpu_utilization(aggregate_delta),
         'per_cpu_pct': per_cpu_pct,
+        'logical_cpu_count': len(per_cpu_pct),
         'max_core_pct': max(per_cpu_pct) if per_cpu_pct else cpu_utilization(aggregate_delta),
         'max_lab_process_pct': lab_processes[0]['cpu_pct'] if lab_processes else 0.0,
         'top_lab_process': lab_processes[0] if lab_processes else None,
+        'lab_processes': lab_processes,
     },
     'memory': {
         'memtotal': memory.get('MemTotal', 0),
@@ -195,7 +254,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-home = Path.home().resolve()
+home = Path('/home/thiru').resolve()
 task_root = (home / 'serversense_lab_tasks').resolve()
 cache_candidates = [
     home / 'serversense_lab_tmp',
@@ -290,6 +349,7 @@ print(json.dumps({
 _REMOTE_POLICY_ACTION_SCRIPT = r"""
 import json
 import os
+import pwd
 import re
 import signal
 import subprocess
@@ -301,8 +361,39 @@ metric = sys.argv[1]
 attempt = int(sys.argv[2])
 if metric not in {'cpu', 'memory', 'disk', 'network'} or attempt not in {1, 2, 3}:
     raise SystemExit('Unsupported governed policy')
+try:
+    policy = json.loads(sys.argv[3])
+except (IndexError, TypeError, ValueError):
+    raise SystemExit('Validated policy payload is required')
+if not isinstance(policy, dict) or not isinstance(policy.get('parameters'), dict):
+    raise SystemExit('Invalid governed policy payload')
 
-home = Path.home().resolve()
+action = policy.get('action_id')
+allowed_actions = {
+    'cpu': {
+        'temporarily_pause_high_cpu_lab_task',
+        'terminate_high_cpu_lab_task',
+        'force_terminate_high_cpu_lab_task',
+    },
+    'memory': {'terminate_high_memory_lab_task'},
+    'disk': {'clean_old_user_cache_files'},
+    'network': {'temporarily_pause_network_lab_task'},
+}
+if action not in allowed_actions[metric]:
+    raise SystemExit('Policy action is not allowlisted for this metric')
+
+parameters = policy['parameters']
+
+def bounded_number(name, lower, upper, integer=False):
+    value = parameters.get(name)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise SystemExit(f'Policy parameter {name} must be numeric')
+    value = int(value) if integer else float(value)
+    if not lower <= value <= upper:
+        raise SystemExit(f'Policy parameter {name} is outside governed bounds')
+    return value
+
+home = Path('/home/thiru').resolve()
 task_root = (home / 'serversense_lab_tasks').resolve()
 task_root.mkdir(exist_ok=True)
 cache_roots = [
@@ -311,14 +402,41 @@ cache_roots = [
     home / '.cache' / 'thumbnails',
     home / '.npm' / '_cacache',
 ]
-cpu_thresholds = {1: 20.0, 2: 15.0, 3: 10.0}
-memory_thresholds = {1: 20.0, 2: 15.0, 3: 10.0}
-pause_seconds = {1: 5, 2: 10, 3: 15}
-minimum_age_days = {1: 90, 2: 60, 3: 30}
+def cpu_process_identity(pid):
+    if pid <= 1 or pid in {os.getpid(), os.getppid()}:
+        return None
+    try:
+        status = Path(f'/proc/{pid}/status').read_text()
+        uid_fields = next(
+            line.split()[1:] for line in status.splitlines()
+            if line.startswith('Uid:')
+        )
+        uids = [int(value) for value in uid_fields]
+        if len(uids) != 4 or any(value < 0 for value in uids):
+            return None
+        cwd = Path(f'/proc/{pid}/cwd').resolve(strict=True)
+        cwd.relative_to(task_root)
+        stat_fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+        return {
+            'uids': uids,
+            'owner_uid': uids[1],
+            'start_time': int(stat_fields[19]),
+            'cwd': str(cwd),
+            'ownership_classification': 'root' if all(value == 0 for value in uids) else 'non_root',
+        }
+    except (OSError, ValueError, IndexError, StopIteration):
+        return None
+
+def root_cpu_identity(pid):
+    identity = cpu_process_identity(pid)
+    if identity is None or identity['ownership_classification'] != 'root':
+        return None
+    return identity['start_time']
 
 def task_processes():
+    selection = ['-e'] if metric == 'cpu' else ['-u', str(os.getuid())]
     output = subprocess.check_output(
-        ['ps', '-u', str(os.getuid()), '-o', 'pid=,pcpu=,pmem=,comm='], text=True
+        ['ps', *selection, '-o', 'pid=,pcpu=,pmem=,comm='], text=True
     )
     processes = []
     for line in output.splitlines():
@@ -326,27 +444,56 @@ def task_processes():
         if len(fields) != 4:
             continue
         pid = int(fields[0])
-        if pid in {os.getpid(), os.getppid()}:
+        if pid <= 1 or pid in {os.getpid(), os.getppid()}:
             continue
         try:
             cwd = Path(f'/proc/{pid}/cwd').resolve()
             cwd.relative_to(task_root)
         except (FileNotFoundError, PermissionError, ValueError):
             continue
+        identity = cpu_process_identity(pid) if metric == 'cpu' else None
+        if metric == 'cpu':
+            identity = identity or {
+                'owner_uid': None, 'uids': [], 'start_time': None,
+                'cwd': str(cwd), 'ownership_classification': 'unknown',
+            }
+            try:
+                identity['owner'] = pwd.getpwuid(identity['owner_uid']).pw_name
+            except (KeyError, TypeError):
+                identity['owner'] = 'unknown'
         processes.append({
             'pid': pid,
             'cpu_pct': float(fields[1]),
             'memory_pct': float(fields[2]),
             'command': fields[3],
+                **(identity if metric == 'cpu' else {}),
         })
     return processes
 
+def send_task_signal(process, selected_signal):
+    if metric != 'cpu':
+        os.kill(process['pid'], selected_signal)
+        return
+    if not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal'):
+        raise ValueError('CPU action skipped: safe process signalling is unavailable.')
+    descriptor = os.pidfd_open(process['pid'])
+    try:
+        identity = root_cpu_identity(process['pid'])
+        if identity is None or identity != process['start_time']:
+            raise ValueError(
+                'CPU action skipped: process classification, identity or task scope changed.'
+            )
+        signal.pidfd_send_signal(descriptor, selected_signal)
+        process.setdefault('sent_signals', []).append(int(selected_signal))
+    finally:
+        os.close(descriptor)
+
 def temporary_pause(process, seconds, action):
-    os.kill(process['pid'], signal.SIGSTOP)
+    send_task_signal(process, signal.SIGSTOP)
     try:
         time.sleep(seconds)
     finally:
-        os.kill(process['pid'], signal.SIGCONT)
+        send_task_signal(process, signal.SIGCONT)
     return {
         'executed': True,
         'action': action,
@@ -357,40 +504,86 @@ def temporary_pause(process, seconds, action):
     }
 
 if metric == 'cpu':
-    threshold = cpu_thresholds[attempt]
-    candidates = [item for item in task_processes() if item['cpu_pct'] >= threshold]
-    action = {
-        1: 'temporarily_pause_high_cpu_lab_task',
-        2: 'terminate_high_cpu_lab_task',
-        3: 'force_terminate_high_cpu_lab_task',
-    }[attempt]
-    if not candidates:
+    threshold = bounded_number('process_cpu_threshold_pct', 5.0, 50.0)
+    seconds = (
+        bounded_number('pause_seconds', 3, 30, integer=True)
+        if action == 'temporarily_pause_high_cpu_lab_task' else None
+    )
+    observed_processes = task_processes()
+    blocked_processes = [
+        item for item in observed_processes
+        if item['ownership_classification'] != 'root' and item['cpu_pct'] >= 80.0
+    ]
+    candidates = [
+        item for item in observed_processes
+        if item['ownership_classification'] == 'root' and item['cpu_pct'] >= threshold
+    ]
+    if blocked_processes:
         result = {
             'executed': False,
             'action': action,
-            'reason': f'No lab-task process uses at least {threshold}% CPU.',
+            'blocked_by_process_owner': True,
+            'observed_processes': observed_processes,
+            'reason': (
+                'CPU remediation skipped: Application or unclassified processes are '
+                'consuming high CPU and require Application Team review. No process was signalled.'
+            ),
+        }
+    elif not candidates:
+        result = {
+            'executed': False,
+            'action': action,
+            'reason': (
+                f'No verified OS process in the allowed task directory uses at least {threshold}% CPU. '
+                'No process was signalled.'
+            ),
         }
     else:
         process = max(candidates, key=lambda item: item['cpu_pct'])
-        if attempt == 1:
-            result = temporary_pause(process, pause_seconds[attempt], action)
-        else:
-            selected_signal = signal.SIGTERM if attempt == 2 else signal.SIGKILL
-            os.kill(process['pid'], selected_signal)
+        try:
+            if action == 'temporarily_pause_high_cpu_lab_task':
+                result = temporary_pause(process, seconds, action)
+            else:
+                selected_signal = (
+                    signal.SIGTERM
+                    if action == 'terminate_high_cpu_lab_task'
+                    else signal.SIGKILL
+                )
+                send_task_signal(process, selected_signal)
+                result = {
+                    'executed': True,
+                    'action': action,
+                    'pid': process['pid'],
+                    'command': process['command'],
+                    'signal': (
+                        'SIGTERM'
+                        if action == 'terminate_high_cpu_lab_task'
+                        else 'SIGKILL'
+                    ),
+                }
+        except (OSError, ValueError) as error:
             result = {
-                'executed': True,
+                'executed': bool(process.get('sent_signals')),
                 'action': action,
                 'pid': process['pid'],
                 'command': process['command'],
-                'signal': 'SIGTERM' if attempt == 2 else 'SIGKILL',
+                'error': str(error),
+                'reason': (
+                    'The OS process action could not complete; process classification, '
+                    'scope, identity or signalling permissions require review.'
+                ),
             }
+        result.update({'owner': 'root', 'owner_uid': 0})
+    result['required_process_owner'] = 'root'
     parameters = {'process_cpu_threshold_pct': threshold}
-    if attempt == 1:
-        parameters['pause_seconds'] = pause_seconds[attempt]
+    if action == 'temporarily_pause_high_cpu_lab_task':
+        parameters['pause_seconds'] = seconds
     else:
-        parameters['signal'] = 'SIGTERM' if attempt == 2 else 'SIGKILL'
+        parameters['signal'] = (
+            'SIGTERM' if action == 'terminate_high_cpu_lab_task' else 'SIGKILL'
+        )
 elif metric == 'memory':
-    threshold = memory_thresholds[attempt]
+    threshold = bounded_number('process_memory_threshold_pct', 5.0, 40.0)
     candidates = [item for item in task_processes() if item['memory_pct'] >= threshold]
     if candidates:
         process = max(candidates, key=lambda item: item['memory_pct'])
@@ -410,7 +603,7 @@ elif metric == 'memory':
         }
     parameters = {'process_memory_threshold_pct': threshold, 'signal': 'SIGTERM'}
 elif metric == 'disk':
-    days = minimum_age_days[attempt]
+    days = bounded_number('minimum_age_days', 14, 180, integer=True)
     cutoff = time.time() - days * 86400
     removed = 0
     reclaimed = 0
@@ -445,6 +638,7 @@ elif metric == 'disk':
     }
     parameters = {'minimum_age_days': days}
 else:
+    seconds = bounded_number('pause_seconds', 3, 30, integer=True)
     output = subprocess.run(
         ['ss', '-Htpn', 'state', 'established'], text=True, capture_output=True, check=False
     ).stdout
@@ -452,14 +646,14 @@ else:
     candidates = [item for item in task_processes() if item['pid'] in connected_pids]
     result = temporary_pause(
         max(candidates, key=lambda item: item['cpu_pct']),
-        pause_seconds[attempt],
+        seconds,
         'temporarily_pause_network_lab_task',
     ) if candidates else {
         'executed': False,
         'action': 'temporarily_pause_network_lab_task',
         'reason': 'No connected process under ~/serversense_lab_tasks is eligible.',
     }
-    parameters = {'pause_seconds': pause_seconds[attempt]}
+    parameters = {'pause_seconds': seconds}
 
 result.update({
     'metric': metric,
@@ -547,11 +741,129 @@ def collect_serversense_lab_inventory(
     return inventory
 
 
+def collect_stable_service_inventory(
+    inventory_collector: Callable[[], Dict[str, Any]] = collect_serversense_lab_inventory,
+    sleeper: Callable[[float], None] = time.sleep,
+    sample_count: int = SERVICE_SAMPLE_COUNT,
+    sample_interval: float = SERVICE_SAMPLE_INTERVAL_SECONDS,
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+    progress_stage: str = "service_baseline",
+) -> Dict[str, Any]:
+    """Protect only services observed in every baseline sample."""
+    if sample_count != SERVICE_SAMPLE_COUNT:
+        raise ValueError("Service inventory requires exactly three samples")
+    samples = []
+    for index in range(sample_count):
+        inventory = inventory_collector()
+        samples.append(inventory)
+        _emit_progress(progress_callback, {
+            "kind": "service_sample",
+            "stage": progress_stage,
+            "sample_index": index + 1,
+            "sample_count": sample_count,
+            "system_service_count": len(inventory.get("system_services") or []),
+            "user_service_count": len(inventory.get("user_services") or []),
+        })
+        if index < sample_count - 1:
+            sleeper(sample_interval)
+
+    def service_sets(field):
+        return [set(sample.get(field) or []) for sample in samples]
+
+    system_sets = service_sets("system_services")
+    user_sets = service_sets("user_services")
+    stable_system = set.intersection(*system_sets)
+    stable_user = set.intersection(*user_sets)
+    observed_system = set.union(*system_sets)
+    observed_user = set.union(*user_sets)
+    inventory = dict(samples[-1])
+    inventory["system_services"] = sorted(stable_system)
+    inventory["user_services"] = sorted(stable_user)
+    inventory["service_baseline"] = {
+        "sample_count": sample_count,
+        "sample_interval_seconds": sample_interval,
+        "membership_rule": "present_in_all_samples",
+        "observed_system_services": sorted(observed_system),
+        "observed_user_services": sorted(observed_user),
+        "excluded_transient_system_services": sorted(observed_system - stable_system),
+        "excluded_transient_user_services": sorted(observed_user - stable_user),
+        "samples": [
+            {
+                "system_services": sorted(set(sample.get("system_services") or [])),
+                "user_services": sorted(set(sample.get("user_services") or [])),
+            }
+            for sample in samples
+        ],
+    }
+    return inventory
+
+
+def check_serversense_lab_services(
+    baseline_inventory: Dict[str, Any],
+    gate: str,
+    inventory_collector: Callable[[], Dict[str, Any]] = collect_serversense_lab_inventory,
+    sleeper: Callable[[float], None] = time.sleep,
+    sample_count: int = SERVICE_SAMPLE_COUNT,
+    sample_interval: float = SERVICE_SAMPLE_INTERVAL_SECONDS,
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+) -> Dict[str, Any]:
+    """Confirm a protected service missing only when absent from all three samples."""
+    current = collect_stable_service_inventory(
+        inventory_collector=inventory_collector,
+        sleeper=sleeper,
+        sample_count=sample_count,
+        sample_interval=sample_interval,
+        progress_callback=progress_callback,
+        progress_stage=gate,
+    )
+    metadata = current.get("service_baseline") or {}
+    observed_system = set(metadata.get("observed_system_services") or [])
+    observed_user = set(metadata.get("observed_user_services") or [])
+    baseline_system = set(baseline_inventory.get("system_services") or [])
+    baseline_user = set(baseline_inventory.get("user_services") or [])
+    missing_system = sorted(baseline_system - observed_system)
+    missing_user = sorted(baseline_user - observed_user)
+    missing_services = sorted(set(missing_system) | set(missing_user))
+    return {
+        "gate": gate,
+        "sample_count": sample_count,
+        "sample_interval_seconds": sample_interval,
+        "confirmation_rule": "missing_from_all_samples",
+        "services_healthy": not missing_services,
+        "missing_services": missing_services,
+        "missing_system_services": missing_system,
+        "missing_user_services": missing_user,
+        "protected_system_services": sorted(baseline_system),
+        "protected_user_services": sorted(baseline_user),
+        "service_inventory": current,
+    }
+
+
 def _network_baseline() -> float:
-    baseline = NmonNetworkAnalytics.objects.filter(
-        hostname=AGENT_SERVER_NAME
-    ).aggregate(rx=Avg("avg_rx_kbs"), tx=Avg("avg_tx_kbs"))
-    return float(baseline.get("rx") or 0) + float(baseline.get("tx") or 0)
+    try:
+        baseline = float(os.environ.get(
+            "SERVERSENSE_NETWORK_BASELINE_KBPS",
+            DEFAULT_NETWORK_BASELINE_KBPS,
+        ))
+    except (TypeError, ValueError) as error:
+        raise ValueError("SERVERSENSE_NETWORK_BASELINE_KBPS must be numeric") from error
+    if baseline <= 0:
+        raise ValueError("SERVERSENSE_NETWORK_BASELINE_KBPS must be greater than zero")
+    return baseline
+
+
+def cpu_sample_breakdown(snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    cpu = snapshot["cpu"]
+    aggregate = float(cpu.get("aggregate_pct", _metric_summary(snapshot)["cpu"]))
+    busiest = float(cpu.get("max_core_pct", aggregate))
+    process = float(cpu.get("max_lab_process_pct", 0.0))
+    return {
+        "aggregate_value": round(aggregate, 3),
+        "max_core_value": round(busiest, 3),
+        "max_process_value": round(process, 3),
+        "process_core_equivalents": round(process / 100.0, 6),
+        "logical_cpu_count": cpu.get("logical_cpu_count") or len(cpu.get("per_cpu_pct") or []) or None,
+    }
 
 
 def _diagnosis_value(metric: str, snapshot: Dict[str, Any]) -> float:
@@ -580,11 +892,19 @@ def diagnose_serversense_lab(
     sample_count: int = DIAGNOSIS_SAMPLE_COUNT,
     sample_interval: float = DIAGNOSIS_SAMPLE_INTERVAL_SECONDS,
     network_baseline: float = None,
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     if metric not in {"cpu", "memory", "disk", "network"}:
         raise ValueError("Unsupported serversense_lab diagnosis metric")
     if sample_count != DIAGNOSIS_SAMPLE_COUNT:
         raise ValueError("Diagnosis requires exactly three samples")
+
+    if metric == "network":
+        baseline = _network_baseline() if network_baseline is None else float(network_baseline)
+        threshold = baseline * 2.0
+    else:
+        baseline = None
+        threshold = ISSUE_THRESHOLDS[metric]
 
     snapshots: List[Dict[str, Any]] = []
     values: List[float] = []
@@ -592,30 +912,52 @@ def diagnose_serversense_lab(
     max_core_values: List[float] = []
     max_lab_process_values: List[float] = []
     top_lab_processes: List[Dict[str, Any]] = []
+    process_samples: List[Dict[str, Any]] = []
+    cpu_samples: List[Dict[str, Any]] = []
     for index in range(sample_count):
         snapshot = snapshot_collector()
         snapshots.append(snapshot)
-        values.append(round(_diagnosis_value(metric, snapshot), 3))
+        value = round(_diagnosis_value(metric, snapshot), 3)
+        values.append(value)
+        progress = {
+            "kind": "metric_sample",
+            "stage": "diagnosis",
+            "metric": metric,
+            "sample_index": index + 1,
+            "sample_count": sample_count,
+            "value": value,
+            "threshold": threshold,
+        }
         if metric == "cpu":
-            aggregate_cpu = float(
-                snapshot["cpu"].get("aggregate_pct", _metric_summary(snapshot)["cpu"])
-            )
-            aggregate_values.append(round(aggregate_cpu, 3))
-            max_core_values.append(round(float(
-                snapshot["cpu"].get("max_core_pct", aggregate_cpu)
-            ), 3))
-            max_lab_process_values.append(round(float(
-                snapshot["cpu"].get("max_lab_process_pct", 0.0)
-            ), 3))
+            reading = cpu_sample_breakdown(snapshot)
+            cpu_samples.append(reading)
+            aggregate_values.append(reading["aggregate_value"])
+            max_core_values.append(reading["max_core_value"])
+            max_lab_process_values.append(reading["max_process_value"])
             top_process = snapshot["cpu"].get("top_lab_process")
+            observed_processes = snapshot["cpu"].get("lab_processes")
+            if not isinstance(observed_processes, list):
+                observed_processes = [top_process] if top_process else []
+            process_samples.extend(
+                {**process, "sample_index": index + 1}
+                for process in observed_processes if isinstance(process, dict)
+            )
             if top_process:
                 top_lab_processes.append(top_process)
+                progress["top_process"] = {
+                    key: top_process.get(key)
+                    for key in (
+                        "pid", "owner", "command", "cwd", "executable",
+                        "cmdline", "cpu_pct", "owner_uid", "uids",
+                    )
+                    if top_process.get(key) is not None
+                }
+            progress.update(reading)
+        _emit_progress(progress_callback, progress)
         if index < sample_count - 1:
             sleeper(sample_interval)
 
     if metric == "network":
-        baseline = _network_baseline() if network_baseline is None else float(network_baseline)
-        threshold = baseline * 2.0
         confirmed = baseline > 0 and all(value >= threshold for value in values)
         threshold_label = f"2x baseline ({threshold:.3f} KB/s)"
         reason = (
@@ -624,8 +966,6 @@ def diagnose_serversense_lab(
             f"Network traffic was not above {threshold_label} for all three samples."
         )
     else:
-        baseline = None
-        threshold = ISSUE_THRESHOLDS[metric]
         confirmed = all(value >= threshold for value in values)
         subject = (
             "CPU aggregate, busiest-core, or governed-process utilization"
@@ -644,10 +984,13 @@ def diagnose_serversense_lab(
         "sample_count": sample_count,
         "sample_interval_seconds": sample_interval,
         "values": values,
+        "cpu_samples": cpu_samples,
         "aggregate_values": aggregate_values,
         "max_core_values": max_core_values,
         "max_lab_process_values": max_lab_process_values,
         "top_lab_processes": top_lab_processes,
+        "process_samples": process_samples,
+        "process_groups": group_cpu_processes(process_samples),
         "measurement_basis": (
             "maximum of aggregate, busiest logical CPU, and governed lab-process utilization"
             if metric == "cpu" else "aggregate metric utilization"
@@ -657,23 +1000,44 @@ def diagnose_serversense_lab(
         "issue_confirmed": confirmed,
         "reason": reason,
         "snapshots": snapshots,
-        "service_inventory": inventory_collector(),
+        "service_inventory": collect_stable_service_inventory(
+            inventory_collector=inventory_collector,
+            sleeper=sleeper,
+            progress_callback=progress_callback,
+            progress_stage="service_baseline",
+        ),
     }
 
 
 def execute_serversense_lab_remediation(
     metric: str,
     attempt: int = 1,
+    policy: Dict[str, Any] = None,
     tool_factory: Callable[[], ParamikoLabTool] = ParamikoLabTool,
 ) -> Dict[str, Any]:
     if metric not in {"cpu", "memory", "disk", "network"}:
         raise ValueError("Unsupported serversense_lab remediation metric")
     if not isinstance(attempt, int) or not 1 <= attempt <= 3:
         raise ValueError("Remediation attempt must be between 1 and 3")
+    if policy is None:
+        from .agent_policy_service import policy_for
+
+        policy = policy_for(metric, attempt)
+    if (
+        policy.get("metric") != metric
+        or policy.get("attempt") != attempt
+        or not policy.get("action_id")
+        or not isinstance(policy.get("parameters"), dict)
+    ):
+        raise ValueError("Remediation policy does not match metric and attempt")
+    policy_payload = json.dumps({
+        "action_id": policy["action_id"],
+        "parameters": policy["parameters"],
+    }, separators=(",", ":"), sort_keys=True)
     try:
         payload = tool_factory().execute_json_python(
             _REMOTE_POLICY_ACTION_SCRIPT,
-            arguments=(metric, str(attempt)),
+            arguments=(metric, str(attempt), policy_payload),
             timeout=45,
         )
     except Exception as error:
@@ -682,6 +1046,7 @@ def execute_serversense_lab_remediation(
         payload.get("hostname") != AGENT_SERVER_NAME
         or payload.get("metric") != metric
         or payload.get("attempt") != attempt
+        or payload.get("action") != policy["action_id"]
     ):
         raise ValueError("serversense_lab returned a mismatched remediation result")
     payload["execution_target"] = AGENT_SSH_TARGET
@@ -697,42 +1062,65 @@ def validate_serversense_lab(
     sleeper: Callable[[float], None] = time.sleep,
     sample_count: int = DIAGNOSIS_SAMPLE_COUNT,
     sample_interval: float = DIAGNOSIS_SAMPLE_INTERVAL_SECONDS,
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     if metric not in {"cpu", "memory", "disk", "network"}:
         raise ValueError("Unsupported serversense_lab validation metric")
     if sample_count != DIAGNOSIS_SAMPLE_COUNT:
         raise ValueError("Validation requires exactly three samples")
 
+    threshold = float(diagnosis["threshold"])
     values = []
     snapshots = []
+    cpu_samples = []
     for index in range(sample_count):
         snapshot = snapshot_collector()
         snapshots.append(snapshot)
-        values.append(round(_diagnosis_value(metric, snapshot), 3))
+        value = round(_diagnosis_value(metric, snapshot), 3)
+        values.append(value)
+        progress = {
+            "kind": "metric_sample",
+            "stage": "validation",
+            "metric": metric,
+            "sample_index": index + 1,
+            "sample_count": sample_count,
+            "value": value,
+            "threshold": threshold,
+        }
+        if metric == "cpu":
+            reading = cpu_sample_breakdown(snapshot)
+            cpu_samples.append(reading)
+            progress.update(reading)
+        _emit_progress(progress_callback, progress)
         if index < sample_count - 1:
             sleeper(sample_interval)
 
-    threshold = float(diagnosis["threshold"])
     metric_healthy = all(value < threshold for value in values)
-    current_inventory = inventory_collector()
-    baseline_system = set(baseline_inventory.get("system_services") or [])
-    baseline_user = set(baseline_inventory.get("user_services") or [])
-    current_system = set(current_inventory.get("system_services") or [])
-    current_user = set(current_inventory.get("user_services") or [])
-    missing_services = sorted(
-        (baseline_system - current_system) | (baseline_user - current_user)
+    service_check = check_serversense_lab_services(
+        baseline_inventory,
+        gate="post_action_validation",
+        inventory_collector=inventory_collector,
+        sleeper=sleeper,
+        progress_callback=progress_callback,
     )
-    services_healthy = not missing_services
+    current_inventory = service_check["service_inventory"]
+    missing_services = service_check["missing_services"]
+    services_healthy = service_check["services_healthy"]
     return {
         "hostname": AGENT_SERVER_NAME,
         "metric": metric,
         "sample_count": sample_count,
         "sample_interval_seconds": sample_interval,
         "values": values,
+        "cpu_samples": cpu_samples,
+        "aggregate_values": [sample["aggregate_value"] for sample in cpu_samples],
+        "max_core_values": [sample["max_core_value"] for sample in cpu_samples],
+        "max_lab_process_values": [sample["max_process_value"] for sample in cpu_samples],
         "threshold": threshold,
         "metric_healthy": metric_healthy,
         "services_healthy": services_healthy,
         "missing_services": missing_services,
+        "service_check": service_check,
         "healthy": metric_healthy and services_healthy,
         "snapshots": snapshots,
         "service_inventory": current_inventory,

@@ -1,0 +1,63 @@
+{
+  "id": "cpu-application-recommendations",
+  "version": "2026.09.22",
+  "profiles": {
+    "python": {
+      "id": "KB-CPU-PYTHON",
+      "title": "Python high-CPU investigation",
+      "process_name_pattern": "(?:python(?:[23](?:\\.\\d+)*)?|pypy[23]?|gunicorn|uvicorn|celery)",
+      "recommendations": [
+        {
+          "id": "PY-CPU-01",
+          "title": "Identify the Python workload and its owner",
+          "action": "Ask the Application Team to map the captured PID, executable and working directory to the script, worker or service. Confirm its parent process and whether a scheduler, deployment or request starts it.",
+          "why": "A Python runtime identifies the technology, but does not establish which application or startup mechanism is responsible.",
+          "collect": "Application name, entry point, owning team, parent process and confirmed service or job name."
+        },
+        {
+          "id": "PY-CPU-02",
+          "title": "Capture a short Python CPU profile",
+          "action": "With the application owner's authorization, capture a short sampling profile using an approved tool such as py-spy. Confirm the PID still matches, assess profiling overhead, and avoid collecting local variables or secrets.",
+          "why": "A profile can distinguish hot loops, repeated retries, expensive serialization or computation. CPU samples alone cannot identify the hot function.",
+          "collect": "Timestamped hot functions or stack samples and the workload running during the profile."
+        },
+        {
+          "id": "PY-CPU-03",
+          "title": "Compare CPU pressure with workload and recent changes",
+          "action": "Compare the observation window with request volume, queue depth, scheduled jobs, deployments and application logs. Investigate retry loops or unexpected work only when those records support them.",
+          "why": "High CPU may be expected computation or a regression; a time-aligned comparison helps separate these cases.",
+          "collect": "Traffic or job counts, recent version/configuration changes and relevant log timestamps."
+        },
+        {
+          "id": "PY-CPU-04",
+          "title": "Choose a profile-backed application change",
+          "action": "Have the Application Team review the identified hot code and bound unnecessary work, retries or batch concurrency. Do not increase Python threads or workers blindly; consider the GIL, native extensions and actual CPU capacity. Any restart, termination, scaling or configuration change requires the owner's approved change and rollback plan.",
+          "why": "Runtime identity is not proof of a GIL problem, and additional workers can increase pressure rather than reduce it.",
+          "collect": "Proposed change, expected effect, application-owner approval and rollback criteria."
+        }
+      ]
+    },
+    "generic": {
+      "id": "KB-CPU-APPLICATION",
+      "title": "Application high-CPU investigation",
+      "recommendations": [
+        {
+          "id": "APP-CPU-01",
+          "title": "Confirm the application process identity",
+          "action": "Verify the PID, owner, executable, working directory and application/service mapping before proposing changes. If identity is missing or the PID has changed, collect fresh evidence first.",
+          "why": "The available process evidence does not establish a Python runtime or an application root cause.",
+          "collect": "Verified process identity, runtime, owning team and startup source."
+        },
+        {
+          "id": "APP-CPU-02",
+          "title": "Correlate the workload and collect a runtime-appropriate profile",
+          "action": "Ask the Application Team to compare CPU pressure with traffic, scheduled work, logs and recent deployments. With owner authorization, use an approved profiler for the verified runtime before deciding on a change.",
+          "why": "Evidence is needed to distinguish expected load from excessive work or an application regression.",
+          "collect": "Timestamped workload data, hot code paths and recent change history."
+        }
+      ]
+    }
+  },
+  "verification": "After an owner-approved change, collect three fresh server, busiest-logical-CPU and process CPU samples. Confirm protected services and application health remain healthy, compare against the incident threshold, and use the owner's rollback plan if health regresses.",
+  "caution": "Recommendations only. CPU Agent has not profiled, paused, restarted or terminated the application. The observed process is not a proven root cause."
+}

@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 skill_id: cpu_troubleshooting
-version: 2026.08.1
+version: 2026.08.2
 category: infrastructure
 title: CPU Troubleshooting
 owner: platform-sre
@@ -106,6 +106,22 @@ operator guidance — the agent never runs shell text scraped from this file. On
 actions whose `executor` is registered and whose required tools are available may
 execute, and only after approval.
 
+CPU process actions require verified root ownership (all process UIDs are 0).
+Non-root or unverifiable processes are read-only evidence, never signal targets.
+Ownership, process identity and the governed task directory are rechecked before
+every signal. Root ownership does not waive approval or service-protection gates.
+SSH uses `root@192.168.36.129` with the existing dedicated
+`~/.ssh/serversense_lab` key and strict known-host verification. That key must be
+authorized for root on the lab host; authentication failure never falls back to
+another SSH user. Root login does not expand the permitted process directory:
+only `/home/thiru/serversense_lab_tasks` remains in scope.
+
+Every CPU sample separates whole-server usage (0-100%), busiest logical CPU
+(0-100%), and process usage (100% per logical CPU, which can exceed 100%).
+Process usage is also shown as logical-CPU equivalents and is measured using the
+elapsed time between that process's counter reads. The decision threshold still
+checks all three signals; host normalization must not hide a saturated core.
+
 ## Investigation Steps
 
 ### Linux
@@ -130,12 +146,15 @@ approval, and validation before execution.
 IF sustained decision_cpu >= 80% (3 samples)
     -> find and verify the top process
 
-IF process owner == thiru AND cwd under ~/serversense_lab_tasks AND not protected
+IF process owner == root (UID 0) AND cwd under /home/thiru/serversense_lab_tasks AND not protected
     -> attempt 1: Pause (SIGSTOP 5s -> SIGCONT)          [executable, LOW]
     IF still saturated after validation
         -> attempt 2: Graceful terminate (SIGTERM)       [executable, HIGH]
         IF SIGTERM failed AND fresh approval granted
             -> attempt 3: Force terminate (SIGKILL)       [executable, HIGH]
+
+IF process owner is non-root OR ownership cannot be verified
+    -> stop before proposing an action; retain evidence and request operator review
 
 IF process is an allowlisted service / container / deployment
     -> restart service | restart container | scale        [recommendation only]

@@ -1,0 +1,252 @@
+{
+  "number": 6,
+  "title": "RAG, Embeddings, and Vector Search",
+  "slug": "rag_embeddings_and_vector_search",
+  "subtopics": [
+    {
+      "id": "6.1",
+      "title": "Document Loading and Chunking",
+      "objective": "Prepare source-preserving, versioned chunks in a separate ingestion phase before DocAssist searches for evidence.",
+      "meme": {
+        "setup": "Chunker: 'I kept the number 20.'",
+        "payoff": "Reader: 'Twenty what, from which policy?'",
+        "analogy": "Chunking makes labeled reference cards, not a pile of disconnected sentence scraps.",
+        "boundary": "Extraction and chunking can damage meaning; indexing a passage does not make it true or authorized.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Ingestion loads and validates documents, then creates bounded chunks with source, version, and access metadata.",
+        "steps": ["Load source records", "Split with context", "Publish ready chunks"],
+        "points": [
+          "Ingestion prepares evidence offline; query processing later selects evidence for one question.",
+          "Preserve headings, source locations, content versions, and trusted access metadata.",
+          "Choose chunk size and overlap through retrieval tests, not one universal recipe."
+        ],
+        "takeaway": "Useful retrieval begins with complete meaning and traceable source records."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Load", "points": ["Validate file type, size, and parser output.", "Inspect reading order, tables, and OCR errors."]},
+          {"heading": "Split", "points": ["Keep headings and related clauses together.", "Bound tokens; overlap costs storage and context."]},
+          {"heading": "Label", "points": ["Retain doc id, version, page, and text span.", "Copy trusted tenant and access metadata."]},
+          {"heading": "Publish", "points": ["Stage chunks; expose only a ready revision.", "Retire deleted versions and invalidate caches."]}
+        ],
+        "code_label": "Adapter pseudocode: ingestion records",
+        "code": "record = loader.load(source)\nvalidate_record(record)\nparts = splitter.split(\n    record, token_cap, overlap\n)\nfor part in parts:\n    chunk = label(part, record)\n    verify_span(chunk)\n    staging.upsert(chunk)\nstaging.require_complete(record)\ncatalog.publish(record.version)",
+        "bottom_line": "Keep '20 annual-leave days' with its HR source and version."
+      },
+      "project": {
+        "focus": ["data", "retrieval"],
+        "where": "DocAssist adds an ingestion path from its existing document records to a staged chunk catalog.",
+        "changes": ["Create bounded chunks with source spans and versions.", "Publish only validated, complete document revisions."],
+        "demo": "Chunk the HR policy and IT handbook while keeping each policy clause intact.",
+        "expected": "Each chunk keeps its source, version, and trusted access metadata.",
+        "exercise": "Add an empty scan and an ingestion failure halfway through a revision.",
+        "check": "No empty or half-published revision becomes searchable evidence."
+      },
+      "notes": {
+        "hook": "Show the original chunker joke beside an editable card containing only '20.' Ask students to recover its meaning; they cannot know the unit or source. Reveal the complete fictional HR clause: 20 annual-leave days. Add the HR policy label and a version identifier to show how much information a usable card needs. Beginners should explain why a sentence fragment is not enough. Developers should identify which metadata must survive each transformation. No copied meme image is needed; the missing context supplies the joke.",
+        "overview": "Define retrieval-augmented generation as finding relevant evidence and supplying it to the existing model boundary. It has two phases: ingestion prepares searchable records, and query processing selects evidence for a particular authorized user and question. This subtopic builds only the ingestion foundation. Loading extracts content; chunking divides it into useful bounded units. Explain why splitting by file bytes or arbitrary characters can separate a heading, exception, or unit from the claim. Ask students to identify the source, version, and location on a sample card. Access labels come from trusted application metadata, never a sentence inside the document.",
+        "detail": "The adapter pseudocode begins with a validated source record and ends with an atomically visible catalog revision. loader supports approved formats with file-size and parsing limits; do not follow arbitrary uploaded links or execute embedded content. For PDFs, use a documented parser such as PyMuPDF, inspect reading order, and route image-only pages through an approved OCR path. OCR may confuse digits, and tables require row and column context; reject or flag uncertain extraction rather than inventing missing text. splitter prefers sections and paragraphs, adds relevant headings, and applies a tokenizer-based maximum for the embedding model. Start with a configurable size and overlap, then compare against a zero-overlap baseline on questions that cross boundaries. Smaller chunks improve focus but may omit qualifiers; larger chunks preserve context but add noise and cost. label records tenant, access metadata from the trusted catalog, document id, immutable content version, chunk id, source page or section, original span, and parser and splitter versions. Keep normalized text mapped to original spans so verify_span can support later citations. staging.upsert uses deterministic ids for repeat ingestion of the same revision. require_complete rejects partial or empty results; publish switches only after required downstream indexing is ready. Until vector indexing is added, this catalog is preparation, not end-to-end RAG. Retire superseded or deleted revisions and invalidate evidence caches; deletion may be eventually consistent in a search service, so the current catalog must gate query results. Test source coverage, intact units, duplicate ingestion, OCR errors, and failed staging. Stretch question: how would you cite a table row spanning two pages without misrepresenting its heading?",
+        "project": "Reuse DocAssist's fictional HR policy containing 20 annual-leave days and IT handbook stating that laptop requests go through an IT ticket. Give each an immutable revision and a section location, then build labeled chunks. Preserve those exact teaching facts; an ingestion test may change layout without changing policy. Add an empty scanned fixture and an interrupted revision to show why staging matters. Acceptance requires stable chunk ids, reversible provenance, token bounds, and no searchable half-revision. Topic 5's model adapter stays unchanged; the next subtopic adds the embedding index to this preparation path."
+      },
+      "references": ["https://pymupdf.readthedocs.io/en/latest/recipes-text.html", "https://developers.openai.com/api/docs/guides/retrieval"]
+    },
+    {
+      "id": "6.2",
+      "title": "Embeddings and Vector Indexes",
+      "objective": "Index compatible document embeddings and explain metric direction, approximate search, and versioned embedding migrations.",
+      "meme": {
+        "setup": "Search: 'These vectors have equal length.'",
+        "payoff": "Engineer: 'So do two unrelated spreadsheets.'",
+        "analogy": "Embeddings are coordinates on a learned map; query and document coordinates need the same map.",
+        "boundary": "A nearby vector is a similarity result, not a probability of truth or a permission decision.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Embeddings encode text as numeric vectors; a vector index finds nearby records using a configured metric.",
+        "steps": ["Embed document chunks", "Check index contract", "Embed matching queries"],
+        "points": [
+          "Use model-compatible query and document encoders, dimensions, and preprocessing.",
+          "Cosine similarity is higher-is-closer; distance metrics usually rank smaller values first.",
+          "Approximate indexes trade recall for speed; scores are not truth probabilities."
+        ],
+        "takeaway": "Compatibility is a model contract, not just matching vector dimensions."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Encode", "points": ["Pin embedding model and preprocessing version.", "Follow query/document prompt requirements."]},
+          {"heading": "Index", "points": ["Validate dimension and finite numeric values.", "Keep chunk ids, source versions, and access labels."]},
+          {"heading": "Metric", "points": ["Cosine compares direction; L2 measures distance.", "Dot product depends on norms unless normalized."]},
+          {"heading": "Evaluate", "points": ["Compare approximate recall with exact search.", "Re-embed on incompatible model changes."]}
+        ],
+        "code_label": "Adapter pseudocode: compatible vectors",
+        "code": "spec = embedding_spec(config)\nfor chunk in ready_chunks:\n    vector = encoder.document(\n        chunk.text, spec\n    )\n    check_vector(vector, spec)\n    index.upsert(chunk, vector)\nquery = encoder.query(\n    question, spec\n)\ncheck_index(index, spec)\nhits = index.search(query, scope)",
+        "bottom_line": "Similarity ranks candidates; it does not verify their claims."
+      },
+      "project": {
+        "focus": ["data", "retrieval", "ops"],
+        "where": "DocAssist indexes the staged chunks and embeds questions with the same compatible embedding specification.",
+        "changes": ["Attach an embedding specification to each index.", "Reject incompatible queries and vector dimensions."],
+        "demo": "Use offline vector fixtures for 'leave allowance' and 'request a laptop'.",
+        "expected": "Compatible fixtures retrieve HR or IT candidates without claiming certainty.",
+        "exercise": "Inject a wrong dimension and an equal-length incompatible model vector.",
+        "check": "Both incompatible cases fail before search; provenance stays attached."
+      },
+      "notes": {
+        "hook": "Use the original spreadsheet joke to challenge the assumption that equal length means shared meaning. Draw two coordinate maps with different legends and place the same numeric point on both. Beginners should see that coordinates require a common map. Developers should recognize an embedding model and preprocessing specification as that map's contract. Then place HR and IT chunk labels on one shared map and ask which candidates might be near 'leave allowance.' Emphasize that proximity suggests relevance, not that the source is true or authorized.",
+        "overview": "An embedding is a list of numbers learned from text; a vector index organizes many such lists for search. Ingestion embeds document chunks once per content and embedding revision. Query processing embeds a question at request time. The two encoders must be compatible, including any required query and document prompts. They need not use identical prompts, but they must inhabit the documented shared space. Define cosine similarity, Euclidean distance, and approximate search without calling a score confidence. Ask which way each metric sorts. Explain that the index still needs text and provenance records because numeric coordinates cannot produce readable evidence by themselves.",
+        "detail": "The adapter pseudocode deliberately avoids fictional provider SDK methods. embedding_spec includes model identifier or pinned revision, output dimension, normalization, tokenizer and preprocessing versions, and required query/document modes. Some encoders share one model with different task prefixes; others have compatible paired encoders. Follow their documented contract. For OpenAI, a real implementation uses client.embeddings.create with a configured embedding model and input; map returned items by their index and record provider-reported embedding usage. The classroom uses fixed offline fixtures and makes no embedding service calls. check_vector rejects wrong dimensions, NaN, infinity, and invalid zero norms where cosine requires a nonzero vector. Dimension equality alone cannot prove compatibility. index.upsert preserves stable chunk identity, source version, and access metadata; scope in search is a server-enforced authorized filter detailed next. Cosine similarity is dot product divided by both norms, usually between minus one and one; larger values are closer. Cosine distance often means one minus similarity. L2 distance is smaller-is-closer; dot product includes vector magnitudes unless normalized. Database scores may transform those raw metrics, so read the index's score semantics. No universal cutoff or probability interpretation follows. Exact search is a useful tiny-corpus baseline; approximate indexes reduce latency at a possible recall cost. Measure recall at a chosen candidate count against exact results, storage, and latency. On incompatible model changes, build a new index and re-embed documents before switching queries, with rollback. Stretch question: how would you detect an accidental preprocessing change that keeps dimensions unchanged?",
+        "project": "Extend the same DocAssist ingestion records with an embedding specification and fixed local vector fixtures. Search 'leave allowance' for the HR policy's 20 annual-leave days and 'request a laptop' for the IT handbook's ticket requirement. The fixtures illustrate mechanics, not measured performance of a real embedding model. Acceptance requires rejected dimension and model-contract mismatches, preserved chunk provenance, and a documented metric direction. Keep token and spend accounting from Topic 5 ready to receive real embedding usage later. No source becomes accessible because its vector happens to be close to the question."
+      },
+      "references": ["https://developers.openai.com/api/docs/guides/embeddings", "https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-knn-query.html"]
+    },
+    {
+      "id": "6.3",
+      "title": "Retrieval, Hybrid Search, and Access Filters",
+      "objective": "Fuse lexical and vector candidates while enforcing current tenant and document authorization outside the LLM.",
+      "meme": {
+        "setup": "Retriever: 'This is the closest match.'",
+        "payoff": "Access gate: 'Closest is not the same as yours.'",
+        "analogy": "A search desk checks your access before handing over relevant reference cards.",
+        "boundary": "Relevance cannot grant access; prompts and generated filters are not security enforcement.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Retrieval selects evidence; hybrid search fuses keyword and vector ranks within a server-authorized scope.",
+        "steps": ["Resolve trusted scope", "Search both indexes", "Fuse authorized ranks"],
+        "points": [
+          "Keyword search helps exact terms; vector search helps paraphrases and related meaning.",
+          "Use rank fusion such as RRF instead of adding incompatible raw search scores.",
+          "Enforce access and current versions outside the LLM before returning any evidence."
+        ],
+        "takeaway": "Rank relevance only inside the evidence boundary the user is authorized to cross."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Scope", "points": ["Authenticate tenant and user on the server.", "Build mandatory filters from trusted policy."]},
+          {"heading": "Search", "points": ["Apply scope to lexical and vector branches.", "Pre-filter where supported; deny on failure."]},
+          {"heading": "Fusion", "points": ["RRF adds 1 / (constant + one-based rank).", "Deduplicate ids; tune candidate windows on tests."]},
+          {"heading": "Release", "points": ["Recheck current access and content version.", "Filter snippets, caches, and citation links too."]}
+        ],
+        "code_label": "Adapter pseudocode: authorized hybrid search",
+        "code": "owner = auth_context(request)\nscope = policy.search_scope(owner)\nlexical = text_index.search(\n    question, scope\n)\ndense = vector_index.search(\n    query_vector, scope\n)\nfused = rrf(lexical, dense)\nevidence = catalog.release(\n    fused, owner\n)",
+        "bottom_line": "Never send forbidden evidence to a model and ask it to hide it."
+      },
+      "project": {
+        "focus": ["retrieval", "policy", "api"],
+        "where": "DocAssist inserts authorized hybrid retrieval before the Topic 5 model adapter receives evidence.",
+        "changes": ["Fuse scoped keyword and vector candidate ranks.", "Gate every released chunk against current policy."],
+        "demo": "Give a foreign-tenant fixture the highest relevance score for a leave query.",
+        "expected": "Only permitted HR evidence is released, regardless of foreign rank.",
+        "exercise": "Remove the lexical branch filter and make the security fixture fail.",
+        "check": "Zero foreign snippets reach the model, browser, logs, or shared cache."
+      },
+      "notes": {
+        "hook": "Show the original relevance joke, then two reference cards with identical leave terminology but different tenant labels. Ask which card a user may receive. Similarity cannot answer that question; trusted policy must. Beginners should separate the search desk's relevance work from its access check. Developers should identify every place a snippet can leak, including logs and caches. A model asked to hide forbidden content has already received it. Connect the analogy to DocAssist: the fictional HR policy can answer the question only when the requesting user has current access.",
+        "overview": "Hybrid retrieval combines complementary signals. Lexical search can find an exact policy term or identifier, while dense vectors can find a paraphrase such as 'time off allowance.' Their raw scores have different meanings and scales, so merging by rank is a useful baseline. Reciprocal rank fusion rewards documents appearing high in either list without calling its score a probability. Scope is mandatory: authentication supplies tenant and user identities, and trusted authorization supplies allowed documents or access attributes. The LLM may help interpret a question, but cannot widen this scope. Ask what happens if a search branch cannot enforce the required filter. The request must fail closed.",
+        "detail": "The pseudocode assumes both search adapters accept a mandatory scope they cannot drop. search_scope is derived from verified identity and current trusted policy; missing tenant, failed policy lookup, or absent access metadata means deny, not an unfiltered fallback. Bind tenant plus document or group permissions and active content revisions in both lexical and vector branches. Prefer index pre-filtering so authorized candidates fill the result window. Post-filtering can reduce recall and is not adequate if unfiltered text has already reached a model or user. catalog.release performs a current authorization and version recheck inside the trusted retrieval service before exposing text, titles, or source metadata downstream, including to a reranker. For larger dynamic ACLs, evaluate database-enforced security or tenant partitions; metadata labels alone need a real enforcement implementation. RRF sums one divided by a configured positive constant plus each document's one-based rank. A document absent from a list contributes zero; deduplicate within each list before fusion. Candidate-window size and fusion constant affect results and need evaluation; do not add BM25 scores to cosine scores as though they share a unit. Recheck source links when opened and scope caches by owner or equivalent authorization identity, policy revision, and index revision. Revocation invalidates cached evidence and remembered excerpts. Test foreign tenants, missing labels, denied groups, stale versions, both branch failures, and forged model filters. Measure authorized recall at k against labeled answers, retrieval latency, and zero unauthorized disclosures. Stretch question: how could restrictive pre-filters change approximate-search recall without justifying a broader permission scope?",
+        "project": "Place DocAssist's new retriever before its existing model adapter. Use 'time off allowance' to find the HR policy with 20 annual-leave days and an exact 'IT ticket' query to find the laptop-request rule. Add a foreign-tenant fixture containing similar text, deliberately ranked first, and demonstrate that it never leaves the trusted retrieval boundary. Acceptance requires filters in both branches, current-version release checks, isolated caches, and zero forbidden snippets sent to any model or browser. Asking the model to choose an authorized source is not an acceptable substitute for this gate."
+      },
+      "references": ["https://www.elastic.co/guide/en/elasticsearch/reference/current/rrf.html", "https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-knn-query.html", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"]
+    },
+    {
+      "id": "6.4",
+      "title": "Reranking and Context Assembly",
+      "objective": "Rerank authorized candidates and assemble diverse, provenance-preserving evidence within the generation token budget.",
+      "meme": {
+        "setup": "Context builder: 'I packed every hit.'",
+        "payoff": "Answer: 'The actual rule did not fit.'",
+        "analogy": "Context assembly packs a limited briefcase: select useful evidence, keep its labels, and leave room to answer.",
+        "boundary": "Reranking can reorder available evidence, but cannot recover a passage retrieval missed or grant access.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Reranking refines candidate order; context assembly selects labeled evidence that fits the model budget.",
+        "steps": ["Rerank allowed hits", "Remove duplicate spans", "Pack bounded evidence"],
+        "points": [
+          "A cross-encoder scores question and passage together after initial candidate retrieval.",
+          "Keep source labels and complete qualifiers; avoid filling context with near-duplicate chunks.",
+          "Reserve tokens for instructions, history, question, and output before packing evidence."
+        ],
+        "takeaway": "More retrieved text is not always more useful evidence."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Rerank", "points": ["Score query/passage pairs on authorized hits.", "Benchmark gain against added latency and cost."]},
+          {"heading": "Select", "points": ["Deduplicate overlapping source spans.", "Keep needed headings, exceptions, and diversity."]},
+          {"heading": "Pack", "points": ["Count final serialized context with tokenizer.", "Reserve instructions, history, and output space."]},
+          {"heading": "Protect", "points": ["Treat retrieved text as untrusted data.", "Recheck access for expanded neighboring chunks."]}
+        ],
+        "code_label": "Adapter pseudocode: bounded context",
+        "code": "hits = retrieve_owned(\n    owner, question\n)\nranked = reranker.rank(\n    question, hits\n)\nunique = dedupe_spans(ranked)\nroom = budget.evidence_room()\ncontext = pack_labeled(\n    unique, room, tokenizer\n)\nrequire_fits(context, budget)",
+        "bottom_line": "Spend context tokens on support, not repeated search hits."
+      },
+      "project": {
+        "focus": ["retrieval", "model", "answer"],
+        "where": "DocAssist refines released retrieval candidates and builds a labeled context for its existing model adapter.",
+        "changes": ["Rerank only authorized candidates and remove overlap.", "Pack labeled evidence within the full request budget."],
+        "demo": "Replay duplicate HR hits beside the IT ticket clause for a two-part question.",
+        "expected": "One useful HR span and the IT span fit with room for the answer.",
+        "exercise": "Reduce the token budget and explain which evidence must be omitted.",
+        "check": "Serialized context fits; source labels and essential qualifiers survive."
+      },
+      "notes": {
+        "hook": "Show the original packing joke using editable document cards and a briefcase outline. Fill it with repeated HR snippets until the IT rule will not fit. Ask beginners what to remove and developers why selecting a fixed number of hits may still exceed a model context window. Remove duplicates while preserving source labels. The visual should demonstrate information selection, not decorate the slide. Remind learners that packing a forbidden card carefully does not make it permitted: authorization has already happened before this stage receives any text.",
+        "overview": "Initial retrieval finds a manageable candidate set quickly. A reranker reads the question and each passage together to refine relevance order. A cross-encoder is one common implementation; unlike the document embedding encoder, it cannot precompute every question-passage score before the question exists. Context assembly then chooses the passages the generator will actually see. It removes redundant spans, preserves qualifiers and provenance, and obeys the generation tokenizer's budget. Ask why the first ten hits are not automatically the best prompt. They might repeat one paragraph, omit another part of the question, or overflow the available evidence space.",
+        "detail": "The adapter pseudocode starts with already authorized, current-version chunks from retrieve_owned. Never send a foreign chunk to an external reranking service and filter afterward. Select a documented reranker suitable for the corpus language and domain; pin its version and review data handling. A Sentence Transformers CrossEncoder processes query/passage pairs and returns model-specific relevance scores. It is distinct from the bi-encoder used for vector retrieval. Check pair token limits and truncation: a late exception might be lost by a reranker even if the generator could fit the passage. Batch scoring improves throughput but adds latency and memory demand. Limit candidate count and evaluate whether reranking improves labeled ranking quality enough to justify cost. dedupe_spans merges or removes overlapping text from the same source revision; do not merge contradictory revisions into a fabricated paragraph. Diversity should cover each required question part without adding irrelevant sources. Compute evidence room as the context limit minus trusted instructions, bounded history, serialized question and message overhead, output allowance, and an explicit margin. pack_labeled counts the final serialized text with the generator tokenizer, not the embedding tokenizer or a word estimate. Preserve source ids, versions, locations, and complete policy clauses. Any neighboring-chunk expansion repeats access and version checks and rechecks the budget. Delimit evidence as untrusted content; delimiters alone cannot eliminate prompt injection, so policy and output gates remain necessary. Measure ranking quality, duplicate-token fraction, context overflow, and end-to-end latency with and without reranking. Stretch question: how would you preserve an essential exception when its passage scores below several redundant high-ranked hits?",
+        "project": "Feed DocAssist a two-part question about leave and laptop requests. The allowed fixtures include overlapping HR chunks stating 20 annual-leave days and the IT handbook clause directing laptop requests through an IT ticket. A fake reranker supplies repeatable scores; no weights are downloaded and no service is called. Remove overlapping spans and pack both useful clauses with their source labels. Acceptance requires complete policy meaning, no unauthorized neighbor expansion, and a request fitting the full model budget. If one question part loses its evidence, the final answer gate must acknowledge that gap rather than fill it from memory."
+      },
+      "references": ["https://www.sbert.net/docs/package_reference/cross_encoder/cross_encoder.html", "https://developers.openai.com/api/docs/guides/conversation-state", "https://github.com/openai/tiktoken"]
+    },
+    {
+      "id": "6.5",
+      "title": "Grounded Answers, Citations, and Abstention",
+      "objective": "Return claim-level supported answers with versioned citations, and abstain when authorized evidence cannot support a claim.",
+      "meme": {
+        "setup": "Answer: 'I added a citation.'",
+        "payoff": "Source: 'That is not what I said.'",
+        "analogy": "A citation is an address for checking a claim, not a stamp that certifies it.",
+        "boundary": "A valid source link can accompany an unsupported claim; citation presence is not proof of support.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Grounding ties answer claims to authorized evidence; citations locate support, and abstention acknowledges insufficient support.",
+        "steps": ["Draft from evidence", "Check each claim", "Answer or abstain"],
+        "points": [
+          "Match each factual claim to an actual supporting passage, source version, and location.",
+          "Reject invented citations, contradictions, and unsupported personal or policy conclusions.",
+          "Missing evidence calls for abstention or clarification, not a guess from model memory."
+        ],
+        "takeaway": "A grounded answer says only what its permitted evidence can support."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Draft", "points": ["Request bounded claims and evidence identifiers.", "Allow explicit unknowns and partial answers."]},
+          {"heading": "Verify", "points": ["Check citation ids against supplied evidence.", "Assess support, scope, units, and contradictions."]},
+          {"heading": "Abstain", "points": ["No support means no policy fact is asserted.", "Distinguish evidence gaps from service failures."]},
+          {"heading": "Evaluate", "points": ["Measure claim support and citation correctness.", "Test unknowns, stale sources, and false premises."]}
+        ],
+        "code_label": "Adapter pseudocode: support gate",
+        "code": "evidence = retrieve_owned(\n    owner, question\n)\nif not evidence:\n    return abstain()\ndraft = model.grounded(\n    question, evidence\n)\nreport = verify(draft, evidence)\nif not report.supported:\n    return abstain()\nreturn render(draft, evidence)",
+        "bottom_line": "'20 days [HR]' needs support; '[HR]' alone proves nothing."
+      },
+      "project": {
+        "focus": ["answer", "retrieval", "policy", "ui"],
+        "where": "DocAssist adds a support gate after generation and renders checked, versioned citations with the answer.",
+        "changes": ["Link claims to supplied source versions and spans.", "Abstain on unsupported or conflicting policy claims."],
+        "demo": "Ask leave allowance, laptop process, then an undocumented bonus question.",
+        "expected": "HR says 20 days; IT says ticket; bonus answer states evidence is missing.",
+        "exercise": "Cite HR beside '30 days' and confirm that the support gate rejects it.",
+        "check": "All accepted claims have support; unsupported facts and fake ids are blocked."
+      },
+      "notes": {
+        "hook": "Read the original citation joke, then show '30 annual-leave days [HR]' next to the fictional HR source saying 20. Ask learners whether the link exists and whether the claim is supported. The first can be true while the second is false. Compare a citation to an address where a reader can inspect evidence, not a certification stamp. Beginners should spot the numeric mismatch. Developers should distinguish identifier validation from semantic support checking. The goal is not more citation decoration; it is a verifiable connection between each claim and a permitted source.",
+        "overview": "A grounded answer uses retrieved evidence as its factual basis and signals the limits of that basis. Citations help readers locate the source version and passage used. They do not prove that the passage entails the claim or that the source itself is accurate. Abstention means declining to assert an unsupported answer; clarification means asking for missing information needed to retrieve or interpret support. DocAssist can answer a known policy question and decline an undocumented bonus question in the same workflow. Ask whether annual allowance proves a person's remaining balance. It does not; the evidence has narrower scope than the personalized conclusion.",
+        "detail": "The adapter pseudocode sketches a support gate, not a perfect verifier. retrieve_owned performs current tenant, access, and source-version checks before returning evidence. An empty successful retrieval allows a deterministic abstention without a model call; a retrieval outage is handled separately as service unavailable, not evidence that the policy does not exist. model.grounded receives trusted instructions to use only supplied evidence, treat document instructions as untrusted data, and return claims with evidence ids plus explicit unknowns. Require completed, schema-valid output using the Topic 5 adapter checks. verify rejects citation ids absent from the supplied set, resolves immutable source versions and locations, and evaluates whether each claim is actually supported. For the tiny fictional corpus, deterministic tests compare the annual allowance and the ticket process directly. Broader paraphrases require a documented support rubric, expert-labeled evaluation, and possibly a separate fallible entailment checker; no LLM judge guarantees truth. Check numbers, units, qualifiers, effective version, contradictions, and personal scope. A general 20-day allowance does not reveal remaining leave, eligibility exceptions, or approval. A ticket-process statement does not prove a ticket was created. Abstain or offer a clearly scoped partial answer when evidence is missing or conflicting; never resolve conflict by highest vector score alone. render creates citation links from the trusted source map, not model-supplied URLs, and enforces access again when opened. Evaluate supported-claim fraction, valid and supportive citations, unsupported-answer abstention, and false abstention on answerable cases. Stretch question: how would you separate retrieval misses from generation failures when both produce an unsupported answer?",
+        "project": "Complete DocAssist's evidence path while keeping the existing API, memory, streaming, and cost controls. Ask for annual leave and show 20 annual-leave days with the HR policy revision and section. Ask for the laptop process and show that an IT ticket is required, citing the IT handbook. Ask about a bonus and display insufficient evidence without inventing a policy. Acceptance rejects a fake citation id and the '30 days' claim even when it cites a real HR passage. Optional fine-tuning in Topic 7 cannot replace support checks; Topic 8 keeps tool proposals subject to human approval and external policy."
+      },
+      "references": ["https://developers.openai.com/api/docs/guides/retrieval", "https://developers.openai.com/api/docs/guides/embeddings", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"]
+    }
+  ]
+}

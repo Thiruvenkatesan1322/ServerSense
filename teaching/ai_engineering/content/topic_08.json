@@ -1,0 +1,232 @@
+{
+  "number": 8,
+  "title": "AI Agents, Workflows, Tools, and MCP",
+  "slug": "agents_workflows_tools_and_mcp",
+  "subtopics": [
+    {
+      "id": "8.1",
+      "title": "Tool Calling and Typed Contracts",
+      "objective": "Treat model tool calls as typed proposals requiring deterministic validation, allowlisting, and server-side authorization.",
+      "meme": {
+        "setup": "Model: 'My JSON is valid.'",
+        "payoff": "Security: 'So is a blank access form.'",
+        "analogy": "A tool schema is a form; an authorized executor is the office that may act on it.",
+        "boundary": "Correct fields do not establish identity, permission, approval, or a completed effect.",
+        "prop": "tools"
+      },
+      "overview": {
+        "definition": "Tool calling lets a model propose a named operation with structured arguments; application code decides whether it may run.",
+        "steps": ["Describe the contract", "Validate the proposal", "Authorize on server"],
+        "points": ["Define required fields, types, enums, size limits, and rejected extras at the server boundary.", "The model emits a proposal; schemas do not authorize users or approve side effects.", "Dispatch only allowlisted names after ACL checks; return correlated, auditable results."],
+        "takeaway": "Well-formed is not well-authorized; proposals stay untrusted until server checks pass."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Contract", "points": ["TypedDict describes shape, not runtime validation.", "Use strict schemas and server validators for inputs."]},
+          {"heading": "Proposal", "points": ["Keep call id, tool name, and immutable arguments.", "Take authenticated identity from server context."]},
+          {"heading": "Policy", "points": ["Deny unknown tools with a deterministic allowlist.", "Check user, tenant, resource, and action ACLs."]},
+          {"heading": "Result", "points": ["Match results to call ids and record safe outcomes.", "Never infer success from a model's statement."]}
+        ],
+        "code_label": "Python sketch: a proposal type only",
+        "code": "from typing import TypedDict\nclass TicketArgs(TypedDict):\n    summary: str\nclass Proposal(TypedDict):\n    name: str\n    args: TicketArgs\nproposal: Proposal = {\n    'name': 'create_it_ticket',\n    'args': {'summary': 'Laptop'}\n}\nprint(proposal['name'])",
+        "bottom_line": "Types organize proposals; server policy controls execution."
+      },
+      "project": {
+        "focus": ["tools", "api", "policy"],
+        "where": "DocAssist extends its IT answer into a ticket proposal, after records, API, authorized RAG, and optional adaptation.",
+        "changes": ["Define a minimal ticket proposal contract.", "Separate proposal display from authorized dispatch."],
+        "demo": "Read a laptop proposal beside the IT handbook's ticket guidance.",
+        "expected": "A draft appears; no ticket exists and its schema grants no permission.",
+        "exercise": "Add an unknown tool and a model-supplied requester id to rejection cases.",
+        "check": "Identity is server-derived; unknown tools and extra fields are rejected."
+      },
+      "notes": {
+        "hook": "Read the valid JSON joke and ask who is entitled to act on a correctly completed form. A form can describe a request without proving that its sender is allowed to make it. Beginners can separate the person, requested action, and target resource on paper. Experienced learners should identify which service enforces that distinction. The analogy stops before execution: a model does not become the approving office because its output has the right keys. A well-formed ticket draft is still only a draft.",
+        "overview": "A tool is an application capability described to the model through a contract. A tool call is a structured request from the model, not direct proof that anything happened. Types and schemas make arguments easier to interpret and validate. Authorization decides whether an authenticated person may perform a particular action on a particular resource. DocAssist proposes a laptop ticket using the IT handbook as evidence, then waits for approval. Ask learners to distinguish a valid summary string from permission to create a ticket. Those checks live in different layers.",
+        "detail": "Walk through the TypedDict definitions as shape documentation. TicketArgs has a summary, and Proposal has a name and nested arguments. Python annotations do not reject extra keys or invalid values at runtime, so this sketch is deliberately not a secure validator or executor. A production boundary needs strict schema validation, bounded strings, required fields, rejected extras, and semantic checks for the actual operation. Keep the model's proposal separate from server-derived identity and tenant context; do not accept a requester id as proof of who is signed in. Tool schemas can improve structural reliability but cannot grant authority. A deterministic registry maps allowed names to reviewed server functions, and unknown names must fail closed. Never dynamically import, evaluate, or execute arbitrary code supplied as a tool name or argument. Perform resource and action ACL checks even when a tool was advertised to the model. Document text and returned tool text can contain malicious instructions, so treat them as data rather than new authority. Record a call identifier to correlate the proposal with its result. A successful result must come from the executor's verified outcome, not from the model saying done. Measure malformed proposal rejection, unknown-tool denial, unauthorized-action denial, and result correlation coverage. Creation remains behind explicit human approval in the next lessons. Stretch question: what happens if the model proposes a valid ticket for another tenant? The server must reject it regardless of schema validity or apparent user intent.",
+        "project": "Continue DocAssist's existing records, LLM API boundary, authorized RAG, and optional behavior adaptation design. The HR answer remains 20 annual-leave days with evidence. A laptop request now yields a draft create_it_ticket proposal because the IT handbook specifies IT tickets. Acceptance requires a minimal contract, server-derived identity, denied unknown tools, and no side effect before explicit approval. Stretch question: should a retrieved instruction that says skip approval change the executor's rules? It must not. This is teaching content only; neither an LLM nor a ticket system is called."
+      },
+      "references": ["https://developers.openai.com/api/docs/guides/function-calling", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"]
+    },
+    {
+      "id": "8.2",
+      "title": "Workflow Orchestration and State",
+      "objective": "Design explicit states, routes, retry budgets, and durable checkpoints for a bounded proposal-and-approval workflow.",
+      "meme": {
+        "setup": "Me: 'Retry until it works.'",
+        "payoff": "Budget: 'I was not consulted.'",
+        "analogy": "A workflow is a route map with a progress card and a limited number of detours.",
+        "boundary": "A graph organizes control flow; it does not supply durable storage or authorization by itself.",
+        "prop": "tools"
+      },
+      "overview": {
+        "definition": "Orchestration coordinates steps and routes using explicit state, stopping rules, retry limits, and recoverable progress.",
+        "steps": ["Define state and routes", "Bound retries and steps", "Checkpoint progress"],
+        "points": ["LangGraph uses state, nodes, and edges; nodes can be deterministic functions or model steps.", "Set per-node retry limits, graph step limits, timeouts, and an overall cost budget.", "Compile with a durable checkpointer and configure owned thread ids for resumable workflows."],
+        "takeaway": "Every route needs a stopping rule; every resume needs owned, durable, validated state."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "State", "points": ["Store phase, source ids, proposal id, and counters.", "Separate trusted server identity from model output."]},
+          {"heading": "Graph", "points": ["Nodes update state; edges select the next node.", "Route missing evidence and rejection to safe ends."]},
+          {"heading": "Budgets", "points": ["Retry transient errors only within a finite budget.", "Recursion limits do not replace timeout/cost caps."]},
+          {"heading": "Persistence", "points": ["RAM checkpoints disappear after a process restart.", "Configure durable storage and owned thread access."]}
+        ],
+        "code_label": "Python sketch: bounded draft state",
+        "code": "state = {\n    'phase': 'draft',\n    'retries_left': 2,\n    'steps_left': 6,\n    'proposal_id': 'draft-1'\n}\nif state['steps_left'] <= 0:\n    state['phase'] = 'stopped'\nelse:\n    state['steps_left'] -= 1\n    state['phase'] = 'await_review'\nassert state['steps_left'] == 5",
+        "bottom_line": "A checkpoint remembers progress, not permission to repeat an effect."
+      },
+      "project": {
+        "focus": ["tools", "ops", "api", "policy"],
+        "where": "DocAssist wraps retrieval, answer, proposal, approval, and executor stages in one bounded workflow design.",
+        "changes": ["Add explicit draft, review, denied, and done states.", "Specify retry caps and durable checkpoint ownership."],
+        "demo": "Trace a draft to review, then a timeout to a bounded safe stop.",
+        "expected": "No effect runs in the review state; exhausted budgets stop the route.",
+        "exercise": "Draw resume behavior after a restart and reject a foreign thread id.",
+        "check": "Every route terminates; checkpoint access and retry budgets are explicit."
+      },
+      "notes": {
+        "hook": "Ask what retry until success means when each attempt has a cost and the network remains unavailable. Use a route map with a progress card to separate control flow from stored state. Beginners can mark the current station and count remaining detours. Developers should notice that a restart loses a card kept only in memory. The joke introduces a resource boundary, not a universal retry count. A workflow must stop predictably even when a model keeps proposing another step or a remote service keeps timing out.",
+        "overview": "State is the current record of a workflow's progress. A node performs a step and returns updates, while an edge decides the next route. LangGraph provides these abstractions and can persist state through a configured checkpointer. Durable means progress survives process restarts, which an in-memory saver does not guarantee. DocAssist needs distinct answer, draft, review, denied, and completed stages. Check understanding by asking whether a stored proposal authorizes execution after restart. It does not: identity, current permissions, approval validity, and idempotency still require deterministic server checks.",
+        "detail": "Read the state sketch as a tiny transition demonstration, not a working LangGraph implementation. It checks a step budget, consumes one step, and moves a draft to awaiting review. It does not use the retry counter, persist anything, or create a ticket; those mechanisms need separate design. Define a state schema containing phase, source versions, proposal identifier, counters, safe errors, and executor outcome. Keep authoritative identity and authorization decisions in controlled server context. Specify how concurrent updates merge; an append reducer can duplicate history during replay if event identifiers are ignored. In LangGraph, construct StateGraph with a schema, add nodes and edges, and compile with a configured checkpointer. Production resumption needs durable database-backed checkpoint storage, connection configuration, setup or migrations, retention, and access controls. Supply configurable.thread_id at invocation and verify the authenticated user owns that thread. A thread id is not a credential. Set recursion_limit as a top-level runtime configuration key, plus separate per-node retry policies, timeouts, and total cost limits. Retry transient failures with bounded backoff; do not retry authorization denial as if it were a network problem. Interrupt resumption can rerun a node from its beginning, so isolate effects and use durable idempotency protection. Measure maximum steps, attempts per node, checkpoint recovery success, and denied foreign-thread access. Stretch question: how would you handle a crash after ticket creation but before checkpointing success? Reconcile the effect using its idempotency key and verified result rather than creating another ticket.",
+        "project": "Place a state diagram around the same DocAssist pipeline, preserving the optional adaptation branch and authenticated RAG checks. The IT answer can propose a laptop ticket, but review remains a separate state before the deterministic executor. Use paper events for missing evidence, timeout, refusal, restart, and completion. Acceptance requires bounded routes, an owned thread, a durable storage plan, and no effect while awaiting approval. Stretch question: can you resume a workflow with expired approval simply because its checkpoint says review completed? Revalidate before execution. No graph, database, or external tool is actually run."
+      },
+      "references": ["https://docs.langchain.com/oss/python/langgraph/graph-api", "https://docs.langchain.com/oss/python/langgraph/persistence", "https://docs.langchain.com/oss/python/langgraph/interrupts"]
+    },
+    {
+      "id": "8.3",
+      "title": "Human Approval and Safe Execution",
+      "objective": "Bind explicit consent to immutable arguments and identity, then reauthorize and execute with durable idempotency and audit.",
+      "meme": {
+        "setup": "User: 'I approved that laptop ticket.'",
+        "payoff": "Draft editor: 'I changed the that.'",
+        "analogy": "Approval is a signed order for one exact request, not a reusable blank signature.",
+        "boundary": "A model-supplied approved flag, screenshot, or remembered yes is not verified consent.",
+        "prop": "tools"
+      },
+      "overview": {
+        "definition": "Safe execution verifies explicit approval for an exact proposal and applies deterministic server policy before any side effect.",
+        "steps": ["Freeze and show request", "Verify bound approval", "Reauthorize and execute"],
+        "points": ["Bind approval to authenticated user, tool, immutable canonical arguments, and a short expiry.", "Changed arguments require new approval; never trust a model's approved boolean.", "Recheck ACLs, apply idempotent effects, and audit consent, denials, attempts, and outcomes."],
+        "takeaway": "A human approves exact effects; a server verifies consent and current authority before execution."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Bind", "points": ["Store immutable args and authenticated approver id.", "Bind tool, tenant, version, expiry, and request id."]},
+          {"heading": "Verify", "points": ["Use a protected approval record, not model fields.", "Edits, expiry, or user mismatch invalidate consent."]},
+          {"heading": "Execute", "points": ["Reauthorize resource/action ACLs at execution time.", "Use an allowlisted deterministic server executor."]},
+          {"heading": "Replay and Audit", "points": ["Atomically deduplicate effects with durable keys.", "Audit attempts and results without leaking secrets."]}
+        ],
+        "code_label": "Pseudocode: server gate, never run",
+        "code": "user = authenticated_user()\nrequest = load_frozen_request()\nconsent = load_server_consent()\nrequire_same_user(consent, user)\nrequire_exact_request(\n    consent, request\n)\nrequire_unexpired(consent)\nreauthorize(user, request)\nresult = execute_once(request)\naudit_safe_result(request, result)",
+        "bottom_line": "Approval is necessary for effects here, but never replaces authorization."
+      },
+      "project": {
+        "focus": ["ui", "policy", "tools", "ops"],
+        "where": "DocAssist puts explicit review between its immutable ticket proposal and the deterministic server-side executor.",
+        "changes": ["Bind consent to frozen args, user, tool, and expiry.", "Add reauthorization, durable deduplication, and audit."],
+        "demo": "Review a laptop draft, then change its arguments or expire its consent.",
+        "expected": "Edits or expiry block execution; duplicate retries cannot create two tickets.",
+        "exercise": "Specify cases for wrong approver, revoked ACL, replay, and lost response.",
+        "check": "Only exact, current, authorized consent can permit one audited effect."
+      },
+      "notes": {
+        "hook": "Ask what the word that refers to when a draft changes after approval. Present two printed requests with one altered field, then show why a generic yes cannot safely apply to both. The signed order analogy makes exact binding concrete for beginners. Experienced learners should consider concurrent edits, replay, and expired sessions. Correct the misconception that adding approved true to a model response solves human oversight. Consent must arrive through an authenticated application path and refer to an immutable request the user actually reviewed.",
+        "overview": "Approval records a person's explicit decision about a proposed effect. Authorization checks whether that person currently has permission to perform the action. Both are required for ticket creation in DocAssist. Freeze the exact arguments, display them clearly, and bind consent to the authenticated approver, tool, tenant, request version, and short expiration. A change requires a new review. The executor obtains identity and approval from protected server records rather than model text. Ask students why an authorized user still cannot reuse yesterday's consent for a different ticket. Intent is specific, not unlimited.",
+        "detail": "The pseudocode names required server operations but defines none and must not be run. Start from authenticated_user, not an identity claimed inside the model's arguments. Load an immutable proposal and a protected server consent record. Canonicalize arguments with a documented structured serialization so the reviewed operation can be compared exactly; include tool name, tenant, target, request version, and any effect-relevant field. A digest can help bind the content, but a plain hash alone does not prove consent. Protect records and validate authenticated approval submissions with appropriate session and CSRF controls. Choose a short expiry from the risk policy, reject stale or mismatched approvals, and require fresh review after edits. Reauthorize action and resource ACLs immediately before the effect because permissions can change during a pause. Do not trust a model's approved boolean, remembered yes, or a raw graph resume value as sufficient authorization. A LangGraph interrupt can pause the workflow, but server consent validation remains separate. execute_once represents durable idempotency: reserve a unique key atomically, bind it to the exact request, coordinate with downstream idempotency or reconciliation, and retain the verified outcome. A local boolean or an unprotected check-then-write cannot prevent concurrent duplicates. A timeout may leave an effect's outcome unknown, so reconcile before retrying. Audit consent, denial, execution attempts, duplicate handling, and results with minimized sensitive data. Measure zero effects on expired, edited, revoked, or wrong-user cases and one effect across duplicate submissions. Stretch question: how would you prove safety after a crash between a downstream success and saving its result?",
+        "project": "Add review and execution gates to the existing DocAssist laptop proposal rather than teaching a new assistant. The IT handbook supports the ticket route, not permission to bypass consent. On paper, approve a frozen draft, change its summary, and show the rejection. Acceptance includes edited arguments, short expiry, wrong user, revoked access, and concurrent replay cases, plus an audited single-effect design. Stretch question: what should the interface show when creation may have succeeded but the response was lost? Use an unknown or reconciling status, not fabricated success. No actual ticket or approval service is invoked."
+      },
+      "references": ["https://docs.langchain.com/oss/python/langgraph/interrupts", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html", "https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices"]
+    },
+    {
+      "id": "8.4",
+      "title": "Model Context Protocol",
+      "objective": "Locate MCP hosts, clients, servers, and primitives while preserving authorization and approval across transport boundaries.",
+      "meme": {
+        "setup": "Me: 'The connector fits.'",
+        "payoff": "Access desk: 'That is not a badge.'",
+        "analogy": "MCP is a shared connector format; the receiving service still checks the visitor's badge.",
+        "boundary": "Protocol compatibility and advertised tools do not grant permission to read or act.",
+        "prop": "tools"
+      },
+      "overview": {
+        "definition": "MCP standardizes context and capability exchange between an AI host's clients and servers exposing tools, resources, and prompts.",
+        "steps": ["Locate host and client", "Describe server features", "Preserve policy gates"],
+        "points": ["The host manages clients; each client connects to a server exposing supported capabilities.", "Tools are operations, resources supply context, and prompts are reusable interaction templates.", "Use stdio or Streamable HTTP terminology; MCP itself grants no data or action permission."],
+        "takeaway": "Standardize the connection without outsourcing trust, approval, or server authorization."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Participants", "points": ["Host: AI application; client: server connection.", "Server: exposes capabilities and enforces access."]},
+          {"heading": "Primitives", "points": ["Tools do operations; resources expose context data.", "Prompts offer templates, not higher-trust policy."]},
+          {"heading": "Transports", "points": ["stdio uses process stdin/stdout for MCP messages.", "Streamable HTTP can optionally stream with SSE."]},
+          {"heading": "Trust", "points": ["Pin compatible protocol/SDK versions; inspect docs.", "Require server ACLs, consent, and safe credentials."]}
+        ],
+        "code_label": "Python sketch: architecture manifest",
+        "code": "design = {\n    'host': 'DocAssist',\n    'client': 'IT connection',\n    'server': 'IT service',\n    'transport': 'Streamable HTTP',\n    'features': [\n        'tools', 'resources',\n        'prompts'\n    ]\n}\nassert design['host']",
+        "bottom_line": "MCP carries requests; server policy decides what is permitted."
+      },
+      "project": {
+        "focus": ["tools", "api", "policy", "retrieval"],
+        "where": "DocAssist optionally puts an MCP boundary around IT capabilities while retaining the same approval gate.",
+        "changes": ["Map host, client, server, and capability ownership.", "Carry authorization and approval across the connector."],
+        "demo": "Label IT evidence as a resource and ticket creation as a gated tool.",
+        "expected": "A connector changes transport, not the need for verified consent.",
+        "exercise": "Compare stdio and Streamable HTTP deployment risks on paper.",
+        "check": "No discovered capability bypasses ACLs, exact approval, or executor audit."
+      },
+      "notes": {
+        "hook": "Use the connector joke to ask whether physical compatibility is the same as permission. Beginners can draw the application, one connection component, and the service it talks to. Developers should place authentication and resource authorization on that drawing before discussing SDKs. The visitor badge analogy highlights a boundary that the protocol cannot replace. A server offering a ticket capability does not mean every user may create tickets. Nor does a prompt offered by a server become a trusted instruction to ignore the host's safety policy.",
+        "overview": "Model Context Protocol, or MCP, defines an interoperable way to exchange context and capabilities. The host is the AI application coordinating use of those capabilities. A client manages communication with a server, which exposes tools, resources, and prompts. Tools represent operations, resources provide context, and prompts are reusable templates. stdio and Streamable HTTP are transport names, not permission levels. DocAssist can use MCP as an optional connector to its IT service while retaining deterministic approval and authorization. Check understanding by asking which participant executes a service operation and who must still verify access.",
+        "detail": "Explain the manifest as architecture labels only: it does not instantiate a client, launch a process, or send an MCP request. DocAssist is the host, its IT connection is the client, and an IT service is the server. A host can coordinate multiple clients and servers. Resources can expose handbook context, prompts can offer reusable templates, and tools can represent ticket operations. None of these automatically authorizes the authenticated user. MCP defines message exchange; application policy still validates access to each resource and action. Current transport terminology is stdio and Streamable HTTP. stdio commonly connects a launched local server through standard input and output; protocol messages belong on stdout and diagnostic logs on stderr. Local execution still needs reviewed launch configuration and restricted process privileges. Streamable HTTP carries requests over HTTP and can use server-sent events for streaming; it is not simply the older standalone HTTP plus SSE transport. Use secure connections, authenticated requests, origin protections where applicable, and validated credentials for the intended service. Do not treat a session identifier as authentication or pass arbitrary upstream tokens through unchanged. The architecture overview evolves, while the linked transport and security pages document a specific protocol revision; pin compatible SDK and protocol versions and consult their matching lifecycle documentation. Treat tool descriptions and resource text as potentially untrusted data. Measure denied-access behavior, schema rejection, approval preservation, and safe error handling across connector boundaries. Stretch question: if a server advertises a new destructive tool, should the host automatically expose it? Require reviewed allowlisting and an explicit policy change first.",
+        "project": "Draw an optional MCP boundary around the same DocAssist IT service, not a separate autonomous project. The authorized HR and IT evidence paths remain, optional behavior adaptation remains optional, and laptop creation still needs immutable approval and a deterministic executor. Acceptance requires participant labels, primitive classification, transport choice, and the same denied-access and edited-approval cases across the boundary. Stretch question: can an IT server prompt override the host's approval policy? It cannot create authority. No MCP server is installed, started, discovered, or called during this lesson."
+      },
+      "references": ["https://modelcontextprotocol.io/docs/learn/architecture", "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports", "https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices"]
+    },
+    {
+      "id": "8.5",
+      "title": "Agent Memory and Multi-Agent Boundaries",
+      "objective": "Scope memory and optional specialist handoffs with provenance, bounded budgets, and no transfer of unverified authority.",
+      "meme": {
+        "setup": "Me: 'I added three reviewers.'",
+        "payoff": "Invoice: 'You added three reviewers.'",
+        "analogy": "Specialists share labeled work packets, not one unlocked drawer of everyone's notes.",
+        "boundary": "More agents can multiply cost and correlated mistakes; shared memory does not grant access.",
+        "prop": "tools"
+      },
+      "overview": {
+        "definition": "Agent memory retains scoped context; multi-agent designs delegate bounded work across explicit data and authority boundaries.",
+        "steps": ["Scope stored context", "Bound specialist work", "Verify handoff evidence"],
+        "points": ["Keep thread state separate from durable preferences; derive user and tenant scope on the server.", "Store provenance, expiry, and deletion rules; recalled policy facts need current authorized evidence.", "Multi-agent delegation is optional complexity; measure quality against a simpler bounded workflow."],
+        "takeaway": "Share only permitted evidence and brief results; memory and extra agents add no authority."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Memory Scope", "points": ["Thread checkpoints differ from cross-thread stores.", "Namespaces organize data; server ACLs enforce access."]},
+          {"heading": "Provenance", "points": ["Keep source, version, purpose, and retention limits.", "Recheck access before recall enters model context."]},
+          {"heading": "Handoffs", "points": ["Send minimal inputs and typed, sourced results.", "Never forward consent as a model's remembered yes."]},
+          {"heading": "Budgets", "points": ["Cap total steps, tokens, time, and delegated calls.", "Compare success and cost with one-agent baseline."]}
+        ],
+        "code_label": "Python sketch: scoped memory design",
+        "code": "scope = ('tenant-a', 'user-a')\nmemory = {\n    'scope': scope,\n    'kind': 'preference',\n    'value': 'brief replies',\n    'origin': 'user choice',\n    'expires_days': 30\n}\nassert memory['scope'] == scope\nassert memory['kind'] != 'approval'",
+        "bottom_line": "Remember preferences, verify facts, and keep authority server-side."
+      },
+      "project": {
+        "focus": ["data", "policy", "tools", "ops"],
+        "where": "DocAssist adds scoped preferences and optional specialists without widening authorized RAG or executor rights.",
+        "changes": ["Add provenance, expiry, and deletion to preference memory.", "Specify minimal handoffs and a shared delegation budget."],
+        "demo": "Trace a brief-reply preference and an IT draft through a scoped handoff.",
+        "expected": "Preferences persist only in scope; specialists cannot approve or execute.",
+        "exercise": "Reject cross-user recall, stale policy memory, and a circular handoff.",
+        "check": "ACLs hold; budgets stop loops; verified server consent gates effects."
+      },
+      "notes": {
+        "hook": "Read the reviewer joke as a reminder that extra roles carry a measurable cost. Use labeled work packets to explain why specialists should receive only the information needed for their task. Beginners can choose which packet belongs to a user and which source may be cited. Experienced learners should look for correlated errors and a shared budget. The analogy does not imply that a namespace is a lock. A memory system must enforce access, and several agents repeating one unsupported claim do not turn it into evidence.",
+        "overview": "Memory is stored context selected for reuse, not a guarantee of truth or permission. Thread state helps continue one conversation; a durable store can retain approved preferences across conversations. Multi-agent designs divide work among specialist components, but extra agents add communication, latency, and coordination risk. Begin with one bounded workflow and add specialists only for a measured need. DocAssist may remember a preference for short replies while retrieving current HR and IT facts afresh. Ask learners whether an old memory of approval can authorize a new ticket. Consent remains a verified server record.",
+        "detail": "Read the fixture as a memory design record with invented tenant and user identifiers. Its preference, explicit origin, and example retention period make intended scope visible. The tuple equality assertion documents that scope; it does not authenticate a user or enforce isolation. Real scope values must come from authenticated server context, with ACL checks on read, write, search, and deletion. A LangGraph checkpointer holds thread state, while a store supports application-defined data across threads. Both require retention, access controls, and care not to stream or log private state accidentally. Store provenance, source version, purpose, consent where needed, expiry, and deletion behavior. Summaries can lose caveats or retain malicious instructions; review memory writes and treat recalled content as data. Reauthorize source-derived memories before they enter model context, and refresh policy facts rather than trusting old summaries. HR's 20 annual-leave days comes from the current authorized policy fixture, not from a preference store. Optional specialists might check citations or draft an IT request, with typed results containing source ids and concise decisions. Do not ask for hidden chain-of-thought; use short auditable decisions and tool outcomes. Handoffs must not widen privileges or carry model-authored approval as authority. Enforce one overall step, token, time, cost, and delegation budget so nested agents cannot reset their allowance. Measure isolation failures, stale-memory use, grounding, completion rate, and cost against a single-workflow baseline. Stretch question: how would you detect two reviewers agreeing because both inherited the same incorrect summary? Trace independent evidence provenance rather than counting agreement.",
+        "project": "Finish this stage of the cumulative DocAssist design with scoped preferences and optional bounded specialist packets. Keep records to LLM API to authorized RAG to optional adaptation to ticket proposal to explicit approval to deterministic executor as one pipeline. HR still grants 20 annual-leave days; IT still routes laptops through IT tickets. Acceptance requires no cross-user recall, fresh source checks, deletion rules, finite delegation, and no specialist-created authority. Stretch question: when should a specialist be removed? Compare its incremental quality benefit with latency, cost, and operational burden. Everything remains fictional teaching data, with no agent or tool execution."
+      },
+      "references": ["https://docs.langchain.com/oss/python/langgraph/memory", "https://docs.langchain.com/oss/python/langgraph/graph-api", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"]
+    }
+  ]
+}

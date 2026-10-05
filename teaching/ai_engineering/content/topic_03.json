@@ -1,0 +1,270 @@
+{
+  "number": 3,
+  "title": "LLMs and Transformer Fundamentals",
+  "slug": "llms_and_transformers",
+  "subtopics": [
+    {
+      "id": "3.1",
+      "title": "Tokens and Tokenization",
+      "objective": "Measure model-specific token counts and preserve document text while budgeting an LLM request.",
+      "meme": {
+        "setup": "Me: 'Six words. Tiny invoice.'",
+        "payoff": "Tokenizer: 'I bill in pieces.'",
+        "analogy": "Tokens are packing units: the same sentence fits different boxes in different systems.",
+        "boundary": "Tokens are not words; a packing analogy does not specify a model's vocabulary or exact count.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Tokenization converts text into model-specific units and numeric ids used by a language model.",
+        "steps": ["Choose the tokenizer", "Encode the text", "Count the units"],
+        "points": [
+          "A token may be a word, word fragment, punctuation, or byte-based piece.",
+          "Whitespace, language, and vocabulary change the number of tokens.",
+          "Count instructions, document text, message overhead, and reserved output."
+        ],
+        "takeaway": "Count with the target model's tokenizer, not a word counter."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Units", "points": ["Token ids index a model's vocabulary.", "One word can require several tokens."]},
+          {"heading": "Algorithms", "points": ["BPE learns merges of frequent adjacent pieces.", "Unigram and WordPiece use different selection rules."]},
+          {"heading": "Accounting", "points": ["Chat templates add roles and special tokens.", "Provider usage can exceed raw text counts."]},
+          {"heading": "Verify", "points": ["Decode ids and compare the original text.", "Record tokenizer version and request usage."]}
+        ],
+        "code_label": "Python: count an HR sentence with tiktoken",
+        "code": "import tiktoken as tk\nmodel = 'gpt-4'\ncodec = tk.encoding_for_model(\n    model\n)\ntext = 'Annual leave: 20 days'\nids = codec.encode(text)\nprint(len(ids), ids)\nassert codec.decode(ids) == text",
+        "bottom_line": "Raw text counts are useful estimates, not full API billing."
+      },
+      "project": {
+        "focus": ["data", "api", "model"],
+        "where": "DocAssist adds token accounting between its existing document records and a planned model request.",
+        "changes": ["Count the fictional HR sentence with a named tokenizer.", "Keep source records separate from token ids."],
+        "demo": "Compare counts for the HR sentence and its version with a leading space.",
+        "expected": "Both decode correctly; token boundaries may differ.",
+        "exercise": "Count the IT handbook sentence about laptop requests becoming IT tickets.",
+        "check": "Both texts round-trip; log the tokenizer and measured counts."
+      },
+      "notes": {
+        "hook": "Read the invoice joke aloud and ask students to count the words in Annual leave: 20 days. Then explain that the model uses a different unit, much as shipping uses packages rather than sentences. Beginners should point to punctuation as something a word counter can hide. Misconception: a fixed words-to-tokens ratio works for every language and model. More compact packing can save context space, but changing tokenizers breaks compatibility. Check by comparing two encodings. Stretch question: why might a leading space alter an id without changing the apparent word?",
+        "overview": "Define a tokenizer as the converter from text to vocabulary ids and a vocabulary as the set of units a model recognizes. Encoding produces numbers; decoding reconstructs text from those numbers. These ids are not embedding vectors yet. Explain the three steps using the fictional HR sentence. A short estimate is convenient, but accurate budgeting requires the target tokenizer plus the provider's message accounting. Ask beginners to distinguish a character, a word, and a token. Measure the encoded length rather than guessing. Stretch question: how would a multilingual question change a budget derived only from English examples?",
+        "detail": "Begin with the difference between text representation and model computation. The tokenizer maps pieces to integer ids; the model later looks up learned numeric vectors for those ids. Byte pair encoding, or BPE, repeatedly learns merges from frequent adjacent pieces. WordPiece chooses merges differently, while Unigram starts from candidates and prunes them using a probabilistic objective. These approaches help represent uncommon terms without requiring one vocabulary entry for every possible word. Do not teach that every piece has a neat standalone meaning. Byte-based pieces can split the bytes of a character. Walk through the code: tiktoken supplies the codec associated with the named GPT-4 example, encode returns a list, len measures its size, and decode supports a round-trip assertion. This historical model name demonstrates tokenizer lookup, not a recommendation to deploy that model today. The optional tiktoken package and encoding assets must be available; no model API request occurs. Misconception: using the same tokenizer for all models is harmless because both return integers. An id has meaning only within its matching vocabulary and configuration. Chat roles, special tokens, schemas, and tool definitions add request overhead beyond this raw sentence. Compare local estimates with actual provider usage on later authorized calls. Test punctuation, leading spaces, empty text, and representative languages. Stretch question: design a budget report that records the tokenizer revision and distinguishes raw text estimates from billable input and output usage. Preserve source metadata separately so token transformations do not erase provenance.",
+        "project": "DocAssist still has the fictional HR policy granting 20 annual-leave days and the IT handbook stating that laptop requests become IT tickets. This lesson adds local measurement, not retrieval or model access. Beginners run the round-trip assertion on both records and write down the counts. Explain that keeping original text and source is slightly redundant but essential for citations and later debugging. A successful check preserves both records while reporting a named tokenizer. Misconception: counting a policy makes it authorized. Stretch question: where should full message overhead be counted when the application later constructs an API request?"
+      },
+      "references": [
+        "https://huggingface.co/docs/transformers/main/en/tokenizer_summary",
+        "https://developers.openai.com/api/reference/resources/chat"
+      ]
+    },
+    {
+      "id": "3.2",
+      "title": "Embeddings, Attention, and Transformers",
+      "objective": "Explain learned vectors and transformer blocks, and verify that a causal attention mask blocks future tokens.",
+      "meme": {
+        "setup": "Me: 'The model paid attention.'",
+        "payoff": "The matrix: 'I multiplied some numbers.'",
+        "analogy": "Attention mixes notes from allowed positions; a causal mask covers the pages not yet available.",
+        "boundary": "Vectors capture learned relationships, not consciousness; attention weights are not guaranteed reasoning explanations.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Transformers use learned vectors, positional information, and attention to compute context-dependent token representations.",
+        "steps": ["Look up vectors", "Mix allowed context", "Predict the next token"],
+        "points": [
+          "Embeddings are numeric representations shaped by a training objective.",
+          "Attention combines values using query-key compatibility scores.",
+          "A causal decoder blocks future positions when predicting continuations."
+        ],
+        "takeaway": "Useful representations come from learned computation, not human awareness."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Represent", "points": ["Embedding lookup maps token ids to vectors.", "Position information preserves sequence order."]},
+          {"heading": "Attend", "points": ["Scores use QK^T / sqrt(head dimension).", "softmax scores weight V; masks exclude positions."]},
+          {"heading": "Transform", "points": ["Heads mix; feed-forward layers refine.", "Residuals and normalization stabilize."]},
+          {"heading": "Causal Check", "points": ["Position 0 sees itself, not position 1.", "Attention weights alone do not explain reasoning."]}
+        ],
+        "code_label": "Python: inspect a causal visibility mask",
+        "code": "pieces = ['Leave', ':', '20']\nsize = len(pieces)\nallowed = [\n    [col <= row\n     for col in range(size)]\n    for row in range(size)\n]\nassert allowed[0] == [1, 0, 0]\nassert allowed[2] == [1, 1, 1]\nprint(allowed)",
+        "bottom_line": "Future token positions must not leak into causal predictions."
+      },
+      "project": {
+        "focus": ["model", "data", "answer"],
+        "where": "DocAssist's planned model box is unpacked into representations and masked decoder computation.",
+        "changes": ["Visualize allowed positions for a tiny policy sequence.", "Distinguish token vectors from document embeddings."],
+        "demo": "Draw the three-by-three mask for Leave, colon, and 20.",
+        "expected": "The first position cannot see 20; the final position sees all three.",
+        "exercise": "Add a fourth illustrative piece, days, and extend the mask.",
+        "check": "Every position sees only itself and earlier positions."
+      },
+      "notes": {
+        "hook": "Put the matrix joke beside a sentence about leave entitlement and ask what attention means in ordinary conversation. Then replace that meaning with a numerical operation that mixes representations. For beginners, the covered-page analogy explains why future text must stay unavailable during prediction. Misconception: the word attention proves consciousness or reveals a faithful thought process. Richer context mixing is useful but more expensive for long sequences. Check whether students can mark the forbidden cells in a three-position grid. Stretch question: why would seeing the answer token during training create a misleading score?",
+        "overview": "An embedding is a vector, meaning an ordered list of numbers learned for a task. Token embeddings feed a language model; document embeddings used later for search may come from a separate model and objective. Define a query as what a position seeks, a key as what another position offers for comparison, and a value as the information mixed. These are learned projections, not literal questions or facts. Have beginners follow one mask row. Check its visible positions. Stretch question: what tradeoff arises when more context improves relevance but increases memory and computation?",
+        "detail": "Explain that a transformer block updates representations rather than storing a conscious interpretation of each word. Token ids select rows from an embedding table. Positional information, such as learned positions or rotary transformations, helps the network use order. Each attention head projects the current representations into queries, keys, and values. Scaled dot products compare queries with keys; dividing by the square root of the head dimension helps control score magnitude. A mask excludes disallowed scores before softmax converts remaining scores into weights. The weighted sum of values mixes available context. Multiple heads provide different learned projections, followed by an output projection. Feed-forward layers apply nonlinear transformations at each position. Residual connections retain an update path, and normalization helps stabilize computation. Repeated blocks eventually produce logits, or unnormalized scores, over the vocabulary. The code only constructs a visibility grid; it is not an implementation of attention or learned embeddings. Its three strings are illustrative pieces, not verified tokenizer output. col <= row permits the diagonal and earlier columns, producing a lower triangular grid. The assertions compare Python booleans with zero and one to check visibility. Real libraries differ on whether True means allowed or blocked, so inspect their API before translating this grid. Misconception: an attention heat map necessarily explains why an answer was produced. Use observable evidence and controlled tests instead. Classic full attention has quadratic pairwise score cost in sequence length, though optimized kernels and alternative architectures change practical costs. Stretch question: how would encoder visibility differ from this causal decoder mask?",
+        "project": "Use DocAssist's HR example to draw the decoder computation without adding an actual model service yet. Beginners extend the visibility grid and verify each row by hand. Preserve the record stating 20 annual-leave days; the tiny pieces merely illustrate masking, not the complete policy. The application benefits from understanding causal computation, but it does not need to implement a transformer from scratch. Misconception: a numeric similarity automatically establishes policy authority. Later authorized retrieval remains a separate application responsibility. Check all future cells are false. Stretch question: why might the search embedding model differ from the answer model?"
+      },
+      "references": [
+        "https://huggingface.co/docs/transformers/main/en/model_doc/gpt2",
+        "https://docs.pytorch.org/docs/2.14/generated/torch.nn.MultiheadAttention.html"
+      ]
+    },
+    {
+      "id": "3.3",
+      "title": "Pretraining and Post-Training",
+      "objective": "Distinguish next-token pretraining, instruction tuning, preference optimization, and inference without treating training as truth verification.",
+      "meme": {
+        "setup": "Me: 'It finished its training.'",
+        "payoff": "Also me: 'Why did I skip the exam?'",
+        "analogy": "Pretraining builds completion habits; post-training rehearses useful responses; evaluation checks the actual job.",
+        "boundary": "Training can improve capabilities and behavior, but neither phase guarantees current facts or policy compliance.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Pretraining learns next-token prediction; post-training further shapes capabilities and response behavior.",
+        "steps": ["Learn continuations", "Shape responses", "Evaluate the task"],
+        "points": [
+          "For causal language models, pretraining predicts the next token from earlier tokens.",
+          "Supervised examples and preference feedback can improve instruction following.",
+          "Inference uses trained weights; supplying a policy is not automatically retraining."
+        ],
+        "takeaway": "A polished response is evidence of behavior, not a guarantee of truth."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Pretrain", "points": ["Targets are shifted one token after each input.", "Cross-entropy penalizes unlikely observed tokens."]},
+          {"heading": "Post-Train", "points": ["SFT fits curated instruction-response examples.", "RLHF or DPO learns from preference feedback."]},
+          {"heading": "Separate", "points": ["Inference computes outputs using fixed weights.", "Prompt context is not a permanent policy update."]},
+          {"heading": "Evaluate", "points": ["Hold out questions not used as training examples.", "Measure errors, abstentions, and unsupported claims."]}
+        ],
+        "code_label": "Python: build illustrative next-token pairs",
+        "code": "ids = [101, 202, 303, 404]\npairs = []\nfor stop in range(1, len(ids)):\n    prefix = ids[:stop]\n    target = ids[stop]\n    pairs.append((prefix, target))\nprint(pairs)\nassert pairs[-1][1] == 404",
+        "bottom_line": "Next-token labels train prediction, not a factual database."
+      },
+      "project": {
+        "focus": ["model", "data", "ops"],
+        "where": "DocAssist separates model training history from the fictional policy records supplied at request time.",
+        "changes": ["Create held-out HR and IT answer checks.", "Keep policy versions outside model weights."],
+        "demo": "Contrast a supplied HR excerpt with an unsupported policy question.",
+        "expected": "The test rubric rewards 20 days with evidence and penalizes invented facts.",
+        "exercise": "Add a held-out question about laptop request handling.",
+        "check": "The rubric expects IT tickets, never an already-created ticket."
+      },
+      "notes": {
+        "hook": "Ask what finishing a training course proves about performance on a new task. The original exam joke separates practice from evaluation without suggesting that models learn exactly like people. Beginners should identify the difference between copying a familiar pattern and answering an unseen policy question. Misconception: instruction tuning installs a reliable truth checker. Better behavior can justify its cost, but independent evaluation still matters. Check with one supported and one unsupported HR question. Stretch question: how could repeated exposure to the evaluation answers make an apparent improvement misleading?",
+        "overview": "Define parameters as learned numerical weights and training as updating those weights using examples and an objective. In causal pretraining the objective is next-token prediction; inference is using weights to compute an output. Supervised fine-tuning, abbreviated SFT, trains on curated responses. Preference methods compare alternatives. Explain that adding the HR policy to a prompt supplies temporary context rather than permanently updating weights. Beginners label each operation as training or inference. Fine-tuning costs time and can change unrelated behavior. Check an unseen policy question. Stretch question: when would retrieval be easier to update than a trained policy response?",
+        "detail": "Use a sequence of four illustrative token ids to explain the causal learning target. The prefix before each position becomes input and the following id becomes the label. In practice, training commonly processes many positions in parallel with shifted labels and a causal mask. Cross-entropy measures how much probability the model assigns to the observed target; optimization changes weights to reduce this loss across batches. Predicting common continuations can develop useful capabilities, but the objective is not to verify every claim against a current authoritative source. The code builds three prefix-target pairs using slices. Its ids are invented for demonstration and must not be decoded with a real tokenizer. There is no model, gradient, optimizer, or actual training run here. Define supervised fine-tuning as fitting curated instruction-response examples. Reinforcement learning from human feedback, or RLHF, can use preference-derived rewards to optimize behavior. Direct preference optimization, or DPO, optimizes preferred versus dispreferred completions relative to a reference without requiring an explicit reward model in its usual formulation. These methods have differing data, compute, and stability tradeoffs; post-training recipes vary and can improve capabilities as well as style. Misconception: more alignment means guaranteed honesty. Preference labels can be noisy and rewards can favor plausible wording. Evaluate grounded correctness, abstention, unsupported citations, and task behavior separately. Protect the evaluation split from training contamination and use representative failure cases. Stretch question: how would you demonstrate that a model improved instruction following while its accuracy on changed policy facts did not improve?",
+        "project": "DocAssist keeps its source records as the policy authority rather than pretending its model was trained on this fictional organization. Beginners write expected outcomes: HR grants 20 annual-leave days, and laptop requests become IT tickets under the IT handbook. The lesson creates a rubric, not a training job or retrieval service. Providing examples is cheap, while fine-tuning adds maintenance and regression risk. Check that unseen questions remain separate from demonstrations. Misconception: a handbook sentence authorizes automated ticket creation. Stretch question: how would the test distinguish explaining the process from falsely claiming that a ticket exists?"
+      },
+      "references": [
+        "https://huggingface.co/docs/transformers/main/en/model_doc/gpt2",
+        "https://huggingface.co/docs/trl/main/en/sft_trainer",
+        "https://huggingface.co/docs/trl/main/en/dpo_trainer"
+      ]
+    },
+    {
+      "id": "3.4",
+      "title": "Context Windows, Sampling, and Limitations",
+      "objective": "Budget a request with output headroom and distinguish sampling variability from factual reliability.",
+      "meme": {
+        "setup": "Me: 'I turned creativity down.'",
+        "payoff": "The wrong answer: 'Same mistake, tidier suit.'",
+        "analogy": "Context is the working desk; temperature changes the choice among continuations, not the evidence on it.",
+        "boundary": "A bigger desk does not ensure every fact is used; low temperature does not guarantee truth or repeatability.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "A context window limits request-time tokens; sampling settings control how eligible continuations are selected.",
+        "steps": ["Budget the context", "Set output limits", "Check the result"],
+        "points": [
+          "Instructions, history, document excerpts, and generated tokens consume capacity.",
+          "Temperature reshapes sampling probabilities; it does not verify facts.",
+          "Limits, supported parameters, reasoning budgets, and modalities vary by model."
+        ],
+        "takeaway": "Manage capacity and variability separately from evidence and correctness."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Budget", "points": ["Reserve output and model-specific overhead.", "Reject over-budget requests before sending."]},
+          {"heading": "Sample", "points": ["Temperature scales logits before sampling.", "Top-p keeps a cumulative-probability candidate set."]},
+          {"heading": "Limitations", "points": ["Fluent output can contain unsupported claims.", "Long context can still miss relevant evidence."]},
+          {"heading": "Check", "points": ["Inspect refusal and truncation statuses.", "Measure factual errors across repeated trials."]}
+        ],
+        "code_label": "Python: hypothetical DocAssist token budget",
+        "code": "limit = 4096\ninput_count = 3300\noutput_reserve = 600\nsafety_margin = 100\nneeded = (input_count\n          + output_reserve\n          + safety_margin)\nif needed > limit:\n    raise ValueError('Over budget')\nprint(limit - needed)",
+        "bottom_line": "Capacity checks prevent overflow; evidence checks prevent bad claims."
+      },
+      "project": {
+        "focus": ["api", "model", "ops"],
+        "where": "DocAssist adds a request budget gate before its future model adapter and tracks completion status.",
+        "changes": ["Reserve answer tokens before accepting a request.", "Plan explicit overflow and incomplete-answer states."],
+        "demo": "Run the sample budget, then raise input_count to 3500.",
+        "expected": "The first case leaves 96 tokens; the second raises Over budget.",
+        "exercise": "Try an exact-boundary total and a total one token above it.",
+        "check": "Boundary passes; overflow fails without any model call."
+      },
+      "notes": {
+        "hook": "Show two equally confident but unsupported leave answers and ask whether making the wording less varied fixes the number. The suit joke targets a setting misconception, not the user. For beginners, the desk analogy distinguishes available evidence from the process that chooses the next token. Smaller output budgets reduce cost but may cut off a useful answer. Misconception: temperature zero guarantees both truth and identical output. Check by asking which test detects an incorrect entitlement. Stretch question: could an answer be stable over ten trials and still fail every factual check?",
+        "overview": "Define the context window as a model's request-time token capacity, not permanent memory. Define sampling as selecting a continuation from a distribution of possible tokens. Temperature changes that distribution, while top-p restricts candidates by cumulative probability. Explain the three steps using a hypothetical request that includes HR text and a reserved answer. Beginners add the numbers before discussing model settings. Longer context costs more and may still hide relevant evidence among distractions. Check both overflow and wrong-fact behavior separately. Stretch question: what should the UI display if the API returns an incomplete answer?",
+        "detail": "Explain why capacity is more than the question length. Instructions, serialized roles, conversation history, evidence, schemas, and tool descriptions can consume input tokens. Generated output also needs headroom; some models count internal reasoning tokens within output or context limits. Exact accounting and maximum output are model-specific, so consult the chosen model and endpoint rather than treating one number as universal. The code is a deterministic budget sketch with hypothetical already-measured input, a 4096-token limit, 600 output tokens, and a 100-token margin. It sums them, rejects totals above the limit, and prints remaining slack. With 3300 input tokens the slack is 96; with 3500 the total exceeds capacity. A margin absorbs uncertainty but cannot replace correct accounting. For positive temperature T, sampling commonly uses softmax(logits / T). Lower T concentrates probability on already-high-scoring candidates; higher T spreads it. Greedy selection or a zero-temperature convention depends on the implementation. Top-p keeps the smallest high-probability candidate set reaching its threshold. Start by changing one sampling setting at a time if the model supports it. Misconception: high probability means a statement is factually reliable. Scores represent continuation likelihood, not verified truth. Hallucination, stale training knowledge, prompt sensitivity, and failures to use long-context evidence remain possible. Run repeated controlled trials and measure supported-answer correctness, unsupported assertions, latency, token usage, and truncation. Never silently trim away critical policy evidence. Stretch question: design a capacity rejection rule that preserves evidence and asks the user to narrow scope instead of hiding lost context.",
+        "project": "DocAssist adds only a local capacity gate at this stage. Beginners verify the 96-token result and the over-budget exception without sending policy text anywhere. Discuss the tradeoff between generous answer headroom and accepting more input. No sampling setting gives permission to access documents or create tickets. Future authorized retrieval will supply selected evidence; it is not implemented here. Misconception: a long window makes the entire employee handbook reliable input. Check exact-boundary and overflow cases. Stretch question: where would DocAssist record actual usage and incomplete status after a real model adapter is connected?"
+      },
+      "references": [
+        "https://developers.openai.com/api/reference/resources/chat",
+        "https://developers.openai.com/api/docs/models",
+        "https://huggingface.co/docs/transformers/main/en/llm_tutorial"
+      ]
+    },
+    {
+      "id": "3.5",
+      "title": "Model Selection and Hosted vs Open Models",
+      "objective": "Choose a deployment candidate using task evidence, privacy constraints, feature support, and operating cost.",
+      "meme": {
+        "setup": "Me: 'The weights are downloadable.'",
+        "payoff": "Operations: 'So is the responsibility.'",
+        "analogy": "Hosted service rents a managed kitchen; self-hosting supplies equipment and makes you maintain it.",
+        "boundary": "Open weights do not automatically mean open-source licensing, free operation, or safe data handling.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Model selection matches task quality, deployment constraints, supported features, and total operating cost.",
+        "steps": ["Set hard constraints", "Benchmark candidates", "Choose and monitor"],
+        "points": [
+          "Hosted APIs reduce serving work but require reviewing data and availability terms.",
+          "Open-weight models can run under your control, subject to license and hardware needs.",
+          "Compare grounded accuracy, latency, cost, context, and schema support on your task."
+        ],
+        "takeaway": "Pick the smallest operationally viable model that passes your task checks."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Constrain", "points": ["Review retention, region, license, and access rules.", "Check exact model and endpoint feature support."]},
+          {"heading": "Benchmark", "points": ["Use held-out HR, IT, and missing-evidence cases.", "Measure p95 latency and cost per accepted answer."]},
+          {"heading": "Operate", "points": ["Self-hosting needs memory, patching, and monitoring.", "Hosted services still need quotas and failure handling."]},
+          {"heading": "Connect", "points": ["Pin a revision behind an application adapter.", "Re-test changes; avoid benchmark-only decisions."]}
+        ],
+        "code_label": "Python: filter fictional measured candidates",
+        "code": "profiles = [\n    ('hosted-a', 0.94, 800),\n    ('local-b', 0.91, 1200)\n]\npassing = [\n    row for row in profiles\n    if row[1] >= 0.93\n]\nchoice = min(\n    passing, key=lambda row: row[2]\n)\nprint(choice[0])",
+        "bottom_line": "Task evidence chooses the model; application policy controls access."
+      },
+      "project": {
+        "focus": ["api", "model", "ops", "policy"],
+        "where": "DocAssist now plans a read-only model adapter using reviewed deployment constraints and task evaluations.",
+        "changes": ["Define an adapter returning text and completion status.", "Gate model choice on reviewed data handling terms."],
+        "demo": "Filter the fictional scores, then compare allowed deployment options.",
+        "expected": "hosted-a passes the toy score gate; real selection needs policy review.",
+        "exercise": "Add a no-candidate fallback rather than choosing a failing model.",
+        "check": "No passing candidate means no deployment; no ticket tools are connected."
+      },
+      "notes": {
+        "hook": "Read the downloadable-responsibility joke and ask which work remains after obtaining model weights. Beginners name installation and memory; experienced developers add monitoring, patching, autoscaling, and incident handling. The kitchen analogy compares ownership of operations, not intelligence. Misconception: open weights imply unrestricted licensing or no cost. A hosted API can accelerate a prototype but creates vendor and data-handling dependencies. Check by asking for one requirement each option must satisfy. Stretch question: under low utilization, when might a managed service cost less than keeping a local GPU ready?",
+        "overview": "Define hosted as computation delivered by a service provider and self-hosted as serving under the application's chosen infrastructure. Open weights describe availability of parameters, not necessarily every training artifact or an open-source license. Selection starts with nonnegotiable privacy and license constraints, then measures quality and operations on representative questions. Beginners compare two candidates without assuming larger means better. Lower latency may justify a smaller model only if it passes factual and failure checks. Measure cost per accepted answer rather than price alone. Stretch question: how would retries change that cost metric?",
+        "detail": "Separate two axes: who operates the inference service and what model artifacts or licenses are available. An open-weight model can be served through a hosted API, and self-hosting does not automatically make a model open source. Review commercial use, redistribution, data retention, regional processing, security controls, and contractual availability before sending any organizational documents. Benchmark the same held-out HR entitlement, IT process, missing-evidence, and adversarial cases with compatible prompts and settings. Evaluate factual support and abstention separately from formatting. Define p95 latency as the value below which 95 percent of measured request latencies fall. Include timeouts, retries, throughput, and cost per accepted answer. Self-hosting requires enough memory for weights, runtime activations, and the key-value cache; quantization reduces numeric precision and memory but may change quality. Hosted services manage serving yet still require quotas, retry limits, and outage plans. The code uses invented measured profiles, not actual benchmark results. Each tuple contains a name, correctness fraction, and latency in milliseconds. The comprehension applies a 0.93 quality gate; min then chooses the lowest latency among passing profiles. It has no privacy filter and raises an error for an empty list, both deliberate discussion gaps rather than a production selector. Misconception: this toy score authorizes deployment. Add policy gates and a no-candidate outcome before using such logic. An adapter isolates provider request and response shapes, while revision pinning and regression tests limit drift. Stretch question: how would you compare a quantized local revision with a hosted snapshot without confusing prompt changes with model changes?",
+        "project": "DocAssist reaches the planned read-only LLM integration boundary after deterministic records and local checks. In a later lab, an approved model adapter can receive the manually supplied fictional excerpts and return text plus status. Beginners explain why a candidate must pass both task and data-handling checks. The toy winner is not a deployment recommendation. No authorized retrieval service or ticket proposal feature exists yet. Misconception: an assistant role can approve infrastructure access. Check an empty candidate set yields no deployment. Stretch question: which adapter fields preserve usage, revision, refusal, and truncation for later monitoring?"
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/models",
+        "https://huggingface.co/docs/transformers/main/en/llm_tutorial",
+        "https://developers.openai.com/api/docs/guides/text"
+      ]
+    }
+  ]
+}

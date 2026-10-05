@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.http import JsonResponse, HttpResponse
 from django.db.models import Avg, Max, Min, Sum, Count, F
 from django.db.models.functions import TruncHour
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from rest_framework import viewsets, status
 from rest_framework.decorators import api_view, action
 from rest_framework.response import Response
@@ -74,6 +74,7 @@ def _handle_ticket_agent_message(request, command, session_id, conversation_cont
     from .services.ticket_agent_service import (
         format_ticket_agent_answer,
         start_ticket_agent,
+        ticket_agent_controls,
     )
 
     if not request.user.is_authenticated:
@@ -140,7 +141,7 @@ def _handle_ticket_agent_message(request, command, session_id, conversation_cont
         "agent_mode": True,
         "agent_run_id": run.run_id,
         "agent_status": run.status,
-        "approval_required": run.status == TicketAgentRun.STATUS_AWAITING_APPROVAL,
+        **ticket_agent_controls(run),
         "proposed_action": run.proposed_action,
     })
 
@@ -254,7 +255,10 @@ def _format_metric_scope_header(
 
 # ==================== HTML Views ====================
 
-from .auth_pkg.decorators import login_required as auth_login_required
+from .auth_pkg.decorators import (
+    admin_required,
+    login_required as auth_login_required,
+)
 
 
 def home_view(request):
@@ -270,6 +274,12 @@ def architecture_view(request):
 def how_it_works_view(request):
     """Public 'how it works' walkthrough page."""
     return render(request, 'how_it_works.html')
+
+
+@admin_required
+def agent_learning_view(request):
+    """Admin workspace for weekly agent performance and policy governance."""
+    return render(request, 'agent_learning.html')
 
 
 def dashboard_view(request):
@@ -1018,6 +1028,7 @@ def chatbot_agent_decision(request):
         decide_ticket_agent,
         execute_approved_ticket_agent,
         format_ticket_agent_outcome,
+        ticket_agent_controls,
     )
 
     if not request.user.is_authenticated:
@@ -1037,17 +1048,25 @@ def chatbot_agent_decision(request):
         run_state = run.state or {}
         execution = run_state.get('execution') or {}
         execution_performed = bool(execution.get('executed'))
+        report_available = run.status == TicketAgentRun.STATUS_RESOLVED
         return Response({
             'answer': format_ticket_agent_outcome(run_state),
             'agent_run_id': run.run_id,
             'agent_status': run.status,
             'attempt': int(run_state.get('attempt') or 1),
-            'approval_required': run.status == TicketAgentRun.STATUS_AWAITING_APPROVAL,
+            **ticket_agent_controls(run),
             'execution_performed': execution_performed,
             'execution': execution,
             'validation': run_state.get('validation') or {},
             'proposed_action': run.proposed_action,
             'escalation': run_state.get('escalation') or {},
+            'report_available': report_available,
+            'report_url': (
+                f'/api/incidents/{run.run_id}/report/' if report_available else None
+            ),
+            'report_pdf_url': (
+                f'/api/incidents/{run.run_id}/report/pdf/' if report_available else None
+            ),
         })
     except TicketAgentRun.DoesNotExist:
         return Response({'error': 'Agent run not found'}, status=status.HTTP_404_NOT_FOUND)
@@ -1094,6 +1113,9 @@ def chatbot_agent_decision_stream(request):
                     'status': run.status,
                     'approval_required': False,
                     'answer': format_ticket_agent_outcome(run.state or {}),
+                    'report_available': False,
+                    'report_url': None,
+                    'report_pdf_url': None,
                 })
                 return
             yield sse({'phase': 'approve', 'status': 'done'})
@@ -1110,6 +1132,668 @@ def chatbot_agent_decision_stream(request):
     response['Cache-Control'] = 'no-cache'
     response['X-Accel-Buffering'] = 'no'
     return response
+
+
+def incidents_view(request):
+    """Incident resolution console for the governed remediation agent."""
+    return render(request, 'incidents.html')
+
+
+@auth_login_required
+@ensure_csrf_cookie
+def cpu_tickets_view(request):
+    return render(request, 'cpu_tickets.html')
+
+
+@auth_login_required
+@api_view(['GET', 'POST'])
+def cpu_tickets(request):
+    from .managed_models import DemoCpuTicket
+    from .services.cpu_ticket_queue_service import create_cpu_ticket, poller_status, ticket_payload
+
+    if request.method == 'POST':
+        data = request.data
+        if not isinstance(data, dict):
+            return Response({'error': 'A ticket object is required'}, status=400)
+        if data.get('hostname', 'serversense_lab') != 'serversense_lab' or data.get('metric', 'cpu') != 'cpu':
+            return Response({'error': 'Demo tickets are restricted to CPU on serversense_lab'}, status=400)
+        try:
+            ticket, created = create_cpu_ticket(
+                request.user, data.get('summary'), data.get('description', ''),
+                data.get('priority', 2), data.get('ticket_id'),
+            )
+        except ValueError as error:
+            return Response({'error': str(error)}, status=400)
+        response = Response({'ticket': ticket_payload(ticket), 'created': created}, status=201 if created else 200)
+    else:
+        tickets = DemoCpuTicket.objects.filter(user=request.user).select_related('agent_run')
+        response = Response({
+            'tickets': [ticket_payload(ticket) for ticket in tickets[:100]],
+            'total': tickets.count(),
+            'poller': poller_status(),
+        })
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@auth_login_required
+@api_view(['GET'])
+def cpu_ticket_detail(request, ticket_id):
+    from .managed_models import DemoCpuTicket
+    from .services.cpu_ticket_queue_service import poller_status, ticket_payload
+
+    try:
+        ticket = DemoCpuTicket.objects.select_related('agent_run').get(ticket_id=ticket_id, user=request.user)
+    except DemoCpuTicket.DoesNotExist:
+        return Response({'error': 'Ticket not found'}, status=404)
+    response = Response({'ticket': ticket_payload(ticket, detail=True), 'poller': poller_status()})
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@csrf_exempt
+def incident_start_stream(request):
+    """Classify an incident and stream authentic investigation progress."""
+    from django.http import JsonResponse, StreamingHttpResponse
+    from .services import intent_rules_service
+    from .services.skill_registry_service import get_skill_registry
+    from .services.ticket_agent_service import stream_start_ticket_agent
+
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST method required'}, status=405)
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    try:
+        body = json.loads(
+            request.body.decode('utf-8')
+            if isinstance(request.body, bytes) else request.body
+        )
+    except (TypeError, ValueError):
+        body = {}
+    incident_number = (body.get('incident_number') or '').strip()
+    summary = (body.get('summary') or '').strip()
+    user = request.user
+
+    def sse(payload):
+        return f"data: {json.dumps(payload)}\n\n"
+
+    def event_stream():
+        if not summary:
+            yield sse({'phase': 'error', 'error': 'Incident summary is required'})
+            return
+        yield sse({'phase': 'classify', 'status': 'running'})
+        metric = intent_rules_service.extract_metric(summary)
+        if metric not in TICKET_AGENT_METRICS:
+            yield sse({
+                'phase': 'final',
+                'classified': False,
+                'incident_number': incident_number,
+                'message': (
+                    'Could not classify this incident to a governed domain '
+                    '(CPU, memory, disk, or network). Add a clearer symptom to the summary.'
+                ),
+            })
+            return
+        matches = get_skill_registry().route(metric=metric, text=summary)
+        skill = matches[0].skill.skill_id if matches else None
+        yield sse({
+            'phase': 'classify',
+            'status': 'done',
+            'metric': metric,
+            'skill': skill,
+            'hostname': 'serversense_lab',
+        })
+        ticket = f"{incident_number + ': ' if incident_number else ''}{summary}"
+        try:
+            for event in stream_start_ticket_agent(
+                ticket=ticket,
+                user=user,
+                conversation_context=f"Incident {incident_number}".strip(),
+            ):
+                if event.get('phase') == 'final':
+                    event = {
+                        **event,
+                        'classified': True,
+                        'incident_number': incident_number,
+                        'metric': metric,
+                        'skill': skill,
+                    }
+                yield sse(event)
+        except ValueError as error:
+            yield sse({'phase': 'error', 'error': str(error)})
+        except Exception as error:  # pragma: no cover - surfaced to the operator
+            yield sse({'phase': 'error', 'error': str(error)})
+
+    response = StreamingHttpResponse(event_stream(), content_type='text/event-stream')
+    response['Cache-Control'] = 'no-cache'
+    response['X-Accel-Buffering'] = 'no'
+    return response
+
+
+@csrf_exempt
+@api_view(['POST'])
+def incident_start(request):
+    """Classify a pasted incident and start the governed remediation agent."""
+    from .managed_models import TicketAgentRun
+    from .services import intent_rules_service
+    from .services.ticket_agent_service import (
+        format_ticket_agent_answer,
+        start_ticket_agent,
+        ticket_agent_controls,
+    )
+    from .services.skill_registry_service import get_skill_registry
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    data = request.data
+    incident_number = (data.get('incident_number') or '').strip()
+    summary = (data.get('summary') or '').strip()
+    if not summary:
+        return Response({'error': 'Incident summary is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    metric = intent_rules_service.extract_metric(summary)
+    if metric not in TICKET_AGENT_METRICS:
+        return Response({
+            'classified': False,
+            'incident_number': incident_number,
+            'message': (
+                'Could not classify this incident to a governed domain '
+                '(CPU, memory, disk, or network). Add a clearer symptom to the summary.'
+            ),
+        })
+
+    matches = get_skill_registry().route(metric=metric, text=summary)
+    skill = matches[0].skill.skill_id if matches else None
+    ticket = f"{incident_number + ': ' if incident_number else ''}{summary}"
+    try:
+        run = start_ticket_agent(
+            ticket=ticket,
+            user=request.user,
+            conversation_context=f"Incident {incident_number}".strip(),
+        )
+    except ValueError as error:
+        return Response({'error': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+    proposed = run.proposed_action or {}
+    return Response({
+        'classified': True,
+        'incident_number': incident_number,
+        'metric': metric,
+        'skill': skill,
+        'agent_run_id': run.run_id,
+        'agent_status': run.status,
+        **ticket_agent_controls(run),
+        'answer': format_ticket_agent_answer(
+            run.state, include_recurring_warning=False
+        ),
+        'proposed_action': proposed,
+        'risk_assessment': proposed.get('risk_assessment') or {},
+        'running_applications': proposed.get('running_applications') or {},
+    })
+
+
+@api_view(['GET', 'POST'])
+def incident_handoff(request, run_id):
+    """Read or record manual-review comments without approving any agent action."""
+    from .services.ticket_agent_service import (
+        record_ticket_agent_handoff,
+        ticket_agent_controls,
+    )
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        if request.method == 'POST':
+            run = record_ticket_agent_handoff(
+                run_id, request.user, request.data.get('comments')
+            )
+        else:
+            run = TicketAgentRun.objects.get(run_id=run_id, user=request.user)
+    except TicketAgentRun.DoesNotExist:
+        return Response({'error': 'Agent run not found'}, status=status.HTTP_404_NOT_FOUND)
+    except ValueError as error:
+        return Response({'error': str(error)}, status=status.HTTP_409_CONFLICT)
+    response = Response({
+        'agent_run_id': run.run_id,
+        'agent_status': run.status,
+        'proposed_action': run.proposed_action,
+        **ticket_agent_controls(run),
+    })
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@api_view(['GET'])
+def incident_report(request, run_id):
+    """Return a resolved incident's evidence report to its owning user."""
+    from .services.incident_report_service import build_incident_report
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        run = TicketAgentRun.objects.get(run_id=run_id, user=request.user)
+    except TicketAgentRun.DoesNotExist:
+        return Response({'error': 'Resolved incident report not found'}, status=status.HTTP_404_NOT_FOUND)
+    if run.status != TicketAgentRun.STATUS_RESOLVED:
+        return Response(
+            {'error': 'The incident report is available only after verified resolution'},
+            status=status.HTTP_409_CONFLICT,
+        )
+    response = Response(build_incident_report(run))
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@api_view(['GET'])
+def incident_report_pdf(request, run_id):
+    """Download a resolved incident's evidence report as a PDF."""
+    from .services.incident_report_service import (
+        build_incident_report,
+        render_incident_report_pdf,
+    )
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        run = TicketAgentRun.objects.get(run_id=run_id, user=request.user)
+    except TicketAgentRun.DoesNotExist:
+        return Response({'error': 'Resolved incident report not found'}, status=status.HTTP_404_NOT_FOUND)
+    if run.status != TicketAgentRun.STATUS_RESOLVED:
+        return Response(
+            {'error': 'The incident report is available only after verified resolution'},
+            status=status.HTTP_409_CONFLICT,
+        )
+    safe_run_id = re.sub(r'[^A-Za-z0-9_-]+', '-', run.run_id)[:64]
+    response = HttpResponse(
+        render_incident_report_pdf(build_incident_report(run)),
+        content_type='application/pdf',
+    )
+    response['Content-Disposition'] = (
+        f'attachment; filename="serversense-incident-{safe_run_id}.pdf"'
+    )
+    response['Cache-Control'] = 'private, no-store'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
+def _agent_policy_admin(user):
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    profile = getattr(user, 'profile', None)
+    return bool(
+        user.is_superuser
+        or user.is_staff
+        or (profile and profile.is_admin and profile.approved)
+    )
+
+
+def _policy_proposal_payload(proposal):
+    return {
+        'proposal_id': str(proposal.proposal_id),
+        'status': proposal.status,
+        'window_start': proposal.window_start.isoformat(),
+        'window_end': proposal.window_end.isoformat(),
+        'minimum_comparable_runs': proposal.minimum_comparable_runs,
+        'sample_size': proposal.sample_size,
+        'confidence_pct': proposal.confidence_pct,
+        'base_policy_version': proposal.base_policy_version,
+        'proposed_policy_version': proposal.proposed_policy_version,
+        'proposed_changes': proposal.proposed_changes,
+        'shadow_evaluation': proposal.shadow_evaluation,
+        'created_by': (
+            proposal.created_by.get_username() if proposal.created_by else None
+        ),
+        'created_at': proposal.created_at.isoformat(),
+        'reviewed_at': proposal.reviewed_at.isoformat() if proposal.reviewed_at else None,
+        'review_comment': proposal.review_comment,
+    }
+
+
+def _agent_learning_demo_state():
+    from .management.commands.seed_agent_learning_demo import (
+        DEMO_DATASET,
+        DEMO_RUN_PREFIX,
+        DEMO_USERNAME,
+    )
+    from .managed_models import (
+        AgentPolicyProposal,
+        AgentPolicyVersion,
+        OperatorFeedback,
+        TicketAgentRun,
+    )
+
+    proposals = AgentPolicyProposal.objects.filter(
+        created_by__username=DEMO_USERNAME,
+    )
+    pending = proposals.filter(
+        status=AgentPolicyProposal.STATUS_PENDING,
+    ).first()
+    active = AgentPolicyVersion.objects.filter(
+        is_active=True,
+        proposal__created_by__username=DEMO_USERNAME,
+    ).first()
+    latest = proposals.first()
+    return {
+        'dataset': DEMO_DATASET,
+        'synthetic': True,
+        'run_count': TicketAgentRun.objects.filter(
+            run_id__startswith=DEMO_RUN_PREFIX,
+        ).count(),
+        'feedback_count': OperatorFeedback.objects.filter(
+            context__dataset=DEMO_DATASET,
+        ).count(),
+        'pending_proposal_id': str(pending.proposal_id) if pending else None,
+        'pending_policy_version': (
+            pending.proposed_policy_version if pending else None
+        ),
+        'active_policy_version': active.version if active else None,
+        'latest_proposal_status': latest.status if latest else None,
+        'latest_policy_version': (
+            latest.proposed_policy_version if latest else None
+        ),
+        'audited_policy_versions': AgentPolicyVersion.objects.filter(
+            proposal__created_by__username=DEMO_USERNAME,
+        ).count(),
+    }
+
+
+@csrf_exempt
+@api_view(['GET', 'POST'])
+def agent_learning_weekly(request):
+    """Inspect or generate a governed seven-day policy-learning proposal."""
+    from .managed_models import (
+        AgentPerformanceSnapshot,
+        AgentPolicyProposal,
+        AgentPolicyVersion,
+        AuditLog,
+    )
+    from .auth_pkg.audit import log_action
+    from .services import agent_learning_service
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    if not _agent_policy_admin(request.user):
+        return Response({'error': 'Admin role required'}, status=status.HTTP_403_FORBIDDEN)
+
+    if request.method == 'GET':
+        from .services import agent_policy_service
+
+        proposals = AgentPolicyProposal.objects.all()[:20]
+        snapshots = AgentPerformanceSnapshot.objects.all()[:50]
+        active = AgentPolicyVersion.objects.filter(is_active=True).first()
+        versions = AgentPolicyVersion.objects.select_related(
+            'activated_by', 'proposal'
+        ).all()[:20]
+        effective = agent_policy_service.active_policy_configuration()
+        return Response({
+            'window_days': agent_learning_service.DEFAULT_WINDOW_DAYS,
+            'minimum_comparable_runs': agent_learning_service.DEFAULT_MINIMUM_COMPARABLE_RUNS,
+            'active_policy_version': active.version if active else None,
+            'active_policy_is_learned': bool(active and active.proposal_id),
+            'effective_policy_version': effective['version'],
+            'demo': _agent_learning_demo_state(),
+            'policy_versions': [{
+                'version': item.version,
+                'is_active': item.is_active,
+                'activated_at': (
+                    item.activated_at.isoformat() if item.activated_at else None
+                ),
+                'deactivated_at': (
+                    item.deactivated_at.isoformat() if item.deactivated_at else None
+                ),
+                'activated_by': (
+                    item.activated_by.get_username() if item.activated_by else None
+                ),
+                'proposal_id': (
+                    str(item.proposal.proposal_id) if item.proposal else None
+                ),
+            } for item in versions],
+            'proposals': [_policy_proposal_payload(item) for item in proposals],
+            'performance_snapshots': [{
+                'window_start': item.window_start.isoformat(),
+                'window_end': item.window_end.isoformat(),
+                'metric': item.metric,
+                'action_id': item.action_id,
+                'attempt': item.attempt,
+                'sample_size': item.sample_size,
+                'average_reward': item.average_reward,
+                'resolved_count': item.resolved_count,
+                'escalated_count': item.escalated_count,
+                'service_regression_count': item.service_regression_count,
+                'average_attempts': item.average_attempts,
+                'average_duration_seconds': item.average_duration_seconds,
+                'metadata': item.metadata,
+            } for item in snapshots],
+        })
+
+    minimum_runs = request.data.get(
+        'minimum_comparable_runs',
+        agent_learning_service.DEFAULT_MINIMUM_COMPARABLE_RUNS,
+    )
+    try:
+        minimum_runs = int(minimum_runs)
+    except (TypeError, ValueError):
+        return Response(
+            {'error': 'minimum_comparable_runs must be an integer'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if minimum_runs < agent_learning_service.DEFAULT_MINIMUM_COMPARABLE_RUNS:
+        return Response(
+            {'error': 'minimum_comparable_runs cannot be lower than 20'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    result = agent_learning_service.generate_weekly_policy_proposal(
+        created_by=request.user,
+        minimum_comparable_runs=minimum_runs,
+    )
+    proposal = result.get('proposal')
+    created = bool(proposal) and result.get('proposal_created', True)
+    if created:
+        log_action(
+            request,
+            AuditLog.ACTION_POLICY_PROPOSAL_CREATE,
+            target=proposal.proposed_policy_version,
+            details={
+                'proposal_id': str(proposal.proposal_id),
+                'sample_size': proposal.sample_size,
+                'changes': proposal.proposed_changes,
+            },
+        )
+    return Response({
+        'created': created,
+        'reused_pending': bool(result.get('reused_pending')),
+        'reason': result.get('reason'),
+        'summary': result['summary'],
+        'shadow_evaluation': result['shadow_evaluation'],
+        'proposal': _policy_proposal_payload(proposal) if proposal else None,
+    }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+@csrf_exempt
+@api_view(['POST'])
+def agent_learning_demo(request):
+    """Prepare or reset isolated synthetic evidence for an RL governance demo."""
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+    from .auth_pkg.audit import log_action
+    from .management.commands.seed_agent_learning_demo import DEMO_DATASET
+    from .managed_models import AgentPolicyProposal, AgentPolicyVersion, AuditLog
+
+    if not request.user.is_authenticated:
+        return Response(
+            {'error': 'Authentication required'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    if not _agent_policy_admin(request.user):
+        return Response(
+            {'error': 'Admin role required'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    action = str(request.data.get('action') or '').strip().lower()
+    if action not in {'prepare', 'reset'}:
+        return Response(
+            {'error': 'action must be prepare or reset'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if request.data.get('confirm_synthetic') is not True:
+        return Response(
+            {'error': 'Explicit synthetic-demo confirmation is required'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if action == 'prepare':
+        pending = AgentPolicyProposal.objects.filter(
+            status=AgentPolicyProposal.STATUS_PENDING,
+        ).first()
+        if pending:
+            return Response({
+                'error': 'A policy proposal is already pending review',
+                'pending_proposal_id': str(pending.proposal_id),
+            }, status=status.HTTP_409_CONFLICT)
+        active_version = AgentPolicyVersion.objects.filter(
+            is_active=True,
+            proposal__isnull=False,
+        ).first()
+        if active_version:
+            return Response({
+                'error': (
+                    'Roll back to the deterministic baseline before preparing '
+                    'a demo proposal'
+                ),
+                'active_policy_version': active_version.version,
+            }, status=status.HTTP_409_CONFLICT)
+
+    output = io.StringIO()
+    try:
+        if action == 'prepare':
+            call_command(
+                'seed_agent_learning_demo',
+                runs_per_scenario=20,
+                run_learning=True,
+                stdout=output,
+                verbosity=0,
+            )
+        else:
+            call_command(
+                'seed_agent_learning_demo',
+                cleanup=True,
+                stdout=output,
+                verbosity=0,
+            )
+    except CommandError as error:
+        return Response(
+            {'error': str(error), 'demo': _agent_learning_demo_state()},
+            status=status.HTTP_409_CONFLICT,
+        )
+
+    try:
+        command_result = json.loads(output.getvalue())
+    except (TypeError, ValueError, json.JSONDecodeError):
+        command_result = {}
+    proposal = None
+    if action == 'prepare' and command_result.get('proposal_id'):
+        proposal = AgentPolicyProposal.objects.filter(
+            proposal_id=command_result['proposal_id'],
+        ).first()
+    if action == 'prepare' and proposal is None:
+        return Response({
+            'error': 'Synthetic evidence was prepared but no proposal was generated',
+            'reason': command_result.get('reason'),
+            'demo': _agent_learning_demo_state(),
+        }, status=status.HTTP_409_CONFLICT)
+
+    if proposal is not None:
+        log_action(
+            request,
+            AuditLog.ACTION_POLICY_PROPOSAL_CREATE,
+            target=proposal.proposed_policy_version,
+            details={
+                'proposal_id': str(proposal.proposal_id),
+                'dataset': DEMO_DATASET,
+                'synthetic': True,
+                'sample_size': proposal.sample_size,
+                'changes': proposal.proposed_changes,
+            },
+        )
+    return Response({
+        'status': 'prepared' if action == 'prepare' else 'reset',
+        'synthetic': True,
+        'command_result': command_result,
+        'proposal': _policy_proposal_payload(proposal) if proposal else None,
+        'demo': _agent_learning_demo_state(),
+    }, status=(
+        status.HTTP_201_CREATED if action == 'prepare' else status.HTTP_200_OK
+    ))
+
+
+@csrf_exempt
+@api_view(['POST'])
+def agent_policy_proposal_decision(request, proposal_id):
+    """Approve or reject a pending policy proposal as an SRE administrator."""
+    from .managed_models import AgentPolicyProposal, AuditLog
+    from .auth_pkg.audit import log_action
+    from .services import agent_learning_service
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    if not _agent_policy_admin(request.user):
+        return Response({'error': 'Admin role required'}, status=status.HTTP_403_FORBIDDEN)
+    decision = str(request.data.get('decision') or '').strip().lower()
+    comment = str(request.data.get('comment') or '').strip()
+    try:
+        if decision == 'approve':
+            version = agent_learning_service.approve_policy_proposal(
+                proposal_id, request.user, comment
+            )
+            action = AuditLog.ACTION_POLICY_PROPOSAL_APPROVE
+            payload = {'status': 'approved', 'active_policy_version': version.version}
+        elif decision == 'reject':
+            proposal = agent_learning_service.reject_policy_proposal(
+                proposal_id, request.user, comment
+            )
+            action = AuditLog.ACTION_POLICY_PROPOSAL_REJECT
+            payload = {'status': proposal.status, 'proposal_id': str(proposal.proposal_id)}
+        else:
+            return Response(
+                {'error': 'decision must be approve or reject'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+    except AgentPolicyProposal.DoesNotExist:
+        return Response({'error': 'Policy proposal not found'}, status=status.HTTP_404_NOT_FOUND)
+    except ValueError as error:
+        return Response({'error': str(error)}, status=status.HTTP_409_CONFLICT)
+    log_action(
+        request, action, target=str(proposal_id),
+        details={'decision': decision, 'comment': comment[:500]},
+    )
+    return Response(payload)
+
+
+@csrf_exempt
+@api_view(['POST'])
+def agent_policy_rollback(request, version):
+    """Reactivate a prior validated policy version."""
+    from .managed_models import AgentPolicyVersion, AuditLog
+    from .auth_pkg.audit import log_action
+    from .services import agent_learning_service
+
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+    if not _agent_policy_admin(request.user):
+        return Response({'error': 'Admin role required'}, status=status.HTTP_403_FORBIDDEN)
+    try:
+        active = agent_learning_service.rollback_policy_version(version, request.user)
+    except AgentPolicyVersion.DoesNotExist:
+        return Response({'error': 'Policy version not found'}, status=status.HTTP_404_NOT_FOUND)
+    except ValueError as error:
+        return Response({'error': str(error)}, status=status.HTTP_409_CONFLICT)
+    log_action(
+        request,
+        AuditLog.ACTION_POLICY_ROLLBACK,
+        target=active.version,
+        details={'active_policy_version': active.version},
+    )
+    return Response({'status': 'rolled_back', 'active_policy_version': active.version})
 
 
 @csrf_exempt
@@ -1474,7 +2158,10 @@ Just type your question and I'll figure out the rest!'''
         semantic_classification = intent_rules_service.classify_semantic_intent(question)
         if not semantic_classification['supported']:
             if semantic_classification['source'] == 'semantic_llm_unavailable':
-                print("[SEMANTIC INTENT] LLM temporarily unavailable after retries")
+                print(
+                    "[SEMANTIC INTENT] LLM unavailable: "
+                    f"{semantic_classification.get('error') or 'unknown provider error'}"
+                )
                 return Response({
                     'answer': intent_rules_service.semantic_service_unavailable_answer(),
                     'intent': 'temporarily_unavailable',

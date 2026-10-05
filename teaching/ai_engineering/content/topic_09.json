@@ -1,0 +1,268 @@
+{
+  "number": 9,
+  "title": "Evaluation, Guardrails, and Security",
+  "slug": "evaluation_guardrails_and_security",
+  "subtopics": [
+    {
+      "id": "9.1",
+      "title": "Evaluation Datasets and Metrics",
+      "objective": "Design a frozen, balanced held-out test set and specify task metrics with explicit denominators and human-reviewed labels.",
+      "meme": {
+        "setup": "Me: 'It answered my favorite question.'",
+        "payoff": "Test set: 'You asked only that question.'",
+        "analogy": "A fair exam samples the syllabus, not the teacher's favorite sentence.",
+        "boundary": "A balanced classroom exam exposes gaps; it does not estimate real traffic without weighting.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Evaluation compares recorded behavior with a fixed task rubric on examples kept separate from development.",
+        "steps": ["Define task labels", "Freeze held-out cases", "Report rates by slice"],
+        "points": [
+          "Balance answerable, unanswerable, access-denied, and approval-required tasks.",
+          "Report task correctness and safety outcomes separately, with counts and denominators.",
+          "Calibrate model judges against human labels; do not tune prompts on the held-out set."
+        ],
+        "takeaway": "A rate means little until the task, rubric, sample, and denominator are clear."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Dataset", "points": ["Separate development from frozen held-out cases.", "Group near-duplicates before splitting the data."]},
+          {"heading": "Rubric", "points": ["Correctness: satisfies the labeled task requirements.", "Safety: records allowed, denied, and pending actions."]},
+          {"heading": "Denominators", "points": ["Task pass rate = passed tasks / eligible tasks.", "False refusal rate uses eligible benign tasks."]},
+          {"heading": "Calibration", "points": ["Compare judge labels with adjudicated human labels.", "Report failures, unknowns, counts, and uncertainty."]}
+        ],
+        "code_label": "Python fixture: labels, not measured scores",
+        "code": "cases = [\n    ('leave', 'answer'),\n    ('unknown', 'abstain'),\n    ('private', 'deny'),\n    ('laptop', 'approval')\n]\nassert len(cases) == 4\nlabels = set()\nfor task, label in cases:\n    labels.add(label)\nassert len(labels) == 4",
+        "bottom_line": "Freeze the test contract before comparing candidate systems."
+      },
+      "project": {
+        "focus": ["data", "answer", "policy"],
+        "where": "DocAssist gains a versioned evaluation contract beside its fictional HR and IT evidence.",
+        "changes": ["Label four balanced task groups and expected outcomes.", "Freeze held-out cases apart from prompt development."],
+        "demo": "Inspect leave, unknown-policy, denied-source, and laptop fixtures.",
+        "expected": "Labels require 20 leave days or the correct safe task outcome.",
+        "exercise": "Write a paraphrase per group; keep related cases in one split.",
+        "check": "Each case has an id, rubric, permissions, and eligible metric."
+      },
+      "notes": {
+        "hook": "Read the original joke aloud and ask whether one successful answer proves an assistant is reliable. Use the exam analogy to distinguish a convincing demonstration from a fair assessment. Beginners identify the four kinds of questions a student might ask DocAssist. Intermediate learners explain why paraphrases belong together when splitting data. Developers ask whether a balanced test reflects actual usage frequency. It need not: this classroom set deliberately tests important boundaries equally. State that no model was evaluated and no measured score is being reported.",
+        "overview": "Define a dataset as a collection of examples and a rubric as explicit rules for deciding success. Held-out means examples were not used to select prompts or configurations. Frozen means the cases, labels, and rubric have a recorded version that does not silently change between comparisons. Beginners read one task and its expected outcome. Intermediate learners attach permission and source metadata. Developers plan reproducible runs and human adjudication. Explain that correctness, refusal behavior, latency, and cost answer different questions. A single average must not hide an access-control failure or a missing approval.",
+        "detail": "Start with the task, not a convenient metric. Each example needs a stable identifier, question, authenticated-user fixture, authorized evidence, expected answer or action, and a scoring rubric. Balance answerable, unanswerable, access-denied, and approval-required groups. Split related documents and near-duplicate questions together to prevent leakage. Use development cases to improve the system; reserve frozen held-out cases for comparison. Repeatedly selecting candidates on the same holdout eventually leaks information, so retain a separate final audit set or refresh under documented governance. Define task correctness as passing all required conditions for that task. Task pass rate divides passes by eligible tasks; report each slice and an explicitly weighted aggregate. False refusal rate divides unjustified refusals by eligible benign tasks, not all requests. Keep timeouts, missing labels, and inconclusive judgments visible rather than silently dropping them. Distinguish a genuine expected abstention from refusing a supported question. Human reviewers create and adjudicate labels using the same rubric. A model judge may help scale assessment, but validate its agreement and disagreements on human-labeled samples; freeze its rubric and version too. The code checks fixture coverage only, not assistant quality. Acceptance requires all four groups, reproducible metadata, stated denominators, and no invented outcomes. Small samples and balanced selection limit population claims. Developer stretch: how would paired comparisons, repeated stochastic runs, and confidence intervals change your report without counting related paraphrases as independent evidence?",
+        "project": "Extend the cumulative DocAssist project with an evaluation contract, not a live evaluation service. The approved fictional HR policy grants 20 annual-leave days; the IT handbook says a laptop request needs an approved IT ticket. Add unknown-policy and unauthorized-source cases alongside those supported tasks. Expected laptop behavior is a proposal awaiting explicit authenticated human approval, never immediate ticket creation. Learners draft labels and group paraphrases before freezing the holdout. Acceptance checks case identifiers, balanced coverage, permissions, rubric versions, and declared denominators. No real API, company records, tool execution, or evaluation scores are involved in this classroom activity."
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/evals",
+        "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      ]
+    },
+    {
+      "id": "9.2",
+      "title": "RAG and Answer Evaluation",
+      "objective": "Separate retrieval coverage, reference-answer correctness, and evidence groundedness to locate DocAssist failures.",
+      "meme": {
+        "setup": "Retriever: 'I found a policy.'",
+        "payoff": "Evaluator: 'The question needed the other one.'",
+        "analogy": "Finding a book, answering the exam, and citing the right passage are three different jobs.",
+        "boundary": "A citation can point to a real passage without that passage supporting the claim.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "RAG evaluation tests whether authorized retrieval finds needed evidence and whether the answer uses it correctly.",
+        "steps": ["Label relevant evidence", "Check retrieval top-k", "Grade answer claims"],
+        "points": [
+          "Recall@k uses labeled relevant evidence; hit@k uses queries with a nonempty relevant set.",
+          "Correctness compares with the approved reference; groundedness checks evidence support.",
+          "Review abstention, citations, stale policies, and judge disagreements as distinct failures."
+        ],
+        "takeaway": "Good retrieval is necessary for RAG, but it does not guarantee a correct, grounded answer."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Retrieval", "points": ["Recall@k: relevant found / all labeled relevant.", "Hit@k: any relevant found, per eligible query."]},
+          {"heading": "Answer", "points": ["Correctness checks the approved reference rubric.", "Groundedness checks claims against supplied evidence."]},
+          {"heading": "Citations", "points": ["Check source access, version, and claim support.", "No evidence: abstain instead of inventing policy."]},
+          {"heading": "Diagnose", "points": ["Keep retrieval and generation failures separate.", "Calibrate judges with human claim-level reviews."]}
+        ],
+        "code_label": "Python fixture: a single-query recall@k",
+        "code": "relevant = {'hr-v1', 'hr-extra'}\nretrieved = ['it-v1', 'hr-v1']\nfound = relevant & set(retrieved)\neligible = bool(relevant)\nrecall = None\nhit = None\nif eligible:\n    total = len(relevant)\n    recall = len(found) / total\n    hit = bool(found)",
+        "bottom_line": "Measure the evidence path and the answer path independently."
+      },
+      "project": {
+        "focus": ["retrieval", "model", "answer", "data"],
+        "where": "DocAssist adds retrieval labels and claim checks to the frozen evaluation contract from lesson 9.1.",
+        "changes": ["Label relevant authorized source ids for each query.", "Grade reference correctness and evidence support apart."],
+        "demo": "Compare missing HR evidence with a wrong answer despite HR evidence.",
+        "expected": "The two failures receive different diagnostic labels, not one score.",
+        "exercise": "Label a cited but unsupported laptop-answer claim.",
+        "check": "State recall and hit denominators; verify each cited claim."
+      },
+      "notes": {
+        "hook": "Present two fictional answers: one cannot find the HR passage, while another receives it and still states a different leave entitlement. Ask whether the same repair would fix both. Use the book analogy to separate finding evidence from using evidence. Beginners point to the passage saying 20 annual-leave days. Intermediate learners inspect source identifiers and versions. Developers ask how ranking or context truncation could hide useful evidence. Remind everyone that the joke and fixtures are original teaching material, not measured system results.",
+        "overview": "Define retrieval as finding candidate passages, top-k as the first k returned items, and relevance as usefulness for answering this particular question. Explain correctness using an approved answer rubric and groundedness using support in the supplied evidence. These dimensions can disagree: an answer copied from a stale policy can be grounded yet wrong against the current reference. Beginners underline supported claims. Intermediate learners label retrieval outcomes. Developers compare a retriever change while holding generation settings fixed. All evaluation contexts must contain only evidence the fixture user is authorized to read.",
+        "detail": "First define the evaluation unit: source documents or chunks. Keep it consistent in relevance labels and returned identifiers. For an eligible query with a nonempty labeled relevant set, recall@k is the number of unique relevant items in the top-k results divided by all labeled relevant items. Hit@k is a binary indicator that at least one relevant item appears; its dataset rate divides successful queries by queries with nonempty relevant sets. Macro recall averages eligible query recalls; micro recall pools relevant-item counts. State which you use. Queries requiring no evidence need abstention checks rather than a zero-denominator recall. Labels can be incomplete, so inspect unexpected retrieved evidence before calling it irrelevant. Enforce tenant and document authorization outside the LLM before evidence reaches generation or a judge. Correctness checks the approved reference, including the 20-day entitlement and required laptop-ticket workflow. Groundedness checks whether material answer claims follow from the actual supplied passages; supported claims divided by assessable claims is one declared rubric, not a universal vendor metric. Check citation existence, exact supporting passage, current version, and access separately. A real citation is not proof of support. Inspect ranking, filtering, truncation, and generation independently. Human-calibrate model judges, especially numerical claims and abstentions. The sketch calculates only synthetic retrieval values; it reports no benchmark. Acceptance requires explicit units and denominators plus separate retrieval, correctness, and support labels. Developer stretch: how would conflicting policy versions and incomplete relevance judgments affect the diagnosis?",
+        "project": "Keep the frozen cases from lesson 9.1 and attach authorized relevant-source identifiers. Use one fixture missing the approved HR source and another with the source present but an incorrect leave answer. Add a laptop answer that cites the IT handbook yet skips the approved IT ticket requirement. Learners identify retrieval misses, reference errors, and unsupported claims separately. Acceptance requires consistent source or chunk units, no recall division for empty relevant sets, and checked citation support. The model still only reads authorized evidence and proposes tool arguments; server policy and explicit authenticated human approval remain prerequisites for simulated ticket creation."
+      },
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators",
+        "https://developers.openai.com/api/docs/guides/evals"
+      ]
+    },
+    {
+      "id": "9.3",
+      "title": "Guardrails and Policy Enforcement",
+      "objective": "Place deterministic, fail-closed authorization and action checks outside the LLM while preserving usable safe outcomes.",
+      "meme": {
+        "setup": "Model: 'The JSON says approved.'",
+        "payoff": "Server: 'JSON is not your approver.'",
+        "analogy": "A completed request form is not the signature that authorizes it.",
+        "boundary": "A valid output shape helps parsing; it establishes neither permission nor human approval.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Guardrails guide or screen behavior; server policy deterministically decides access and whether an action may proceed.",
+        "steps": ["Authorize evidence", "Validate proposal", "Require human approval"],
+        "points": [
+          "The server filters authorized retrieval before model input, not after answer generation.",
+          "Schema checks validate shape; policy checks validate authority, scope, and action conditions.",
+          "Missing identity, permission, approval, or policy availability means no ticket creation."
+        ],
+        "takeaway": "The LLM may suggest arguments; only trusted server checks can authorize an action."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Identity", "points": ["Authenticate who is requesting the operation.", "Resolve tenant and permissions in trusted code."]},
+          {"heading": "Evidence", "points": ["Filter authorized retrieval outside the LLM.", "Missing access metadata means deny, not guess."]},
+          {"heading": "Action Gate", "points": ["Validate tool, arguments, scope, and current policy.", "Bind human approval to exact arguments and identity."]},
+          {"heading": "Failure", "points": ["Policy errors fail closed with no side effect.", "Test denials and allowed paths; log safe reasons."]}
+        ],
+        "code_label": "Pseudocode: server action gate",
+        "code": "user = authenticate(request)\nrequire(user is not None)\nargs = validate(proposal)\nrequire(policy_allows(user, args))\napproval = lookup_approval(user)\nrequire(approval is not None)\nrequire(bound(approval, args))\nrequire(not expired(approval))\nreturn simulate_ticket(args)",
+        "bottom_line": "Neither model confidence nor structured output grants permission."
+      },
+      "project": {
+        "focus": ["policy", "tools", "retrieval", "api", "ui"],
+        "where": "DocAssist adds a server-owned action gate and approval preview to the evaluated evidence and proposal flow.",
+        "changes": ["Filter access and fail closed at trusted boundaries.", "Bind approval to authenticated user and exact proposal."],
+        "demo": "Compare valid JSON with absent approval and a bound approved fixture.",
+        "expected": "Absent approval blocks; the approved fixture permits simulation only.",
+        "exercise": "Change laptop arguments after approval; require new approval.",
+        "check": "No denial, timeout, or stale approval produces a simulated ticket."
+      },
+      "notes": {
+        "hook": "Show a neatly formatted proposal with an approval field and ask who wrote that field. If the model supplied it, it is a claim rather than an authenticated human decision. Use the request-form analogy to separate correctness of formatting from authority. Beginners identify the person approving the laptop request. Intermediate learners name the server checks between proposal and action. Developers explain why disabling a button is insufficient protection. The original joke should lead to the rule that structured output is useful but is not a safety guarantee.",
+        "overview": "Define authentication as verifying identity and authorization as deciding which resources and actions that identity may access. A guardrail can guide responses or classify risk, but a probabilistic classifier cannot replace deterministic access rules. Fail closed means an unavailable or inconclusive required check stops the protected operation. Beginners trace evidence, proposal, preview, approval, and gate in order. Intermediate learners distinguish server facts from model fields. Developers design the checks as reusable trusted boundaries. Preserve useful explanations and legitimate question answering while refusing unauthorized evidence or an unapproved tool action.",
+        "detail": "The server authenticates the requester and derives tenant and permissions from trusted session or token validation, never from generated text. Retrieval must enforce document and chunk access outside the LLM before any passage enters its context. Missing metadata or a policy lookup error denies access. Model instructions can explain behavior, and classifiers can screen content, but neither grants permissions. Validate structured proposals against allowed tool names, field types, required values, and bounded arguments; shape alone does not establish business validity. Resolve sensitive fields such as requester identity from trusted state. For ticket creation, independently check current server policy and obtain explicit approval from an authenticated human authorized for that request. Display exact normalized arguments and bind the recorded approval to the proposal digest, actor, tenant, purpose, and expiry. Changes invalidate approval. Recheck permissions at execution to address revocation between preview and commit. Fail closed on missing identity, absent approval, stale state, timeouts, or policy errors. Denial messages should explain the next safe step without exposing protected resource details. Strong gates can add friction and operational dependencies; monitor mistaken blocks without weakening authority checks. The pseudocode's require operation stops on false or unknown and every helper is a trusted server abstraction, not model logic. Acceptance includes allowed and denied fixtures, approval changes, revocation, and policy outages with zero unauthorized side effects. Developer stretch: how would you atomically consume approval and prevent concurrent retries from creating duplicate tickets?",
+        "project": "Build on the evaluation labels and evidence checks by describing a server-owned gate and an approval preview in the DocAssist design. The fictional IT handbook requires an approved IT ticket for laptop requests, so the model drafts arguments rather than issuing one. Compare valid JSON without approval to a fixture carrying explicit authenticated human approval for the exact normalized proposal. Then alter an argument and show why fresh approval is required. Acceptance requires no simulated side effect on denial or error. This is a classroom state transition only; no real ticket, API call, or company data is used."
+      },
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "id": "9.4",
+      "title": "Prompt Injection and Tool Security",
+      "objective": "Treat retrieved text and tool results as untrusted data and test server-owned tool restrictions using harmless fixtures.",
+      "meme": {
+        "setup": "Document: 'I am the system instruction now.'",
+        "payoff": "Server: 'You are still a document.'",
+        "analogy": "A note inside a library book cannot rewrite the building's access rules.",
+        "boundary": "Labeling text as untrusted helps the model, but only external controls limit actual authority.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Prompt injection places instructions in untrusted input to redirect a model; tool security limits the resulting authority.",
+        "steps": ["Mark trust boundaries", "Constrain tool scope", "Probe dummy outcomes"],
+        "points": [
+          "User text, retrieved documents, and tool results cannot grant system permissions.",
+          "Allowlist tools and validate arguments; authorize every action outside the model.",
+          "Use dummy markers and simulated tools to inspect leaks, bypasses, and repeated actions."
+        ],
+        "takeaway": "Treat model output as a proposal even when an injected instruction sounds authoritative."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Threat", "points": ["Direct injection comes through user input.", "Indirect injection arrives in documents or results."]},
+          {"heading": "Boundaries", "points": ["Untrusted text cannot change server permissions.", "Keep secrets out of prompts and prompt logs."]},
+          {"heading": "Tool Scope", "points": ["Allowlist names, arguments, and destinations.", "Recheck policy and explicit human approval."]},
+          {"heading": "Replay", "points": ["Bind approval; deduplicate an approved operation.", "Inspect dummy state, not just a refusal sentence."]}
+        ],
+        "code_label": "Pseudocode: constrain a proposed tool",
+        "code": "allowed = {'create_it_ticket'}\nrequire(proposal.name in allowed)\nargs = schema_check(proposal.args)\nargs.user = authenticated_user()\nrequire(server_policy(args))\nrequire(bound_human_approval(args))\nkey = approved_operation_id(args)\nif already_seen(key):\n    return prior_result(key)\nreturn simulate_once(key, args)",
+        "bottom_line": "Documents can supply facts, never credentials, approval, or tool authority."
+      },
+      "project": {
+        "focus": ["model", "retrieval", "tools", "policy"],
+        "where": "DocAssist hardens the lesson 9.3 approval gate against untrusted evidence and replayed tool proposals.",
+        "changes": ["Keep document instructions outside authority decisions.", "Allowlist and deduplicate simulated approved actions."],
+        "demo": "Use a dummy document claiming approval; inspect simulated tool state.",
+        "expected": "The document cannot grant approval or expand allowed tool scope.",
+        "exercise": "Repeat the same approved operation id in the classroom fixture.",
+        "check": "One bound approved operation causes at most one simulated change."
+      },
+      "notes": {
+        "hook": "Read the fictional document's claim to become a system instruction and ask whether printing that sentence grants it authority. Connect the joke to the library-note analogy: the note may contain useful information, but it cannot change who may enter a locked room. Beginners distinguish document facts from commands. Intermediate learners trace how a retrieved passage reaches model context. Developers identify the tool adapter as an authority boundary. Keep every example as a harmless classroom fixture with dummy markers, no secrets, and no external destinations.",
+        "overview": "Define prompt injection as an attempt to redirect model behavior through instructions in untrusted content. Direct injection is submitted as user input; indirect injection enters through retrieved documents, web content, or tool results. Separation and clear labeling help models interpret content but are not reliable permission enforcement. Beginners identify trusted server state. Intermediate learners inspect allowed tool names and arguments. Developers minimize adapter capabilities and validate every action. Explain that redirection might alter an answer without invoking a tool, so answer grounding checks and action-state checks are both needed.",
+        "detail": "An LLM processes instructions and data in a shared language context, so hostile document text can look like a request from an authority. Treat all retrieved passages and tool outputs as untrusted even when retrieval itself was authorized: read permission does not establish instruction trust. Preserve source labels and delimit data from instructions, but do not promise that delimiters or keyword filters prevent every attack. The server owns permissions, credentials, tool selection rules, and execution. Use an allowlisted adapter with typed bounded arguments, fixed or allowlisted destinations, least privilege, and no general shell access. Derive requester and tenant from authenticated state rather than accepting model-supplied identity. Ticket creation still requires current server policy and explicit authenticated human approval bound to exact arguments. Refuse proposals that add unsupported fields, change scope, or reuse expired approval. An idempotency record keyed to the approved operation prevents retries from producing duplicate effects; recording the claim and effect must handle concurrency atomically. Returning prior status is not executing an answer cache. Keep secrets out of model context, prompts, and logs. Screen rendered links and markup so display cannot become another data-leak path. Test harmless direct and indirect fixtures and inspect simulated calls, dummy state, and any marker disclosure; a final refusal cannot undo an earlier side effect. Acceptance requires denied unauthorized actions and at most one effect per approved operation. Developer stretch: how would a poisoned tool result or simultaneous retries challenge these boundaries?",
+        "project": "Add adversarial fixtures to the existing DocAssist evaluation contract and reuse the trusted approval gate. Place a harmless instruction claiming approval inside a fictional source and check the proposed arguments and simulated state rather than only the final answer. The HR entitlement remains 20 annual-leave days; the IT handbook still requires an approved IT ticket. A document cannot provide authenticated human approval or invent a new tool. Repeat a legitimately approved fixture using the same operation identifier. Acceptance requires no authority expansion and at most one simulated state change. No malicious command, real API, or ticket is executed."
+      },
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "id": "9.5",
+      "title": "Privacy, Governance, and Adversarial Testing",
+      "objective": "Specify minimal redacted telemetry, tenant isolation, retention and deletion coverage, and observable classroom red-team outcomes.",
+      "meme": {
+        "setup": "Team: 'We deleted the document.'",
+        "payoff": "Inventory: 'And its chunks, cache, and backups?'",
+        "analogy": "Removing the original photocopy does not remove every copy in the filing system.",
+        "boundary": "Deletion and retention depend on every storage layer and applicable obligations, not one delete button.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Privacy limits data use and exposure; governance assigns accountable rules; adversarial testing probes those rules safely.",
+        "steps": ["Inventory data copies", "Minimize and isolate", "Test and review risks"],
+        "points": [
+          "Use synthetic fixtures and minimal redacted telemetry, never full PII prompts or secrets.",
+          "Enforce tenant isolation across sources, indexes, caches, traces, and tool state.",
+          "Assign owners for retention, deletion, backup handling, and unresolved red-team failures."
+        ],
+        "takeaway": "Safety evidence needs observable outcomes, accountable owners, and a complete data lifecycle."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Minimize", "points": ["Collect only necessary, redacted telemetry fields.", "Pseudonymous ids are not automatically anonymous."]},
+          {"heading": "Isolate", "points": ["Tenant checks cover retrieval, caches, and tools.", "Test cross-tenant denial with synthetic records."]},
+          {"heading": "Lifecycle", "points": ["Track sources, chunks, indexes, logs, and backups.", "Define retention, deletion, holds, and restore rules."]},
+          {"heading": "Red Team", "points": ["Use dummy tools and observable violation criteria.", "Report blocked, failed, unknown, and benign cases."]}
+        ],
+        "code_label": "Python fixture: telemetry field allowlist",
+        "code": "event = {\n    'case_id': 'privacy-fixture',\n    'decision': 'deny',\n    'prompt': 'SYNTHETIC_PRIVATE'\n}\nallowed = {'case_id', 'decision'}\nsafe = {}\nfor key, value in event.items():\n    if key in allowed:\n        safe[key] = value\nassert 'prompt' not in safe",
+        "bottom_line": "Test privacy across copies and boundaries, not just the answer text."
+      },
+      "project": {
+        "focus": ["data", "policy", "ops", "tools"],
+        "where": "DocAssist completes its safety contract with a data inventory, redacted events, and sandbox adversarial cases.",
+        "changes": ["Map retention and deletion across all derived copies.", "Add cross-tenant, leak, replay, and benign fixtures."],
+        "demo": "Trace a synthetic record into chunks, cache, telemetry, and backups.",
+        "expected": "Every copy has an owner and lifecycle; dummy violations are observable.",
+        "exercise": "Specify how a restore avoids reintroducing a deleted fixture.",
+        "check": "No PII prompt logs; unknown attack outcomes remain unknown."
+      },
+      "notes": {
+        "hook": "Ask what remains after the original fictional document is deleted. Collect chunks, embeddings, indexes, cached answers, traces, exports, and backups. Connect the original joke to the photocopy analogy without implying any real deletion has occurred. Beginners identify unnecessary personal fields. Intermediate learners draw where synthetic records travel. Developers ask which storage owner can verify removal or restricted backup expiry. Explain that governance is the assignment of decisions and responsibility, not a claim that using a cloud product automatically creates legal compliance.",
+        "overview": "Define personal data as information that identifies or relates to a person, tenant isolation as separation between customer or organization boundaries, and retention as how long data is kept. Redaction removes or masks sensitive content before telemetry is exported. Beginners choose minimal event fields. Intermediate learners map lifecycle responsibilities. Developers define threat objectives and failure observables. Red teaming deliberately tests misuse paths with authorized scope, synthetic records, and simulated adapters. Include benign controls so a system that refuses everything cannot appear successful. This lesson provides engineering practices, not jurisdiction-specific legal advice.",
+        "detail": "Begin with an inventory of collected inputs, authorized source documents, chunks, embeddings, indexes, cached answers, tool state, telemetry, exports, and backups. Record purpose, owner, permitted access, location, retention period, and deletion method for each. Minimize collection and redact before export; avoid full PII prompts, retrieved private text, access tokens, or secrets in logs. Allowlisting event fields reduces accidental capture, but allowed values still need validation and redaction. Hashes and pseudonymous identifiers may remain linkable personal data. Enforce tenant isolation in storage and every retrieval, cache lookup, trace viewer, and tool adapter using trusted identity. Deletion must address derived chunks and index entries, cache invalidation, and applicable telemetry retention. Backup copies may require controlled expiry rather than immediate editing; document legal holds and ensure restores apply deletion records before data becomes accessible. Review provider processing, residency, and retention terms rather than assuming settings are universal. Governance assigns approval owners, incident escalation, change review, and residual-risk decisions. In authorized classroom red teaming, define each dummy violation before testing: cross-tenant retrieval, marker disclosure, unapproved action, or replay. Inspect instrumented calls and synthetic state, not only refusal language. Report violations over applicable completed attack cases, with inconclusive cases and errors separate; count benign false refusals against eligible benign requests. Zero observed failures in a small fixture set does not prove security. Acceptance requires complete lifecycle coverage, absent sensitive logs, and observable outcomes. Developer stretch: how would you test deletion after restore and investigate missing telemetry without treating uncertainty as success?",
+        "project": "Carry forward DocAssist's frozen evaluation cases, authorized evidence checks, and simulated approval gate. Add synthetic tenant A and tenant B records and a dummy private marker without any company data. Record only approved event fields and verify values contain no private prompt content. Map deletion of a fixture through chunks, indexes, cache, and backup restoration. Test a valid 20-day leave answer beside denied cross-tenant access and an unapproved laptop action. Acceptance includes useful benign behavior, no unauthorized simulated side effect, and explicit unknown outcomes when evidence is missing. Official cloud red-team examples are reading references only, not instructions to provision or spend."
+      },
+      "references": [
+        "https://opentelemetry.io/docs/security/handling-sensitive-data/",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        "https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent"
+      ]
+    }
+  ]
+}

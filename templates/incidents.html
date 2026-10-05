@@ -1,0 +1,959 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident Resolution | ServerSense AI</title>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4
+     * Hallmark · genre: modern-minimal · surface: live evidence console · motion: evidence-driven
+     */
+    :root{
+      --paper:#f8f7f1;--surface:#fff;--surface-2:#eeece3;--ink:#1e211f;--muted:#636760;--line:#d2d3ca;--line-strong:#9fa29a;
+      --yellow:#f3d64d;--blue:#3f7088;--green:#34765c;--coral:#b65348;--violet:#705b89;--amber:#c9a91f;
+      --live-grid:rgba(63,112,136,.08);--live-wash:#f4f7f6;--live-track:#dce4e1;--focus:#245f78;
+      --font-body:'Plus Jakarta Sans',sans-serif;--font-mono:'JetBrains Mono',monospace;
+      --handoff-backdrop:rgba(30,33,31,.48);
+      --handoff-demo-ease:cubic-bezier(.16,1,.3,1);
+    }
+    *{box-sizing:border-box} html{color-scheme:light;overflow-x:clip}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);overflow-x:clip}
+    a{color:inherit;text-decoration:none} code,.mono{font-family:var(--font-mono)}
+    .shell{width:min(calc(100% - 32px),1160px);margin-inline:auto}
+    .nav{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(248,247,241,.97)}
+    .nav-inner{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+    .mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:5px;background:var(--yellow)}
+    .mark svg{width:17px;height:17px}
+    .nav-links{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+    .nav-links a{padding:8px 11px;border-radius:5px;color:var(--muted);font-size:12px;font-weight:750}
+    .nav-links a:hover{color:var(--ink);background:#eceae0}
+    .nav-links a.rl{border:1px solid #a9c0ca;color:#31586b;background:#eef4f6}
+    .nav-links a.rl:hover{border-color:var(--blue);background:#e4eff3}
+    .nav-links a.primary{color:#fff;background:var(--ink)}
+    .masthead{padding:40px 0 26px;border-bottom:1px solid var(--line)}
+    .kicker{margin:0 0 10px;color:var(--muted);font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+    h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05}
+    .masthead p{max-width:720px;margin:14px 0 0;color:var(--muted);font-size:15px;line-height:1.6}
+    .section{padding:28px 0}
+    .card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:20px}
+    .intake{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:start}
+    label{display:block;font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:inherit}
+    textarea{min-height:96px;resize:vertical}
+    input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+    .intake-actions{grid-column:1 / -1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{min-height:42px;display:inline-flex;align-items:center;gap:7px;padding:0 18px;border:1px solid var(--ink);border-radius:6px;font-size:13px;font-weight:800;cursor:pointer;background:var(--ink);color:#fff}
+    .btn.ghost{background:var(--surface);color:var(--ink)}
+    .btn.reject{background:var(--surface);color:var(--coral);border-color:rgba(182,83,72,.4)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .hint{color:var(--muted);font-size:12px}
+    .hidden{display:none}
+    .ticket-linkbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.ticket-linkbar a{color:var(--blue);font-weight:800;white-space:nowrap}
+    /* Live evidence console */
+    .live-section{padding:0 0 28px;scroll-margin-top:76px}
+    .live-console{min-height:430px;border:1px solid var(--line-strong);border-radius:8px;background-color:var(--surface);background-image:linear-gradient(var(--live-grid) 1px,transparent 1px),linear-gradient(90deg,var(--live-grid) 1px,transparent 1px);background-size:24px 24px;overflow:hidden}
+    .live-console-head{min-height:86px;display:flex;align-items:center;justify-content:space-between;gap:22px;padding:17px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+    .live-heading{min-width:0;display:flex;align-items:center;gap:13px}.live-beacon{width:12px;height:12px;flex:0 0 auto;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(52,118,92,.13);animation:livePulse 1.8s ease-in-out infinite}.live-console[data-state="waiting"] .live-beacon{background:var(--amber);box-shadow:0 0 0 5px rgba(201,169,31,.14);animation:none}.live-console[data-state="resolved"] .live-beacon{background:var(--green);animation:none}.live-console[data-state="failed"] .live-beacon{background:var(--coral);animation:none}
+    .live-eyebrow{margin:0 0 4px;color:var(--blue);font:800 9px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}.live-heading h2{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.live-heading p:last-child{margin:4px 0 0;color:var(--muted);font-size:11px}
+    .live-run-meta{display:grid;grid-template-columns:repeat(3,minmax(86px,1fr));gap:0;flex:0 1 390px}.live-meta{min-width:0;padding:3px 14px;border-left:1px solid var(--line)}.live-meta span{display:block;color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}.live-meta strong{display:block;margin-top:4px;font:800 11px var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .live-console-grid{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:340px;background:rgba(255,255,255,.9)}
+    .live-rail{margin:0;padding:18px 16px;list-style:none;border-right:1px solid var(--line);background:rgba(244,247,246,.94)}
+    .live-stage{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;min-height:43px;padding:3px 5px;color:var(--muted)}.live-stage::before{content:'';position:absolute;left:19px;top:30px;width:1px;height:20px;background:var(--live-track)}.live-stage:last-child::before{display:none}
+    .live-stage-index{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);font:800 9px var(--font-mono)}.live-stage-copy strong{display:block;margin-top:1px;color:inherit;font-size:11px}.live-stage-copy span{display:block;margin-top:2px;font-size:9px}
+    .live-stage.active{color:var(--blue)}.live-stage.active .live-stage-index{border-color:var(--blue);box-shadow:0 0 0 4px rgba(63,112,136,.12)}.live-stage.active .live-stage-copy strong{color:var(--ink)}.live-stage.done{color:var(--green)}.live-stage.done .live-stage-index{border-color:var(--green);background:var(--green);color:var(--surface)}.live-stage.done::before{background:var(--green)}.live-stage.failed{color:var(--coral)}.live-stage.failed .live-stage-index{border-color:var(--coral);background:var(--coral);color:var(--surface)}
+    .live-instrument{min-width:0;padding:18px 20px 0}.live-instrument-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.live-instrument-head h3{margin:0;font-size:12px}.live-instrument-head span{color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}
+    .live-readout-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.live-readout{min-width:0;padding:15px 16px 16px 0}.live-readout+.live-readout{padding-left:16px;border-left:1px solid var(--line)}
+    .live-readout-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.live-readout-label span{color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}.live-readout-label strong{font-size:10px}
+    .live-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.live-sample{position:relative;min-width:0;height:84px;padding:9px;border:1px solid var(--line);border-radius:5px;background:var(--surface);overflow:hidden}.live-sample::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--line)}.live-sample.observed::after{background:var(--blue);transform-origin:left;animation:sampleIn .28s ease-out}.live-sample.healthy::after{background:var(--green)}.live-sample.breach::after{background:var(--coral)}.live-sample span{display:block;color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}.live-sample strong{display:block;margin-top:13px;font:800 17px var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.live-sample small{display:block;margin-top:3px;color:var(--muted);font-size:8px}
+    .service-pulses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.service-pulse{height:84px;padding:9px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}.service-pulse .pulse-dot{width:9px;height:9px;margin:5px 0 12px;border-radius:50%;background:var(--line)}.service-pulse.observed .pulse-dot{background:var(--green);box-shadow:0 0 0 4px rgba(52,118,92,.12)}.service-pulse span{display:block;color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}.service-pulse strong{display:block;margin-top:3px;font-size:9px}
+    .live-evidence-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(230px,.9fr);gap:22px;padding-top:15px}.evidence-feed,.process-fingerprint{min-width:0}.evidence-receipts{display:grid;gap:6px;max-height:142px;overflow:auto}.evidence-receipt{display:grid;grid-template-columns:10px minmax(90px,.32fr) minmax(0,1fr);gap:9px;align-items:start;padding:8px 0;border-top:1px solid var(--line);font-size:9px}.evidence-receipt:first-child{border-top:0}.receipt-state{width:7px;height:7px;margin-top:3px;border-radius:50%;background:var(--green)}.evidence-receipt.pending .receipt-state{background:var(--amber)}.evidence-receipt.failed .receipt-state{background:var(--coral)}.evidence-receipt strong{font:800 9px var(--font-mono);text-transform:uppercase}.evidence-receipt span{color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+    .fingerprint-lines{border-top:1px solid var(--line)}.fingerprint-line{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:9px}.fingerprint-line span{color:var(--muted);font:700 8px var(--font-mono);text-transform:uppercase}.fingerprint-line code{overflow-wrap:anywhere}
+    .live-console-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:42px;padding:9px 20px;border-top:1px solid var(--line);background:var(--surface)}.live-ticker{min-width:0;color:var(--muted);font:700 9px var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.live-trust{flex:0 0 auto;color:var(--green);font:800 8px var(--font-mono);text-transform:uppercase}
+    @keyframes livePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.72);opacity:.65}}@keyframes sampleIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    /* Classification banner */
+    .classify{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font:800 10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
+    .pill.metric{border-color:var(--blue);color:var(--blue);background:#eaf3f7}
+    .pill.skill{border-color:var(--violet);color:var(--violet);background:#f1edf6}
+    .pill.risk-low{border-color:var(--green);color:var(--green);background:#e8f3ed}
+    .pill.risk-medium,.pill.risk-high{border-color:var(--amber);color:#8a6d16;background:#fbf3d6}
+    .pill.risk-critical{border-color:var(--coral);color:var(--coral);background:#faece9}
+    .pill.inc{border-color:var(--ink);color:var(--ink)}
+    .pill.learning{border-color:var(--blue);color:var(--blue);background:#eef4f6}
+    .pill.learning-pending{border-color:var(--amber);color:#7a6417;background:#fbf3d6}
+    /* Flow stepper */
+    .flow-steps{display:flex;align-items:flex-start;margin:6px 0 4px}
+    .step{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+    .step::before{content:'';position:absolute;top:16px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0}
+    .step:first-child::before{display:none}
+    .step.done::before,.step.active::before{background:var(--green)}
+    .step .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 13px 'JetBrains Mono',monospace;background:var(--surface);border:2px solid var(--line);color:var(--muted);position:relative;z-index:1}
+    .step.done .ico{background:var(--green);border-color:var(--green);color:#fff}
+    .step.active .ico{border-color:var(--amber);color:#8a6d16;animation:pulse 1.5s infinite}
+    .step.bad .ico{background:var(--coral);border-color:var(--coral);color:#fff}
+    .step .lbl{margin-top:8px;font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--muted)}
+    .step.active .lbl{color:#8a6d16} .step.done .lbl,.step.bad .lbl{color:var(--ink)}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(201,169,31,.18)}50%{box-shadow:0 0 0 8px rgba(201,169,31,.04)}}
+    .flow-status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+    .flow-title{font-size:13px;font-weight:800}
+    .status-pill{font:800 10px 'JetBrains Mono',monospace;text-transform:uppercase;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+    .status-pill.wait{color:#8a6d16;border-color:var(--amber);background:#fbf3d6}
+    .status-pill.good{color:var(--green);border-color:var(--green);background:#e8f3ed}
+    .status-pill.bad{color:var(--coral);border-color:var(--coral);background:#faece9}
+    /* Detail grid */
+    .grid{display:grid;grid-template-columns:1.35fr .65fr;gap:16px;margin-top:18px}
+    .panel-title{font:800 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--muted);letter-spacing:.06em;margin:0 0 10px}
+    .plan{font-size:13px;line-height:1.6}
+    .plan h4{margin:14px 0 6px;font-size:13px} .plan strong{font-weight:800} .plan ul{margin:6px 0;padding-left:18px}
+    .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:12px}
+    .kv:first-child{border-top:0} .kv .k{color:var(--muted)}
+    .list{margin:0;padding:0;list-style:none} .list li{padding:6px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)} .list li:first-child{border-top:0}
+    .factor{font-size:12px;color:var(--muted);padding:6px 0;border-top:1px solid var(--line)} .factor:first-child{border-top:0}
+    .log{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:#fbfaf5;max-height:220px;overflow:auto;padding:10px 12px}
+    .log-line{font:12px 'JetBrains Mono',monospace;color:var(--muted);padding:3px 0}
+    .log-line b{color:var(--ink)}
+    .actions-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+    .manual-handoff{width:100%;min-width:0;padding:16px 0;border-top:1px solid var(--line)}
+    .manual-handoff h3{margin:0 0 8px;font-size:14px;color:var(--blue)}
+    .manual-handoff p{margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+    .manual-handoff textarea{min-height:140px;font-size:12px;line-height:1.6}
+    .handoff-save-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px}
+    .handoff-status{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+    .handoff-status.saved{color:var(--green)}.handoff-status.error{color:var(--coral)}
+    .handoff-demo{min-width:0;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+    .handoff-demo-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+    .handoff-demo-head h4{margin:0;font-size:13px}.handoff-demo-badge{padding:4px 7px;border:1px solid var(--line-strong);border-radius:4px;color:var(--blue);font:700 9px var(--font-mono);white-space:nowrap}
+    .handoff-demo-steps{margin:0;padding:0;list-style:none}.handoff-demo-step{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;gap:12px;min-height:84px;padding:12px 0}
+    .handoff-demo-step:first-child::after{content:'';position:absolute;left:14px;top:42px;bottom:-12px;width:1px;background:var(--line)}
+    .handoff-demo-marker{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line-strong);border-radius:50%;background:var(--surface);color:var(--muted);font:800 11px var(--font-mono)}
+    .handoff-demo-step[data-state="running"] .handoff-demo-marker{border-color:var(--blue);color:var(--blue)}
+    .handoff-demo-step[data-state="running"] .handoff-demo-marker::after{content:'';position:absolute;width:34px;height:34px;border:2px solid transparent;border-top-color:var(--blue);border-radius:50%;animation:handoffDemoSpin 1s linear infinite}
+    .handoff-demo-step[data-state="done"] .handoff-demo-marker{background:var(--green);border-color:var(--green);color:var(--surface);animation:handoffDemoConfirm .24s var(--handoff-demo-ease) both}
+    .handoff-demo-copy{min-width:0}.handoff-demo-copy strong{display:block;min-height:34px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+    .manual-handoff .handoff-demo-copy p{margin:4px 0 0;font-size:10px}.manual-handoff .handoff-demo-notice{margin:0 0 8px;font-size:10px}
+    .handoff-demo-status{display:block;margin-top:8px;min-height:18px;color:var(--blue);font:700 10px var(--font-mono);line-height:1.5;overflow-wrap:anywhere}.handoff-demo[data-state="complete"] .handoff-demo-status{color:var(--green)}
+    @keyframes handoffDemoSpin{to{transform:rotate(360deg)}}@keyframes handoffDemoConfirm{from{transform:scale(.8);opacity:.5}to{transform:scale(1);opacity:1}}
+    .cpu-recommendations{min-width:0;padding:16px 0;margin-bottom:18px;border-block:1px solid var(--line);font-family:var(--font-body)}
+    .cpu-recommendations h4{margin:0 0 8px;font-size:14px;color:var(--ink)}
+    .ownership-group{min-width:0;margin:14px 0;border-top:1px solid var(--line);padding-top:10px}
+    .ownership-group h4{margin:0 0 4px;font-size:12px}.ownership-group li{overflow-wrap:anywhere;line-height:1.6}
+    .ownership-group .hint{margin:0 0 6px;font-size:10px}.ownership-group code{font-size:10px}
+    .recommendation-source{font:10px var(--font-mono);color:var(--blue)}
+    .recommendation-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:14px 0}
+    .recommendation-evidence div{min-width:0}.recommendation-evidence dt{color:var(--muted);font:700 9px var(--font-mono);text-transform:uppercase}.recommendation-evidence dd{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
+    .recommendation-samples{margin:12px 0 18px;padding-block:8px;border-block:1px solid var(--line)}
+    .recommendation-samples p{margin:5px 0;font-size:11px}.recommendation-samples strong{color:var(--ink)}
+    .recommendation-list{padding-left:22px;margin:14px 0}.recommendation-list>li{padding:12px 0;border-top:1px solid var(--line);font-size:12px}.recommendation-list>li::marker{color:var(--blue);font-weight:800}
+    .recommendation-list h5{margin:0 0 6px;font-size:12px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}.recommendation-list h5 code{display:block;color:var(--muted);font-size:9px;font-weight:500}
+    .recommendation-list details{margin-top:8px}.recommendation-list summary{width:fit-content;max-width:100%;cursor:pointer;color:var(--blue);font-size:11px}.recommendation-list details[open] summary{margin-bottom:8px}.recommendation-list details p{font-size:11px}.recommendation-list summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+    .recommendation-verification{border-left:3px solid var(--green);padding-left:12px}.manual-handoff .recommendation-caution{font-size:11px}
+    .handoff-save-row .btn{min-height:44px;white-space:nowrap}.handoff-save-row .btn:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+    @media(max-width:520px){.recommendation-evidence{grid-template-columns:1fr}.recommendation-list{padding-left:18px}}
+    .banner{padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--coral);border-radius:7px;background:#faece9;color:var(--coral);font-size:13px}
+    .recurrence-warning{margin-top:16px;padding:15px 16px;border:1px solid #d9c7c2;border-left:4px solid var(--coral);border-radius:7px;background:#fffaf8;color:var(--ink);font-size:12px;line-height:1.5}
+    .recurrence-warning.watch{border-color:var(--line);border-left-color:var(--blue);background:#f7fafb}
+    .recurrence-watch{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+    .recurrence-watch strong{color:var(--ink)}
+    .recurrence-watch-details{margin:0!important;padding:0!important;border:0!important}
+    .recurrence-watch-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)!important;list-style:none}
+    .recurrence-watch-details>summary::-webkit-details-marker{display:none}
+    .recurrence-watch-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+    .recurrence-toggle{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+    .recurrence-toggle::before{content:'';width:7px;height:7px;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(45deg) translate(-1px,-1px);transition:transform .16s ease}
+    .recurrence-watch-details[open] .recurrence-toggle::before{transform:rotate(225deg) translate(-1px,-1px)}
+    .recurrence-watch-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+    .recurrence-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .recurrence-kicker{display:block;margin-bottom:3px;color:var(--coral);font:800 9px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
+    .recurrence-warning h4{margin:0;font-size:14px;color:var(--ink)}
+    .recurrence-badge{flex:0 0 auto;padding:4px 8px;border:1px solid #d79b94;border-radius:999px;color:var(--coral);font:800 9px 'JetBrains Mono',monospace;text-transform:uppercase}
+    .recurrence-summary{margin:10px 0;color:var(--muted)}
+    .recurrence-identity{margin:0;padding:9px 0;border-top:1px solid #eaded9;border-bottom:1px solid #eaded9;overflow-wrap:anywhere}
+    .recurrence-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:10px 0}
+    .recurrence-stat{padding:2px 10px;border-left:1px solid #eaded9}.recurrence-stat:first-child{padding-left:0;border-left:0}
+    .recurrence-stat span{display:block;color:var(--muted);font:700 8px 'JetBrains Mono',monospace;text-transform:uppercase}.recurrence-stat strong{display:block;margin-top:2px;font-size:12px}
+    .recurrence-action{margin:10px 0 0;padding:9px 10px;background:#f7eeeb;border-radius:5px}
+    .recurrence-demo{margin:8px 0 0;color:var(--muted);font-size:10px}
+    .recurrence-warning details{margin-top:10px;border-top:1px solid #eaded9;padding-top:9px}
+    .recurrence-warning summary{cursor:pointer;color:var(--blue);font-weight:800;list-style-position:inside}
+    .recurrence-timeline{margin:9px 0 0;padding:0;list-style:none}.recurrence-timeline li{display:grid;grid-template-columns:130px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid #eee5e1;color:var(--muted);font-size:10px}.recurrence-timeline li:first-child{border-top:0}
+    .recurrence-method{margin:8px 0 0;color:var(--muted);font-size:10px}
+    /* Resolution report */
+    .resolution-report{margin-top:18px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+    .report-loading{padding:24px;color:var(--muted);font-size:13px}
+    .report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:22px 24px;border-bottom:1px solid var(--line);background:#f1f5f3}
+    .report-kicker{margin:0 0 5px;color:var(--green);font:800 9px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em}
+    .report-head h2{margin:0;font-size:22px;line-height:1.2}.report-subtitle{margin:7px 0 0;color:var(--muted);font-size:12px}
+    .report-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.report-actions .btn{min-height:38px;padding:0 13px;font-size:11px}
+    .report-body{padding:0 24px 24px}
+    .report-meta{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0;border-bottom:1px solid var(--line)}
+    .report-meta-item{min-width:0;padding:15px 14px;border-left:1px solid var(--line)}.report-meta-item:first-child{padding-left:0;border-left:0}
+    .report-meta-item span{display:block;margin-bottom:4px;color:var(--muted);font:700 8px 'JetBrains Mono',monospace;text-transform:uppercase}.report-meta-item strong{display:block;font-size:11px;overflow-wrap:anywhere}
+    .report-section{padding:22px 0;border-bottom:1px solid var(--line)}.report-section:last-child{border-bottom:0;padding-bottom:0}
+    .report-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.report-section h3{margin:0;font-size:15px}.report-section-head span{color:var(--muted);font:700 9px 'JetBrains Mono',monospace;text-transform:uppercase}
+    .outcome-band{display:grid;grid-template-columns:180px 1fr;gap:20px;align-items:center}.outcome-mark{padding:16px;border-left:4px solid var(--green);background:#edf5f1}.outcome-mark span{display:block;color:var(--muted);font:700 8px 'JetBrains Mono',monospace;text-transform:uppercase}.outcome-mark strong{display:block;margin-top:3px;color:var(--green);font-size:18px;text-transform:uppercase}.outcome-copy{margin:0;font-size:14px;line-height:1.65}
+    .cause-band{padding:15px 16px;border-left:4px solid var(--amber);background:#fffaf0}.cause-band p{margin:0;font-size:13px;line-height:1.6}.cause-basis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.cause-basis div{padding-top:10px;border-top:1px solid #e9dfbd;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.cause-disclaimer{margin:12px 0 0!important;color:#79661f;font-size:10px!important}
+    .evidence-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.evidence-side{padding:15px;border:1px solid var(--line);border-radius:6px}.evidence-side.before{border-top:3px solid var(--coral)}.evidence-side.after{border-top:3px solid var(--green)}.evidence-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;color:var(--muted);font:700 9px 'JetBrains Mono',monospace;text-transform:uppercase}.sample-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sample{padding:8px 5px;border-left:2px solid var(--line);background:#f7f7f3}.sample span{display:block;color:var(--muted);font-size:8px}.sample strong{display:block;margin-top:2px;font:800 12px 'JetBrains Mono',monospace}.evidence-foot{margin:10px 0 0;color:var(--muted);font-size:10px}
+    .attempt-list,.gate-list{margin:0;padding:0;list-style:none}.attempt{display:grid;grid-template-columns:42px 1fr 150px;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.attempt:first-child{border-top:0}.attempt-number{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font:800 11px 'JetBrains Mono',monospace}.attempt h4{margin:0 0 5px;font-size:12px}.attempt p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.attempt-result{text-align:right;font-size:10px}.attempt-result strong{display:block;color:var(--green);font-size:11px}.attempt-result .failed{color:var(--coral)}
+    .gate{display:grid;grid-template-columns:28px minmax(150px,1fr) 130px 90px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:10px}.gate:first-child{border-top:0}.gate-sequence{font:800 9px 'JetBrains Mono',monospace;color:var(--muted)}.gate-name{font-weight:800}.gate-sampling{color:var(--muted)}.gate-health{text-align:right;color:var(--green);font-weight:800}.gate-health.bad{color:var(--coral)}
+    .report-columns{display:grid;grid-template-columns:1fr 1fr;gap:28px}.audit-list{margin:0;padding:0;list-style:none}.audit-list li{padding:9px 0;border-top:1px solid var(--line);font-size:11px;line-height:1.5}.audit-list li:first-child{border-top:0}.audit-list span{color:var(--muted)}
+    .report-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.report-error{padding:18px 24px;color:var(--coral)}
+    .live-sample.cpu-sample{height:auto;min-height:170px}
+    .cpu-readings{display:grid;gap:8px;margin:10px 0}
+    .cpu-reading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px}
+    .cpu-sample .cpu-reading span{font:9px var(--font-body);text-transform:none;letter-spacing:0;color:var(--muted);overflow-wrap:anywhere}
+    .cpu-sample .cpu-reading strong{margin:0;font:700 11px var(--font-mono);white-space:normal;overflow-wrap:anywhere;text-align:right}
+    .cpu-sample .cpu-equivalent{display:block;margin:8px 0;font:9px var(--font-mono);line-height:1.5;color:var(--blue);overflow-wrap:anywhere}
+    .sample-strip:has(.cpu-sample){grid-template-columns:1fr}
+    .sample.cpu-sample{padding:10px}
+    .attempt-cpu{margin-top:10px}.attempt-cpu summary{cursor:pointer;font-size:11px;color:var(--blue)}
+    @media(max-width:650px){.live-samples.cpu-samples{grid-template-columns:1fr}.live-sample.cpu-sample{min-height:150px}}
+    @media(max-width:820px){.intake{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.step::before{display:none}.live-console-head{display:block}.live-run-meta{margin-top:15px}.live-meta:first-child{padding-left:0;border-left:0}.live-console-grid{grid-template-columns:1fr}.live-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--line)}.live-stage::before{display:none}.live-readout-grid,.live-evidence-grid{grid-template-columns:1fr}.live-readout{padding-right:0}.live-readout+.live-readout{padding-left:0;border-left:0;border-top:1px solid var(--line)}.recurrence-stat{padding:2px 6px}.recurrence-stat strong{font-size:10px;overflow-wrap:anywhere}.recurrence-timeline li{grid-template-columns:1fr}.report-head{display:block;padding:18px}.report-actions{justify-content:flex-start;margin-top:14px}.report-body{padding:0 18px 18px}.report-meta{grid-template-columns:1fr 1fr}.report-meta-item:nth-child(3){padding-left:0;border-left:0}.outcome-band,.evidence-compare,.cause-basis,.report-columns{grid-template-columns:1fr}.attempt{grid-template-columns:38px 1fr}.attempt-result{grid-column:2;text-align:left}.gate{grid-template-columns:24px 1fr auto}.gate-sampling{grid-column:2}.gate-health{grid-column:3;grid-row:1 / span 2}}
+    @media(max-width:420px){.live-run-meta{grid-template-columns:1fr 1fr}.live-meta{padding:6px 10px}.live-meta:nth-child(3){grid-column:1 / -1;padding-left:0;border-left:0;border-top:1px solid var(--line)}.live-instrument{padding-inline:14px}.live-samples,.service-pulses{gap:4px}.live-sample,.service-pulse{padding:7px}.live-sample strong{font-size:14px}.live-console-foot{align-items:flex-start;flex-direction:column}.live-ticker{width:100%;white-space:normal;overflow-wrap:anywhere}.live-trust{white-space:nowrap}}
+    @media(prefers-reduced-motion:reduce){.live-beacon,.live-sample.observed::after,.step.active .ico,.handoff-demo-marker,.handoff-demo-marker::after{animation:none!important}.recurrence-toggle::before{transition:none}}
+    @media print{body *{visibility:hidden}.resolution-report,.resolution-report *{visibility:visible}.resolution-report{position:absolute;inset:0 auto auto 0;width:100%;margin:0;border:0}.report-actions{display:none}.report-section,.attempt,.gate{break-inside:avoid}.report-head{background:#fff}.nav,.masthead,#workspace>.card{display:none}}
+  </style>
+</head>
+<body>
+  <header class="nav"><div class="shell nav-inner">
+    <a class="brand" href="/"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#1e211f" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>ServerSense AI</a>
+    <nav class="nav-links">
+      <a href="/">Home</a><a href="/tickets/">CPU Tickets</a><a href="/how-it-works/">How it works</a><a href="/analytics/">Intelligence</a>{% if user.is_superuser or user.profile.is_admin %}<a class="rl" href="/agent-learning/" title="Open weekly reinforcement-learning governance">RL Policy</a>{% endif %}
+      <a class="primary" href="/chatbot/">Open chatbot</a>
+    </nav>
+  </div></header>
+
+  <section class="masthead"><div class="shell">
+    <p class="kicker">Governed remediation · incident intake</p>
+    <h1>Incident Resolution</h1>
+    <p>Paste an incident number and summary. ServerSense classifies it, investigates the fixed lab host, proposes a governed plan, and — after your approval — executes and validates the fix live.</p>
+  </div></section>
+
+  <main class="shell">
+    <div class="ticket-linkbar hidden" id="queue-ticket-context"><span id="queue-ticket-label">Loading linked ticket...</span><a id="back-to-tickets" href="/tickets/">Back to CPU tickets</a></div>
+    <section class="section">
+      <div class="card">
+        <div class="intake">
+          <div><label for="inc">Incident number</label><input id="inc" placeholder="INC-2026-0001" autocomplete="off"></div>
+          <div><label for="summary">Summary / description</label><textarea id="summary" placeholder="e.g. INC — sustained high CPU on the lab host; one process pinned at 100% for several minutes."></textarea></div>
+          <div class="intake-actions">
+            <button class="btn" id="start-btn">Classify &amp; investigate</button>
+            <span class="hint">Governed domains: CPU · memory · disk · network. Operates only on <code>serversense_lab</code>.</span>
+          </div>
+        </div>
+        <div id="intake-error" class="banner hidden" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <section class="live-section hidden" id="live-section">
+      <div class="live-console" id="live-console" data-state="running" aria-live="polite">
+        <header class="live-console-head">
+          <div class="live-heading">
+            <span class="live-beacon" aria-hidden="true"></span>
+            <div>
+              <p class="live-eyebrow" id="live-eyebrow">Agent live · evidence only</p>
+              <h2 id="live-title">Classifying incident</h2>
+              <p id="live-detail">Routing the request into a governed skill.</p>
+            </div>
+          </div>
+          <div class="live-run-meta">
+            <div class="live-meta"><span>Target</span><strong id="live-host">serversense_lab</strong></div>
+            <div class="live-meta"><span>Metric</span><strong id="live-metric">—</strong></div>
+            <div class="live-meta"><span>Elapsed</span><strong id="live-elapsed">00:00</strong></div>
+          </div>
+        </header>
+        <div class="live-console-grid">
+          <ol class="live-rail" id="live-rail"></ol>
+          <div class="live-instrument">
+            <div class="live-instrument-head"><h3>Live evidence</h3><span id="live-phase-label">Waiting for first event</span></div>
+            <div class="live-readout-grid">
+              <section class="live-readout">
+                <div class="live-readout-label"><span id="sample-bank-label">Metric samples</span><strong id="live-threshold">Threshold —</strong></div>
+                <div class="live-samples" id="live-samples"></div>
+              </section>
+              <section class="live-readout">
+                <div class="live-readout-label"><span>Protected services</span><strong id="service-stage">Baseline pending</strong></div>
+                <div class="service-pulses" id="service-pulses"></div>
+              </section>
+            </div>
+            <div class="live-evidence-grid">
+              <section class="evidence-feed">
+                <div class="live-readout-label"><span>Evidence receipts</span><strong id="evidence-count">0 sources</strong></div>
+                <div class="evidence-receipts" id="evidence-receipts"><div class="hint">Evidence sources will appear as they complete.</div></div>
+              </section>
+              <section class="process-fingerprint">
+                <div class="live-readout-label"><span>Observed process</span><strong>Correlation only</strong></div>
+                <div class="fingerprint-lines">
+                  <div class="fingerprint-line"><span>Command</span><code id="process-command">Not observed</code></div>
+                  <div class="fingerprint-line"><span>Owner</span><code id="process-owner">—</code></div>
+                  <div class="fingerprint-line"><span>Identity</span><code id="process-identity">—</code></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <footer class="live-console-foot">
+          <span class="live-ticker" id="live-ticker">Initializing governed investigation…</span>
+          <span class="live-trust">No generated shell · fixed host only</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="section hidden" id="workspace">
+      <div class="card">
+        <div class="classify" id="classify"></div>
+
+        <div class="flow-steps" id="flow-steps"></div>
+        <div class="flow-status">
+          <span class="flow-title" id="flow-title">Governed remediation</span>
+          <span class="status-pill" id="flow-pill">—</span>
+        </div>
+
+        <div class="grid">
+          <div>
+            <p class="panel-title">Proposed plan</p>
+            <div class="plan" id="plan"></div>
+            <div class="recurrence-warning hidden" id="recurrence-warning"></div>
+            <div class="actions-row" id="decision-actions"></div>
+            <div class="log hidden" id="log"></div>
+          </div>
+          <div>
+            <p class="panel-title">Risk assessment</p>
+            <div id="risk"></div>
+            <p class="panel-title" style="margin-top:18px;">Running applications</p>
+            <div id="apps"></div>
+          </div>
+        </div>
+      </div>
+      <article class="resolution-report hidden" id="resolution-report" aria-live="polite"></article>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const getCsrf = () => document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+    let activeAgentRunId = null;
+    const handoffDemoRuns = new Map();
+    let handoffDemoTimer = null;
+    const linkedTicketId = new URLSearchParams(location.search).get('ticket');
+    let linkedTicketTimer = null;
+    let linkedTicketStarted = false;
+    let linkedTicketRunning = false;
+    const linkedTicketEvents = new Set();
+    const INVESTIGATION_STAGES = [
+      ['classify','Classify','Route incident'],['diagnose','Diagnose','Three live samples'],
+      ['baseline','Baseline','Protect stable services'],['evidence','Evidence','Query governed sources'],
+      ['plan','Plan','Build bounded steps'],['reason','Assess','Summarize evidence'],
+      ['policy','Policy','Select allowlisted action'],['safety','Safety','Pre-approval gate']
+    ];
+    const EXECUTION_STAGES = [
+      ['approval','Approval','Operator decision'],['pre_action','Safety gate','Three service samples'],
+      ['act','Act','Allowlisted SSH action'],['validate','Validate','Metric and services'],
+      ['close','Close','Persist outcome']
+    ];
+    const LIVE_COPY = {
+      classify:['Classifying incident','Routing the summary to a governed metric and skill.'],
+      diagnose:['Sampling live telemetry','Collecting three measured values from the fixed lab host.'],
+      baseline:['Establishing service baseline','Keeping only services present in every baseline sample.'],
+      evidence:['Gathering operational evidence','Checking skills, topology and the governed playbook.'],
+      plan:['Constructing a bounded plan','Scoping the response to measured evidence and the fixed host.'],
+      reason:['Assessing the evidence','Producing a concise assessment, not hidden chain-of-thought.'],
+      policy:['Selecting an approved policy','Resolving the immutable action, risk and policy version.'],
+      safety:['Checking protected services','Requiring stable service health before approval.'],
+      approval:['Approval recorded','The operator decision is part of the audit trail.'],
+      pre_action:['Running pre-action safety gate','Confirming protected services across three samples.'],
+      act:['Executing governed action','Running only the selected allowlisted action over SSH.'],
+      validate:['Validating recovery','Sampling the metric and protected services after the action.'],
+      close:['Closing the run','Persisting the final governed outcome.']
+    };
+    let liveStages = INVESTIGATION_STAGES;
+    let liveStageState = {};
+    let liveHighestStage = -1;
+    let liveClock = null;
+    let liveStartedAt = 0;
+    let liveServiceStage = '';
+
+    function renderLiveRail(stages){
+      liveStages=stages; liveStageState={}; liveHighestStage=-1;
+      $('live-rail').innerHTML=stages.map((stage,index)=>'<li class="live-stage" data-live-phase="'+esc(stage[0])+'"><span class="live-stage-index">'+(index+1)+'</span><span class="live-stage-copy"><strong>'+esc(stage[1])+'</strong><span>'+esc(stage[2])+'</span></span></li>').join('');
+    }
+    function paintLiveRail(){
+      liveStages.forEach((stage,index)=>{
+        const row=document.querySelector('[data-live-phase="'+stage[0]+'"]'); if(!row)return;
+        const state=liveStageState[stage[0]]||''; row.className='live-stage'+(state?' '+state:'');
+        row.querySelector('.live-stage-index').textContent=state==='done'?'✓':(state==='failed'?'!':String(index+1));
+      });
+    }
+    function setLiveStage(phase,status){
+      const index=liveStages.findIndex(stage=>stage[0]===phase); if(index<0)return;
+      if(status==='running'||status==='sample'){
+        if(index>=liveHighestStage){
+          liveStages.forEach((stage,prior)=>{if(prior<index&&liveStageState[stage[0]]==='active')liveStageState[stage[0]]='done';});
+          liveHighestStage=index; liveStageState[phase]='active';
+        }
+      }else if(status==='done'||status==='ready'){
+        liveStageState[phase]='done'; liveHighestStage=Math.max(liveHighestStage,index);
+      }else if(status==='failed'){liveStageState[phase]='failed';liveHighestStage=Math.max(liveHighestStage,index);}
+      paintLiveRail();
+    }
+    function resetMetricSamples(){
+      $('live-samples').classList.remove('cpu-samples');
+      $('live-samples').innerHTML=[1,2,3].map(index=>'<div class="live-sample"><span>Sample '+index+'</span><strong>—</strong><small>Waiting</small></div>').join('');
+      $('live-threshold').textContent='Threshold —';
+    }
+    function resetServiceSamples(stage){
+      liveServiceStage=stage||'';
+      $('service-pulses').innerHTML=[1,2,3].map(index=>'<div class="service-pulse"><span>Sample '+index+'</span><div class="pulse-dot"></div><strong>Waiting</strong></div>').join('');
+    }
+    function metricUnit(metric){return metric==='network'?' KB/s':'%';}
+    const cpuPercent = value => value!=null&&Number.isFinite(Number(value))?Number(value).toFixed(1)+'%':'Not recorded';
+    function cpuSampleMarkup(sample={}){
+      const process=sample.max_process_value;
+      const cores=process!=null&&Number.isFinite(Number(process))?(Number(process)/100).toFixed(2)+' logical CPUs':'Core equivalent not recorded';
+      return '<div class="cpu-readings">'+
+        '<div class="cpu-reading"><span>Whole server</span><strong>'+esc(cpuPercent(sample.aggregate_value))+'</strong></div>'+
+        '<div class="cpu-reading"><span>Busiest CPU</span><strong>'+esc(cpuPercent(sample.max_core_value))+'</strong></div>'+
+        '<div class="cpu-reading"><span title="Process usage: 100% is one logical CPU">Process (1 CPU)</span><strong>'+esc(cpuPercent(process))+'</strong></div></div>'+
+        '<small class="cpu-equivalent">'+esc(cores)+'</small>';
+    }
+    function sampleSummary(event){
+      return event.metric==='cpu'
+        ?'Server '+cpuPercent(event.aggregate_value)+' / busiest CPU '+cpuPercent(event.max_core_value)+' / process '+cpuPercent(event.max_process_value)+' of one CPU'
+        :Number(event.value).toFixed(1)+metricUnit(event.metric);
+    }
+    function setMetricSample(event,mode){
+      const index=Math.max(0,Number(event.sample_index||1)-1); const cell=$('live-samples').children[index]; if(!cell)return;
+      const value=Number(event.value); const threshold=Number(event.threshold); const healthy=mode==='validation'&&value<threshold; const breach=mode!=='validation'&&value>=threshold;
+      const cpu=event.metric==='cpu';const result=healthy?'Below threshold':(breach?'Threshold exceeded':'Observed');
+      $('live-samples').classList.toggle('cpu-samples',cpu);
+      cell.className='live-sample observed'+(cpu?' cpu-sample':'')+(healthy?' healthy':(breach?' breach':''));
+      cell.innerHTML='<span>Sample '+(index+1)+'</span>'+(cpu?cpuSampleMarkup(event):'<strong>'+esc(Number.isFinite(value)?value.toFixed(1)+metricUnit(event.metric):'—')+'</strong>')+'<small>'+result+'</small>';
+      if(cpu)$('sample-bank-label').textContent=mode==='validation'?'CPU validation breakdown':'CPU sample breakdown';
+      if(Number.isFinite(threshold))$('live-threshold').textContent=(cpu?'Saturation ':'Threshold ')+threshold.toFixed(1)+metricUnit(event.metric);
+      const process=event.top_process||{}; if(process.command)showObservedProcess(process);
+    }
+    function setServiceSample(event){
+      if(liveServiceStage!==event.stage)resetServiceSamples(event.stage);
+      const index=Math.max(0,Number(event.sample_index||1)-1); const cell=$('service-pulses').children[index]; if(!cell)return;
+      cell.className='service-pulse observed';
+      cell.querySelector('strong').textContent=Number(event.system_service_count||0)+' system · '+Number(event.user_service_count||0)+' user';
+      $('service-stage').textContent=String(event.stage||'service check').replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());
+    }
+    function showObservedProcess(process){
+      $('process-command').textContent=process.command||'Not observed';
+      $('process-owner').textContent=process.owner||'Not captured';
+      $('process-identity').textContent=process.cwd||process.executable||'Not captured';
+    }
+    function addEvidenceReceipt(key,label,summary,state){
+      const aliases={skill:'skill_guidance',neo4j:'neo4j_context'};key=aliases[key]||key;
+      const feed=$('evidence-receipts'); const existing=feed.querySelector('[data-receipt="'+CSS.escape(String(key))+'"]');
+      const html='<span class="receipt-state"></span><strong>'+esc(label)+'</strong><span>'+esc(summary||'Evidence source checked.')+'</span>';
+      if(existing){existing.className='evidence-receipt '+(state||'');existing.innerHTML=html;}
+      else{if(feed.querySelector('.hint'))feed.innerHTML='';const row=document.createElement('div');row.dataset.receipt=key;row.className='evidence-receipt '+(state||'');row.innerHTML=html;feed.appendChild(row);}
+      const count=feed.querySelectorAll('.evidence-receipt').length;$('evidence-count').textContent=count+' source'+(count===1?'':'s');feed.scrollTop=feed.scrollHeight;
+    }
+    function updateLiveClock(){
+      const seconds=Math.max(0,Math.floor((Date.now()-liveStartedAt)/1000));
+      $('live-elapsed').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+    }
+    function startLiveClock(){clearInterval(liveClock);liveStartedAt=Date.now();updateLiveClock();liveClock=setInterval(updateLiveClock,1000);}
+    function setLiveCopy(phase,ticker){
+      const copy=LIVE_COPY[phase]||['Working','Processing the governed workflow.'];
+      $('live-title').textContent=copy[0];$('live-detail').textContent=copy[1];$('live-phase-label').textContent=liveStages.find(stage=>stage[0]===phase)?.[1]||phase;
+      if(ticker)$('live-ticker').textContent=ticker;
+    }
+    function startLiveConsole(summary){
+      activeAgentRunId=null;$('decision-actions').replaceChildren();$('log').replaceChildren();$('log').classList.add('hidden');
+      $('live-section').classList.remove('hidden');$('workspace').classList.add('hidden');$('live-console').dataset.state='running';
+      $('live-eyebrow').textContent='Agent live · evidence only';$('live-host').textContent='serversense_lab';$('live-metric').textContent='—';
+      $('evidence-receipts').innerHTML='<div class="hint">Evidence sources will appear as they complete.</div>';$('evidence-count').textContent='0 sources';
+      $('process-command').textContent='Not observed';$('process-owner').textContent='—';$('process-identity').textContent='—';
+      $('sample-bank-label').textContent='Metric samples';$('service-stage').textContent='Baseline pending';resetMetricSamples();resetServiceSamples('');renderLiveRail(INVESTIGATION_STAGES);
+      setLiveStage('classify','running');setLiveCopy('classify','Incident received · '+summary);startLiveClock();$('live-section').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    function finishLiveConsole(state,title,detail){
+      clearInterval(liveClock);$('live-console').dataset.state=state;$('live-title').textContent=title;$('live-detail').textContent=detail;
+      $('live-eyebrow').textContent=state==='waiting'?'Agent paused · operator decision required':(state==='resolved'?'Run complete · verified outcome':'Run stopped · review required');
+      $('live-phase-label').textContent=state==='waiting'?'Approval boundary':(state==='resolved'?'Verified complete':'Stopped');$('live-ticker').textContent=detail;
+    }
+    function handleInvestigationEvent(event){
+      if(event.phase==='error')throw new Error(event.error||'Investigation failed');
+      if(event.phase==='final')return;
+      const status=event.status||'running';
+      if(event.phase==='classify'&&status==='done'){$('live-metric').textContent=String(event.metric||'—').toUpperCase();$('live-host').textContent=event.hostname||'serversense_lab';addEvidenceReceipt('routing','Routing',String(event.metric||'unknown').toUpperCase()+' · '+String(event.skill||'governed skill'),'');}
+      if(event.kind==='metric_sample'){setMetricSample(event,event.phase==='validate'?'validation':'diagnosis');setLiveStage(event.phase,event.sample_index===event.sample_count?'done':'sample');setLiveCopy(event.phase,'Measured sample '+event.sample_index+' of '+event.sample_count+' · '+sampleSummary(event));return;}
+      if(event.kind==='service_sample'){setServiceSample(event);setLiveStage(event.phase,event.sample_index===event.sample_count?'done':'sample');setLiveCopy(event.phase,'Service sample '+event.sample_index+' of '+event.sample_count+' · '+Number(event.system_service_count||0)+' system services observed');return;}
+      if(event.kind==='tool_result'){const toolLabel=String(event.tool||'evidence').replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());setLiveStage('evidence','sample');addEvidenceReceipt(event.tool,toolLabel,event.summary,event.available?'':'failed');setLiveCopy('evidence','Evidence receipt · '+toolLabel);return;}
+      setLiveStage(event.phase,status);
+      if(event.phase==='diagnose'&&event.diagnosis){(event.diagnosis.values||[]).forEach((value,index)=>setMetricSample({sample_index:index+1,value,threshold:event.diagnosis.threshold,metric:event.diagnosis.metric,...(event.diagnosis.cpu_samples||[])[index]},'diagnosis'));showObservedProcess(event.diagnosis.top_process||{});}
+      if(event.phase==='evidence'&&event.evidence){event.evidence.forEach(item=>addEvidenceReceipt(item.source,item.source,item.summary,''));}
+      if(event.phase==='plan'&&event.steps)addEvidenceReceipt('plan','Governed plan',event.steps.length+' bounded steps prepared.','');
+      if(event.phase==='reason'&&event.assessment)addEvidenceReceipt('assessment','Assessment',(event.assessment.summary||'Evidence assessment complete.')+(event.assessment.confidence==null?'':' · '+Math.round(Number(event.assessment.confidence)*100)+'% confidence'),'');
+      if(event.phase==='policy'&&event.policy)addEvidenceReceipt('policy','Policy '+(event.policy.version||'unknown'),String(event.policy.action_id||'Allowlisted action selected').replace(/_/g,' ')+' · '+String(event.policy.risk||'unknown')+' risk','');
+      if(event.phase==='safety'&&event.service_check){const check=event.service_check;addEvidenceReceipt('safety','Service safety',check.services_healthy?'All protected services confirmed.':((check.missing_services||[]).join(', ')||'Safety gate failed.'),check.services_healthy?'':'failed');}
+      setLiveCopy(event.phase,(LIVE_COPY[event.phase]||[])[0]||'Governed workflow updated');
+    }
+    function beginExecutionConsole(attempt){
+      $('live-section').classList.remove('hidden');$('live-console').dataset.state='running';renderLiveRail(EXECUTION_STAGES);resetMetricSamples();resetServiceSamples('');
+      $('sample-bank-label').textContent='Validation samples';$('service-stage').textContent='Pre-action gate pending';setLiveStage('approval','done');setLiveStage('pre_action','running');
+      setLiveCopy('pre_action','Attempt '+attempt+' approved · starting safety gate');startLiveClock();
+    }
+    function updateExecutionConsole(event,attempt){
+      if(event.kind==='metric_sample'){setMetricSample(event,'validation');setLiveStage('validate',event.sample_index===event.sample_count?'done':'sample');setLiveCopy('validate','Validation sample '+event.sample_index+' of '+event.sample_count+' · '+sampleSummary(event));return;}
+      if(event.kind==='service_sample'){const phase=event.phase==='service_check'?'pre_action':'validate';setServiceSample(event);setLiveStage(phase,event.sample_index===event.sample_count?'done':'sample');setLiveCopy(phase,'Service sample '+event.sample_index+' of '+event.sample_count+' · '+Number(event.system_service_count||0)+' system services observed');return;}
+      if(event.phase==='approve'){setLiveStage('approval','done');setLiveStage('pre_action','running');setLiveCopy('pre_action','Attempt '+attempt+' approval persisted');}
+      else if(event.phase==='service_check'){setLiveStage('pre_action',event.status);setLiveCopy('pre_action','Protected-service gate · '+event.status);if(event.status==='done'){[1,2,3].forEach(index=>setServiceSample({stage:'pre_action',sample_index:index,system_service_count:(event.service_check?.protected_system_services||[]).length,user_service_count:(event.service_check?.protected_user_services||[]).length}));addEvidenceReceipt('pre-action','Pre-action safety','Three-sample service gate passed.','');}}
+      else if(event.phase==='act'){setLiveStage('act',event.status);setLiveCopy('act','Governed action · '+event.status);if(event.status==='done')addEvidenceReceipt('execution','Action receipt',String(event.execution?.action||event.execution?.reason||'Governed action completed').replace(/_/g,' '),'');}
+      else if(event.phase==='validate'){setLiveStage('validate',event.status);setLiveCopy('validate','Recovery validation · '+event.status);if(event.validation)(event.validation.values||[]).forEach((value,index)=>setMetricSample({sample_index:index+1,value,threshold:event.validation.threshold,metric:event.validation.metric,...(event.validation.cpu_samples||[])[index]},'validation'));}
+      else if(event.phase==='final'){setLiveStage('close',event.status==='resolved'?'done':(event.approval_required?'running':'failed'));if(event.status==='resolved')finishLiveConsole('resolved','Recovery verified','Metric and protected-service health passed final validation.');else if(event.approval_required)finishLiveConsole('waiting','Another decision is required','The previous attempt did not restore verified health.');else finishLiveConsole('failed','Run stopped','Review the persisted outcome and escalation details.');}
+    }
+    async function consumeSse(response,handler){
+      const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';
+      const consume=block=>{const line=block.trim();if(line.startsWith('data:'))handler(JSON.parse(line.slice(5).trim()));};
+      while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const blocks=buffer.split('\n\n');buffer=blocks.pop();blocks.forEach(consume);}
+      buffer+=decoder.decode();if(buffer.trim())consume(buffer);
+    }
+    // Minimal markdown -> HTML for the plan text.
+    function fmt(md){
+      const lines = (md || '').split('\n'); let html = ''; let inList = false;
+      for (let raw of lines){
+        let line = esc(raw).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+        const t = line.trim();
+        if (/^#{1,6}\s/.test(raw)){ if(inList){html+='</ul>';inList=false;} html += '<h4>' + t.replace(/^#{1,6}\s/, '') + '</h4>'; continue; }
+        if (/^\s*[-*]\s+/.test(raw)){ if(!inList){html+='<ul>';inList=true;} html += '<li>' + t.replace(/^[-*]\s+/, '') + '</li>'; continue; }
+        if (!t){ if(inList){html+='</ul>';inList=false;} continue; }
+        html += '<div>' + line + '</div>';
+      }
+      if(inList) html += '</ul>';
+      return html;
+    }
+
+    const STEPS = ['Diagnose','Plan','Approve','Act','Validate'];
+    const numerals = ['1','2','3','4','5'];
+    function renderSteps(){ $('flow-steps').innerHTML = STEPS.map(s => '<div class="step"><span class="ico"></span><span class="lbl">'+s+'</span></div>').join(''); }
+    function setSteps(states, label, cls, attempt){
+      $('flow-title').textContent = 'Governed remediation' + (attempt ? ' · attempt ' + attempt : '');
+      const pill = $('flow-pill'); pill.textContent = label; pill.className = 'status-pill ' + cls;
+      document.querySelectorAll('#flow-steps .step').forEach((step,i)=>{
+        step.className = 'step' + (states[i] ? ' ' + states[i] : '');
+        step.querySelector('.ico').textContent = states[i]==='done' ? '✓' : (states[i]==='bad' ? '!' : numerals[i]);
+      });
+    }
+    const V = {
+      awaiting: a => setSteps(['done','done','active','',''],'Awaiting approval','wait',a),
+      acting:   a => setSteps(['done','done','done','active',''],'Executing action','wait',a),
+      validating:a => setSteps(['done','done','done','done','active'],'Validating','wait',a),
+      resolved: a => setSteps(['done','done','done','done','done'],'Resolved','good',a),
+      escalated:a => setSteps(['done','done','done','done','bad'],'Escalated','bad',a),
+      rejected: a => setSteps(['done','done','bad','',''],'Rejected','bad',a),
+      noissue:  a => setSteps(['done','','','',''],'No sustained issue','good',a),
+      failed:   a => setSteps(['bad','','','',''],'Diagnosis failed','bad',a)
+    };
+
+    function logLine(html){ const l=$('log'); l.classList.remove('hidden'); const d=document.createElement('div'); d.className='log-line'; d.innerHTML=html; l.appendChild(d); l.scrollTop=l.scrollHeight; }
+
+    function renderRisk(r){
+      if(!r || r.level==null){ $('risk').innerHTML = '<div class="hint">No elevated risk factors.</div>'; return; }
+      let html = '<div class="kv"><span class="k">Level</span><strong>'+esc((r.level||'').toUpperCase())+' ('+esc(r.score)+')</strong></div>';
+      (r.factors||[]).filter(f=>f.triggered).forEach(f=>{ html += '<div class="factor">'+esc(f.detail)+'</div>'; });
+      if(r.approval_mandatory) html += '<div class="factor" style="color:var(--coral)">Approval is MANDATORY for this host.</div>';
+      $('risk').innerHTML = html;
+    }
+    function renderProcessGroups(groups){
+      if(!groups||!Object.values(groups).some(items=>Array.isArray(items)&&items.length))return '';
+      const labels=[['non_root','Application processes','Recommendations only'],['root','OS processes','Review and approval required'],['unknown','Unclassified processes','Manual review only']];
+      return labels.map(([key,label,note])=>{
+        const processes=groups[key]||[];if(!processes.length)return '';
+        const rows=processes.map(process=>{
+          const cpuText=process.cpu_pct!=null&&Number.isFinite(Number(process.cpu_pct))?'Peak process CPU '+Number(process.cpu_pct).toFixed(1)+'% of one logical CPU':'CPU not recorded';
+          return '<li><strong>'+esc(process.command||'Unknown process')+'</strong> (PID '+esc(process.pid)+')<br>'+esc(cpuText)+(process.cwd?'<br><code>'+esc(process.cwd)+'</code>':'')+'</li>';
+        }).join('');
+        return '<section class="ownership-group" data-process-ownership="'+key+'"><h4>'+label+' ('+processes.length+')</h4><p class="hint">'+note+'</p><ul class="list">'+rows+'</ul></section>';
+      }).join('');
+    }
+    function renderApps(a,processGroups){
+      a=a||{};
+      let html='';
+      if((a.workloads||[]).length) html += '<div class="kv"><span class="k">Workloads</span><strong>'+esc(a.workloads.join(', '))+'</strong></div>';
+      const ownershipHtml=renderProcessGroups(processGroups||a.process_groups);
+      if(ownershipHtml)html+='<p class="panel-title" style="margin:12px 0 6px;">CPU process classification</p>'+ownershipHtml;
+      else if((a.top_processes||[]).length){ html += '<p class="panel-title" style="margin:12px 0 6px;">Top processes</p><ul class="list">'+a.top_processes.map(p=>'<li>'+esc(p.command||'unknown')+' (PID '+esc(p.pid)+', owner '+esc(p.owner||'unknown')+')</li>').join('')+'</ul>'; }
+      const svc=(a.user_services||[]).concat(a.system_services||[]).slice(0,8);
+      if(svc.length){ html += '<p class="panel-title" style="margin:12px 0 6px;">Services</p><ul class="list">'+svc.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>'; }
+      $('apps').innerHTML = html || '<div class="hint">No application details captured.</div>';
+    }
+    function renderRecurrence(warning){
+      const root=$('recurrence-warning');
+      root.classList.remove('watch');
+      if(!warning){root.classList.add('hidden');root.innerHTML='';return;}
+      const identity=warning.process_identity||{};
+      const prettyStatus=value=>String(value||'unknown').replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());
+      const formatDate=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?String(value||'Unknown'):date.toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
+      const timelineHtml=items=>(items||[]).map(item=>{
+        const actions=(item.action_ids||[]).map(prettyStatus).join(', ');
+        return '<li><time>'+esc(formatDate(item.observed_at))+'</time><span>'+esc(prettyStatus(item.status))+' · '+esc(item.attempts)+' attempt'+(Number(item.attempts)===1?'':'s')+(actions?' · '+esc(actions):'')+'</span><code title="'+esc(item.run_id)+'">'+esc(String(item.run_id||'').slice(0,8))+'</code></li>';
+      }).join('');
+      if(!warning.recurring){
+        const found=Number(warning.prior_occurrences||0); const needed=Number(warning.minimum_prior_occurrences||0);
+        if(found>0){
+          const timeline=timelineHtml(warning.timeline||[]);
+          const evidence=warning.identity_evidence_strength_pct==null?'Not scored':Number(warning.identity_evidence_strength_pct).toFixed(0)+'%';
+          root.innerHTML='<details class="recurrence-watch-details"><summary><span><strong>Recurrence watch:</strong> '+esc(found)+' completed match'+(found===1?'':'es')+' found; '+esc(needed)+' required for a warning.</span><span class="recurrence-watch-controls"><span class="recurrence-badge">Monitor</span><span class="recurrence-toggle" aria-hidden="true"></span></span></summary><div class="recurrence-watch-body">'+
+            '<p class="recurrence-identity"><code>'+esc(identity.command||'unknown')+'</code> · <code>'+esc(identity.cwd||'unknown')+'</code> · owner <strong>'+esc(identity.owner||'unknown')+'</strong></p>'+ 
+            '<div class="recurrence-stats"><div class="recurrence-stat"><span>Completed matches</span><strong>'+esc(found)+'</strong></div><div class="recurrence-stat"><span>Warning threshold</span><strong>'+esc(needed)+'</strong></div><div class="recurrence-stat"><span>Evidence strength</span><strong>'+esc(evidence)+'</strong></div></div>'+ 
+            (timeline?'<p class="panel-title" style="margin:12px 0 4px;">Matched incidents</p><ul class="recurrence-timeline">'+timeline+'</ul>':'<p class="recurrence-method">The stored watch predates detailed match history. Start a fresh investigation to capture its evidence timeline.</p>')+
+            '<p class="recurrence-method">Executable: <code>'+esc(identity.executable||'not captured')+'</code> · signature: <code>'+esc(identity.cmdline_signature||'not captured')+'</code> · matched by '+esc(prettyStatus(warning.match_basis||'identity not scored'))+'. PID '+esc(identity.pid||'not captured')+' is informational and is not used for matching. Recurrence does not prove root cause.</p></div></details>';
+          root.classList.add('watch'); root.classList.remove('hidden');
+        }else{root.classList.add('hidden');root.innerHTML='';}
+        return;
+      }
+      const outcomes=warning.outcomes||{};
+      const realCount=Number(warning.real_occurrences||0); const demoCount=Number(warning.synthetic_occurrences||0);
+      const displayCount=realCount||Number(warning.prior_occurrences||0);
+      const displayOutcomes=(realCount?warning.real_outcomes:outcomes)||{};
+      const outcomeText=Object.entries(displayOutcomes).map(([name,count])=>count+' '+prettyStatus(name)).join(' · ')||'No completed outcomes';
+      const evidence=Number(warning.identity_evidence_strength_pct||warning.identity_confidence_pct||0).toFixed(0)+'%';
+      const timelineItems=(realCount?(warning.real_timeline||[]):(warning.timeline||[])).slice(-5);
+      const timeline=timelineHtml(timelineItems);
+      const level=realCount>=4?'High recurrence':'Review';
+      const summary=realCount
+        ?'This signature matched <strong>'+esc(realCount)+'</strong> completed non-demo incident'+(realCount===1?'':'s')+' in '+esc(warning.window_days)+' days.'
+        :'This is a demo recurrence signal based on <strong>'+esc(displayCount)+'</strong> synthetic record'+(displayCount===1?'':'s')+'.';
+      root.innerHTML='<div class="recurrence-head"><div><span class="recurrence-kicker">7-day recurrence check</span><h4>Same process pattern detected</h4></div><span class="recurrence-badge">'+esc(level)+'</span></div>'+
+        '<p class="recurrence-summary">'+summary+'</p>'+
+        '<p class="recurrence-identity"><code>'+esc(identity.command||'unknown')+'</code> · <code>'+esc(identity.cwd||'unknown')+'</code> · owner <strong>'+esc(identity.owner||'unknown')+'</strong></p>'+
+        '<div class="recurrence-stats"><div class="recurrence-stat"><span>Occurrences</span><strong>'+esc(displayCount)+'</strong></div><div class="recurrence-stat"><span>Evidence strength</span><strong>'+esc(evidence)+'</strong></div><div class="recurrence-stat"><span>Completed outcomes</span><strong>'+esc(outcomeText)+'</strong></div></div>'+
+        '<p class="recurrence-action"><strong>Recommended:</strong> investigate startup, scheduler, code and recent deployments before repeating containment.</p>'+
+        (demoCount?'<p class="recurrence-demo">'+esc(demoCount)+' synthetic demo match'+(demoCount===1?' is':'es are')+' tracked separately and excluded from the non-demo count.</p>':'')+
+        (timeline?'<details><summary>View evidence timeline</summary><ul class="recurrence-timeline">'+timeline+'</ul><p class="recurrence-method">Matched by '+esc(prettyStatus(warning.match_basis))+'. PID is informational and is not used for matching. Recurrence does not prove root cause.</p></details>':'');
+      root.classList.remove('hidden');
+    }
+
+    const pretty = value => String(value == null || value === '' ? 'Not available' : value).replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());
+    const reportValue = value => {
+      if(value == null || value === '') return 'Not available';
+      if(typeof value === 'boolean') return value ? 'Yes' : 'No';
+      if(Array.isArray(value)) return value.length ? value.join(', ') : 'None';
+      return String(value);
+    };
+    const reportDate = value => {
+      const date = new Date(value); return Number.isNaN(date.getTime()) ? reportValue(value) : date.toLocaleString();
+    };
+    const reportDuration = seconds => {
+      const total = Number(seconds||0); const mins=Math.floor(total/60); const secs=Math.round(total%60);
+      return mins ? mins+'m '+secs+'s' : secs+'s';
+    };
+    const sampleStrip = (values,metric,cpuSamples=[]) => Array.from({length:Math.max((values||[]).length,cpuSamples.length)},(_,index)=>
+      '<div class="sample'+(metric==='cpu'?' cpu-sample':'')+'"><span>Sample '+(index+1)+'</span>'+
+      (metric==='cpu'?cpuSampleMarkup(cpuSamples[index]||{}):'<strong>'+esc(Number((values||[])[index]).toFixed(1))+'</strong>')+'</div>'
+    ).join('') || '<span class="hint">No samples captured</span>';
+
+    function renderResolutionReport(report, pdfUrl){
+      const root=$('resolution-report'); const meta=report.metadata||{}; const summary=report.executive_summary||{};
+      const cause=report.cause_assessment||{}; const diagnosis=report.diagnosis||{}; const resolution=report.resolution||{};
+      const finalValidation=resolution.final_validation||{}; const protection=report.service_protection||{}; const policy=report.policy||{}; const recurrence=report.recurrence||{};
+      const process=cause.observed_contributor||{};
+      const confidenceLabel=cause.reasoning_confidence_pct==null?'Confidence not recorded':reportValue(cause.reasoning_confidence_pct)+'% reasoning confidence';
+      const attempts=(resolution.attempts||[]).map(item=>{
+        const validation=item.validation||{}; const execution=item.execution||{}; const healthy=Boolean(validation.healthy);
+        const approval=item.approval||{};
+        const cpuEvidence=meta.metric==='cpu'?'<details class="attempt-cpu"><summary>CPU validation samples</summary><div class="sample-strip">'+sampleStrip(validation.values,meta.metric,validation.cpu_samples||[])+'</div></details>':'';
+        return '<li class="attempt"><span class="attempt-number">'+esc(item.attempt)+'</span><div><h4>'+esc(pretty(item.action_id||'governed no-op'))+'</h4><p>'+esc(item.action_description||execution.reason||'Allowlisted action executed under the selected policy.')+'</p><p>Policy '+esc(item.policy_version||'not recorded')+' · '+esc(pretty(item.risk||'not recorded'))+' risk · '+esc(pretty(approval.decision||'decision not recorded'))+'</p>'+cpuEvidence+'</div><div class="attempt-result"><strong class="'+(healthy?'':'failed')+'">'+(healthy?'Health restored':'Validation incomplete')+'</strong><span>Metric '+esc(reportValue(validation.metric_healthy))+' · Services '+esc(reportValue(validation.services_healthy))+'</span></div></li>';
+      }).join('') || '<li class="hint">No remediation attempts were recorded.</li>';
+      const gates=(protection.gates||[]).map(gate=>'<li class="gate"><span class="gate-sequence">'+esc(gate.sequence)+'</span><span class="gate-name">'+esc(pretty(gate.gate))+'</span><span class="gate-sampling">'+esc(reportValue(gate.sample_count))+' samples · '+esc(reportValue(gate.sample_interval_seconds))+'s interval</span><span class="gate-health '+(gate.services_healthy?'':'bad')+'">'+(gate.services_healthy?'Healthy':'Blocked')+'</span></li>').join('') || '<li class="hint">No service gates were recorded.</li>';
+      const approvals=(report.approvals||[]).map(item=>'<li><strong>Attempt '+esc(item.attempt)+' · '+esc(pretty(item.decision))+'</strong><br><span>'+esc(item.decided_by||'Unknown operator')+' · '+esc(reportDate(item.decided_at))+(item.comment?' · “'+esc(item.comment)+'”':'')+'</span></li>').join('') || '<li class="hint">No operator decisions were recorded.</li>';
+      const recurrenceText=recurrence.recurring
+        ? '<strong>'+esc(recurrence.completed_matches||0)+' completed match'+(Number(recurrence.completed_matches)===1?'':'es')+'</strong> in '+esc(recurrence.window_days||7)+' days, matched by '+esc(pretty(recurrence.match_basis))+'. Evidence strength: '+esc(reportValue(recurrence.match_evidence_strength_pct))+'%.'
+        : 'No recurrence warning was triggered. '+esc(recurrence.completed_matches||0)+' completed prior match'+(Number(recurrence.completed_matches)===1?' was':'es were')+' below the warning threshold.';
+      root.innerHTML='<header class="report-head"><div><p class="report-kicker">Verified closure · persisted evidence</p><h2>Incident Resolution Report</h2><p class="report-subtitle">'+esc(meta.ticket||'Governed incident')+'</p></div><div class="report-actions"><a class="btn" href="'+esc(pdfUrl)+'">Download PDF</a><button class="btn ghost" id="print-report" type="button">Print report</button></div></header>'+
+        '<div class="report-body"><div class="report-meta"><div class="report-meta-item"><span>Run ID</span><strong class="mono">'+esc(meta.run_id)+'</strong></div><div class="report-meta-item"><span>Server</span><strong>'+esc(meta.server)+'</strong></div><div class="report-meta-item"><span>Metric</span><strong>'+esc(String(meta.metric||'').toUpperCase())+'</strong></div><div class="report-meta-item"><span>Duration</span><strong>'+esc(reportDuration(meta.duration_seconds))+'</strong></div></div>'+
+        '<section class="report-section"><div class="report-section-head"><h3>Resolution outcome</h3><span>'+esc(reportDate(meta.completed_at))+'</span></div><div class="outcome-band"><div class="outcome-mark"><span>Final state</span><strong>'+esc(summary.outcome)+'</strong></div><p class="outcome-copy">'+esc(summary.why_resolved)+'</p></div></section>'+
+        '<section class="report-section"><div class="report-section-head"><h3>Root-cause assessment</h3><span>'+esc(confidenceLabel)+'</span></div><div class="cause-band"><p>'+esc(cause.summary)+'</p><div class="cause-basis"><div><strong>Observed contributor</strong><br>'+esc(process.command||'Not established')+(process.pid?' · PID '+esc(process.pid):'')+(process.owner?' · owner '+esc(process.owner):'')+'</div><div><strong>Process identity</strong><br>'+esc(process.cwd||process.executable||'No stable process identity captured')+'</div></div><p class="cause-disclaimer">'+esc(cause.disclaimer)+'</p></div></section>'+ 
+        '<section class="report-section"><div class="report-section-head"><h3>Before and after evidence</h3><span>Threshold '+esc(reportValue(diagnosis.threshold))+'</span></div><div class="evidence-compare"><div class="evidence-side before"><div class="evidence-label"><span>Diagnosis</span><strong>Issue '+(diagnosis.confirmed?'confirmed':'not sustained')+'</strong></div><div class="sample-strip">'+sampleStrip(diagnosis.values,meta.metric,diagnosis.cpu_samples||[])+'</div><p class="evidence-foot">'+esc(diagnosis.reason||diagnosis.measurement_basis)+'</p></div><div class="evidence-side after"><div class="evidence-label"><span>Final validation</span><strong>'+(finalValidation.healthy?'Healthy':'Not verified')+'</strong></div><div class="sample-strip">'+sampleStrip(finalValidation.values,meta.metric,finalValidation.cpu_samples||[])+'</div><p class="evidence-foot">Metric healthy: '+esc(reportValue(finalValidation.metric_healthy))+' · Protected services healthy: '+esc(reportValue(finalValidation.services_healthy))+'</p></div></div></section>'+
+        '<section class="report-section"><div class="report-section-head"><h3>How ServerSense resolved it</h3><span>'+esc(summary.attempts_completed)+' attempt'+(Number(summary.attempts_completed)===1?'':'s')+'</span></div><ol class="attempt-list">'+attempts+'</ol></section>'+
+        '<section class="report-section"><div class="report-section-head"><h3>Protected-service safety gates</h3><span>'+(protection.all_gates_healthy?'All passed':'Regression detected')+'</span></div><ol class="gate-list">'+gates+'</ol><p class="report-note">Each gate uses stable multi-sample membership. A service is treated as missing only when absent from every sample.</p></section>'+
+        '<section class="report-section"><div class="report-columns"><div><div class="report-section-head"><h3>Approval audit</h3></div><ul class="audit-list">'+approvals+'</ul></div><div><div class="report-section-head"><h3>Policy provenance</h3></div><ul class="audit-list"><li><strong>'+esc(policy.effective_version||'Version not recorded')+'</strong><br><span>'+esc(pretty(policy.source||'source not recorded'))+'</span></li><li><strong>'+(policy.learned_policy_active?'Approved learned policy':'Deterministic baseline policy')+'</strong><br><span>Evidence confidence: '+esc(reportValue(policy.evidence_confidence_pct))+(policy.evidence_confidence_pct==null?'':'%')+'</span></li><li><strong>Pending proposals were not applied</strong><br><span>Weekly learning changes require SRE approval and shadow validation.</span></li></ul></div></div></section>'+
+        '<section class="report-section"><div class="report-section-head"><h3>Recurrence context</h3><span>'+(recurrence.recurring?'Review pattern':'No warning')+'</span></div><p class="outcome-copy">'+recurrenceText+'</p><p class="report-note">'+esc(recurrence.disclaimer||'Recurrence evidence does not establish causality.')+'</p><p class="report-note">'+esc(report.audit_statement)+'</p></section></div>';
+      $('print-report').addEventListener('click',()=>window.print());
+    }
+
+    async function showResolutionReport(reportUrl, pdfUrl){
+      const root=$('resolution-report'); root.classList.remove('hidden'); root.innerHTML='<div class="report-loading">Preparing the evidence-backed resolution report…</div>';
+      try{
+        const response=await fetch(reportUrl,{headers:{'Accept':'application/json'}}); const report=await response.json();
+        if(!response.ok) throw new Error(report.error||('Report request failed ('+response.status+')'));
+        renderResolutionReport(report,pdfUrl); root.scrollIntoView({behavior:'smooth',block:'start'});
+      }catch(error){root.innerHTML='<div class="report-error"><strong>Report unavailable.</strong> '+esc(error.message)+'</div>';}
+    }
+
+    async function startIncident(){
+      const btn = $('start-btn'); const err = $('intake-error'); err.classList.add('hidden');
+      if(linkedTicketId)return;
+      if(btn.disabled)return;
+      const summary = $('summary').value.trim();
+      if(!summary){ err.textContent='Enter an incident summary.'; err.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = 'Agent running'; startLiveConsole(summary);
+      try{
+        const resp = await fetch('/api/incidents/start/stream/', {method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCsrf()},body:JSON.stringify({incident_number:$('inc').value.trim(),summary})});
+        if(!resp.ok||!resp.body) throw new Error('Investigation failed ('+resp.status+')');
+        let finalEvent=null;
+        await consumeSse(resp,event=>{handleInvestigationEvent(event);if(event.phase==='final')finalEvent=event;});
+        if(!finalEvent)throw new Error('The investigation stream ended before a final state was persisted.');
+        if(!finalEvent.classified){throw new Error(finalEvent.message||'Could not classify this incident.');}
+        renderWorkspace(finalEvent);
+        if(requiresManualHandoff(finalEvent))finishLiveConsole('waiting','Manual review required',finalEvent.manual_handoff?.reason||finalEvent.proposed_action?.selected_action||'Automated execution is disabled.');
+        else if(finalEvent.agent_status==='awaiting_approval')finishLiveConsole('waiting','Evidence ready for review','The agent is paused at the mandatory approval boundary.');
+        else if(finalEvent.agent_status==='no_issue')finishLiveConsole('resolved','No sustained issue found','Three live samples did not confirm a sustained breach.');
+        else finishLiveConsole('failed','Investigation stopped','Review the diagnosis and safety evidence below.');
+      }catch(e){ finishLiveConsole('failed','Investigation unavailable',e.message);err.textContent = e.message; err.classList.remove('hidden'); }
+      finally{ btn.disabled = false; btn.textContent = 'Classify & investigate'; }
+    }
+
+    function requiresManualHandoff(data){
+      return data.manual_handoff_required===true||data.proposed_action?.blocked_by_process_owner===true||(data.agent_status||data.status)==='escalated';
+    }
+    function canApproveIncident(data){
+      return !requiresManualHandoff(data)&&(data.agent_status||data.status)==='awaiting_approval'&&data.approval_required===true&&data.proposed_action?.approval_required!==false&&data.proposed_action?.execution_allowed!==false;
+    }
+    function renderHandoffRecommendations(bundle){
+      if(!bundle||!bundle.status)return '';
+      const heading='<h4 id="cpu-recommendations-title">Application Team recommendations</h4>';
+      if(bundle.status!=='available')return '<section class="cpu-recommendations" aria-labelledby="cpu-recommendations-title">'+heading+'<p>'+esc(bundle.summary||'Recommendations unavailable. Retain the incident evidence for manual review.')+'</p></section>';
+      const evidence=bundle.evidence||{};const process=evidence.process||{};const knowledge=bundle.knowledge_base||{};
+      const classificationLabels={root:'OS process',non_root:'Application process',unknown:'Unclassified process'};
+      const identity=[['Server',evidence.hostname],['Process',process.command],['PID',process.pid],['Classification',classificationLabels[evidence.ownership_classification]||'Unclassified process'],['Executable',process.executable],['Working directory',process.cwd]];
+      const identityHtml=identity.filter(([,value])=>value!=null&&value!=='').map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
+      const samples=[['Whole server',evidence.server_cpu_values],['Busiest logical CPU',evidence.busiest_core_cpu_values],['Observed process (1 CPU basis)',evidence.process_cpu_values]];
+      const sampleHtml=samples.filter(([,values])=>Array.isArray(values)&&values.length).map(([label,values])=>'<p><strong>'+esc(label)+':</strong> '+values.map(value=>esc(Number(value).toFixed(1))+'%').join(' · ')+'</p>').join('');
+      const items=(bundle.items||[]).map(item=>'<li data-kb-article="'+esc(item.id)+'"><h5>'+esc(item.title)+'<code>'+esc(item.id)+'</code></h5><p>'+esc(item.action)+'</p><details><summary>Why this applies</summary><p>'+esc(item.why)+'</p><p><strong>Evidence to collect:</strong> '+esc(item.collect)+'</p></details></li>').join('');
+      return '<section class="cpu-recommendations" aria-labelledby="cpu-recommendations-title">'+heading+
+        '<p class="recommendation-source">'+esc(knowledge.id)+' · '+esc(knowledge.title)+' · '+esc(knowledge.version)+'</p>'+
+        '<p>'+esc(bundle.summary)+'</p>'+(identityHtml?'<dl class="recommendation-evidence">'+identityHtml+'</dl>':'')+
+        (sampleHtml?'<div class="recommendation-samples">'+sampleHtml+'<p>'+esc(evidence.process_cpu_basis)+'</p></div>':'')+
+        '<p class="recommendation-source">'+esc(bundle.match_basis)+'</p><ol class="recommendation-list">'+items+'</ol>'+
+        '<div class="recommendation-verification"><h5>Verify after an approved change</h5><p>'+esc(bundle.verification)+'</p></div>'+
+        '<p class="recommendation-caution">'+esc(bundle.caution)+'</p></section>';
+    }
+    function renderApplicationHandoffDemo(runId,form){
+      clearTimeout(handoffDemoTimer);
+      if(!runId||activeAgentRunId!==runId)return;
+      const demo=document.createElement('section');demo.className='handoff-demo';demo.dataset.synthetic='true';demo.setAttribute('aria-label','Synthetic Application Team handoff');
+      demo.innerHTML='<header class="handoff-demo-head"><h4>Application Team handoff</h4><span class="handoff-demo-badge">Preview</span></header><p class="handoff-demo-notice">Simulation only. No email is sent and no external ticket is reassigned.</p><ol class="handoff-demo-steps"><li class="handoff-demo-step" data-step="email" data-state="pending"><span class="handoff-demo-marker" aria-hidden="true">1</span><div class="handoff-demo-copy"><strong>Preparing incident email...</strong><p>Incident details, CPU evidence, recommendations and handoff comments.</p></div></li><li class="handoff-demo-step" data-step="queue" data-state="pending"><span class="handoff-demo-marker" aria-hidden="true">2</span><div class="handoff-demo-copy"><strong>Manual queue transfer pending</strong><p>Application Team review.</p></div></li></ol><span class="handoff-demo-status" role="status" aria-live="polite" aria-atomic="true"></span>';
+      form.appendChild(demo);
+      if(!handoffDemoRuns.has(runId))handoffDemoRuns.set(runId,{startedAt:performance.now(),complete:false});
+      const playback=handoffDemoRuns.get(runId);
+      const email=demo.querySelector('[data-step="email"]');const queue=demo.querySelector('[data-step="queue"]');
+      const update=()=>{
+        if(activeAgentRunId!==runId||!demo.isConnected)return;
+        const elapsed=performance.now()-playback.startedAt;
+        const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const stage=playback.complete||reducedMotion||elapsed>=2400?2:(elapsed>=1200?1:0);
+        email.dataset.state=stage===0?'running':'done';queue.dataset.state=stage===2?'done':(stage===1?'running':'pending');
+        email.querySelector('strong').textContent=stage===0?'Sending incident email...':'Mail sent successfully with all incident details.';
+        queue.querySelector('strong').textContent=stage===2?'Ticket moved to the manual queue.':(stage===1?'Moving ticket to the manual queue...':'Manual queue transfer pending');
+        email.querySelector('.handoff-demo-marker').textContent=stage===0?'1':'✓';queue.querySelector('.handoff-demo-marker').textContent=stage===2?'✓':'2';
+        demo.dataset.state=stage===2?'complete':'running';
+        demo.querySelector('.handoff-demo-status').textContent=stage===2?'Demo complete. Both steps are simulated.':(stage===1?'Demo: email sent; moving ticket to manual queue.':'Demo: sending incident email.');
+        if(stage===2){playback.complete=true;handoffDemoTimer=null;}
+        else handoffDemoTimer=setTimeout(update,Math.max(0,(stage+1)*1200-elapsed));
+      };
+      update();
+    }
+    function renderManualHandoff(runId,data){
+      clearTimeout(handoffDemoTimer);
+      const wrap=$('decision-actions');wrap.replaceChildren();
+      const handoff=data.manual_handoff||{};
+      const processGroups=data.process_groups||handoff.recommendations?.evidence?.process_groups;
+      if(processGroups)renderApps(data.running_applications,processGroups);
+      const form=document.createElement('form');form.className='manual-handoff';
+      form.innerHTML='<h3>Manual-team review required</h3><p>Automated execution is disabled for this incident.</p>'+renderHandoffRecommendations(handoff.recommendations)+'<label for="handoff-comments">Handoff comments</label><textarea id="handoff-comments" name="comments" maxlength="2000" required></textarea><div class="handoff-save-row"><button type="submit" class="btn ghost">Save handoff comments</button><span class="handoff-status" role="status" aria-live="polite"></span></div>';
+      if(data.proposed_action?.blocked_by_process_owner===true)form.querySelector('h3').textContent='Application-team review required';
+      const comments=form.querySelector('textarea');
+      const save=form.querySelector('button');
+      const status=form.querySelector('.handoff-status');
+      comments.value=handoff.comments||handoff.reason||data.proposed_action?.selected_action||'Manual review required. Automated execution is disabled.';
+      status.textContent=handoff.recorded_at?'Comments saved for manual review.':'Handoff comments have not been saved.';
+      save.disabled=!runId;
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(activeAgentRunId!==runId||save.disabled)return;
+        if(!comments.value.trim()){comments.setCustomValidity('Enter handoff comments.');comments.reportValidity();return;}
+        comments.setCustomValidity('');save.disabled=true;status.className='handoff-status';status.textContent='Saving comments...';
+        try{
+          const response=await fetch('/api/incidents/'+encodeURIComponent(runId)+'/handoff/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCsrf()},body:JSON.stringify({comments:comments.value.trim()})});
+          const result=await response.json();
+          if(!response.ok)throw new Error(result.error||'Could not save handoff comments.');
+          if(activeAgentRunId!==runId)return;
+          status.className='handoff-status saved';status.textContent='Comments saved for manual review. No automated action was executed.';
+        }catch(error){if(activeAgentRunId===runId){status.className='handoff-status error';status.textContent=error.message;}}
+        finally{save.disabled=false;}
+      });
+      comments.addEventListener('input',()=>comments.setCustomValidity(''));
+      wrap.appendChild(form);
+      if(data.proposed_action?.blocked_by_process_owner===true)renderApplicationHandoffDemo(runId,form);
+    }
+    async function refreshIncidentControls(runId){
+      if(activeAgentRunId!==runId)return;
+      $('decision-actions').replaceChildren();
+      try{
+        const response=await fetch('/api/incidents/'+encodeURIComponent(runId)+'/handoff/',{headers:{'Accept':'application/json'}});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Could not refresh the incident state.');
+        if(activeAgentRunId!==runId)return;
+        if(requiresManualHandoff(data)){
+          renderManualHandoff(runId,data);
+          setSteps(['done','','','',''],'Manual review required','wait');
+          finishLiveConsole('waiting','Manual review required',data.manual_handoff?.reason||'Automated execution is disabled.');
+        }else if(canApproveIncident(data)){renderDecision(runId,data.proposed_action?.attempt||1);}
+      }catch(error){if(activeAgentRunId===runId)logLine('<b>State unavailable</b> '+esc(error.message));}
+    }
+
+    function renderWorkspace(data){
+      clearTimeout(handoffDemoTimer);
+      activeAgentRunId=data.agent_run_id||null;
+      $('decision-actions').replaceChildren();
+      $('workspace').classList.remove('hidden');
+      $('resolution-report').classList.add('hidden'); $('resolution-report').innerHTML='';
+      const inc = data.incident_number ? '<span class="pill inc">'+esc(data.incident_number)+'</span>' : '';
+      const risk = data.risk_assessment || {}; const rcls = 'risk-' + (risk.level || 'low');
+      const learning = (data.proposed_action && data.proposed_action.policy_learning) || {};
+      const pending = learning.pending_proposal || null;
+      $('classify').innerHTML = inc +
+        '<span class="pill metric">'+esc(data.metric)+'</span>' +
+        (data.skill ? '<span class="pill skill">'+esc(data.skill)+'</span>' : '') +
+        '<span class="pill '+rcls+'">'+esc((risk.level||'low').toUpperCase())+' risk</span>' +
+        (learning.effective_policy_version ? '<span class="pill learning">'+
+          (learning.learned_policy_active ? 'RL policy active' : 'Baseline policy')+
+          ' · '+esc(learning.effective_policy_version)+'</span>' : '') +
+        (pending ? '<span class="pill learning-pending">RL proposal pending · not applied</span>' : '');
+      renderSteps();
+      $('plan').innerHTML = fmt(data.answer);
+      renderRisk(risk); renderApps(data.running_applications,data.process_groups);
+      renderRecurrence((data.proposed_action||{}).recurring_cause_warning);
+      const attempt = (data.proposed_action && data.proposed_action.attempt) || 1;
+
+      if(requiresManualHandoff(data)){setSteps(['done','','','',''],'Manual review required','wait');renderManualHandoff(data.agent_run_id,data);return;}
+      if(data.agent_status === 'no_issue'){ V.noissue(attempt); $('decision-actions').innerHTML=''; return; }
+      if(data.agent_status === 'failed'){ V.failed(attempt); $('decision-actions').innerHTML=''; return; }
+      if(!canApproveIncident(data)){setSteps(['done','done','','',''],'Not awaiting approval','wait',attempt);return;}
+
+      V.awaiting(attempt);
+      renderDecision(data.agent_run_id, attempt);
+    }
+
+    function renderDecision(runId, attempt){
+      const wrap = $('decision-actions'); wrap.innerHTML='';
+      const approve = document.createElement('button'); approve.className='btn'; approve.textContent='Approve & execute';
+      const reject = document.createElement('button'); reject.className='btn reject'; reject.textContent='Reject';
+      wrap.append(approve, reject);
+      let attemptNo = attempt;
+      const handle = evt => {
+        if(activeAgentRunId!==runId)return;
+        updateExecutionConsole(evt,attemptNo);
+        if(evt.phase==='service_check'&&evt.status==='running'){ setSteps(['done','done','done','active',''],'Checking protected services','wait',attemptNo); logLine('<b>Service gate</b> — confirming protected services across three samples…'); }
+        else if(evt.phase==='service_check'&&evt.status==='done'){ V.acting(attemptNo); logLine('<b>Service gate</b> — protected services healthy.'); }
+        else if(evt.phase==='service_check'&&evt.status==='failed'){ setSteps(['done','done','done','bad',''],'Remediation blocked','bad',attemptNo); logLine('<b>Service gate</b> — remediation blocked; a protected service is missing.'); }
+        else if(evt.phase==='act'&&evt.status==='running'){ V.acting(attemptNo); logLine('<b>Act</b> — running remediation over SSH…'); }
+        else if(evt.phase==='act'&&evt.status==='done'){ setSteps(['done','done','done','done','active'],'Validating','wait',attemptNo); logLine('<b>Act</b> — action executed.'); }
+        else if(evt.phase==='validate'&&evt.status==='running'){ V.validating(attemptNo); logLine('<b>Validate</b> — sampling metric &amp; services…'); }
+        else if(evt.phase==='validate'&&evt.status==='done'){ setSteps(['done','done','done','done','done'],'Validated','wait',attemptNo); logLine('<b>Validate</b> — health restored.'); }
+        else if(evt.phase==='validate'&&evt.status==='failed'){ setSteps(['done','done','done','done','bad'],'Validation failed','wait',attemptNo); logLine('<b>Validate</b> — not yet healthy.'); }
+        else if(evt.phase==='final'){
+          attemptNo = evt.attempt || attemptNo;
+          if(requiresManualHandoff(evt)){
+            if(evt.answer)$('plan').innerHTML=fmt(evt.answer);
+            setSteps(['done','','','',''],'Manual review required','wait',attemptNo);
+            renderManualHandoff(runId,evt);
+            finishLiveConsole('waiting','Manual review required',evt.manual_handoff?.reason||evt.proposed_action?.selected_action||'Automated execution is disabled.');
+            logLine('<b>Manual review required.</b> Execution controls are disabled.');
+            return;
+          }
+          if(evt.status==='resolved'){ V.resolved(attemptNo); logLine('<b>Resolved</b>.'); if(evt.report_available&&evt.report_url) showResolutionReport(evt.report_url,evt.report_pdf_url); }
+          else if(evt.status==='escalated'){ V.escalated(attemptNo); logLine('<b>Escalated</b> to a human.'); }
+          else if(evt.status==='rejected'){ V.rejected(attemptNo); logLine('<b>Rejected</b>. No action executed.'); }
+          else if(evt.status==='failed'){ V.failed(attemptNo); logLine('<b>Blocked</b> by the protected-service safety gate.'); }
+          else { V.awaiting(attemptNo); logLine('<b>Fresh approval required</b> for attempt '+attemptNo+'.'); }
+          if(evt.answer) $('plan').innerHTML = fmt(evt.answer);
+          if(canApproveIncident(evt)){ approve.textContent='Approve attempt '+attemptNo; approve.disabled=false; reject.disabled=false; }
+          else { wrap.replaceChildren(); }
+        }
+        else if(evt.phase==='error'){logLine('<b>Error</b> '+esc(evt.error||''));finishLiveConsole('failed','Execution stopped',evt.error||'Review the incident state.');refreshIncidentControls(runId);}
+      };
+      [approve,reject].forEach(b => b.addEventListener('click', async () => {
+        if(activeAgentRunId!==runId)return;
+        approve.disabled=true; reject.disabled=true;
+        if(b===approve){ beginExecutionConsole(attemptNo); V.acting(attemptNo); logLine('Approved — executing…'); } else { logLine('Rejecting…'); }
+        try{
+          const resp = await fetch('/api/chatbot/agent/decision/stream/', {method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCsrf()},body:JSON.stringify({run_id:runId,decision:(b===approve?'approve':'reject')})});
+          if(!resp.ok || !resp.body) throw new Error('Decision failed ('+resp.status+')');
+          await consumeSse(resp,handle);
+        }catch(e){if(activeAgentRunId===runId){logLine('<b>Error</b> '+esc(e.message));finishLiveConsole('failed','Execution stopped',e.message);await refreshIncidentControls(runId);}}
+      }));
+    }
+
+    async function loadQueuedTicket(){
+      clearTimeout(linkedTicketTimer);
+      $('queue-ticket-context').classList.remove('hidden');
+      $('start-btn').disabled=true;
+      $('start-btn').closest('section').classList.add('hidden');
+      let keepWatching=false;
+      try{
+        const response=await fetch('/api/cpu-tickets/'+encodeURIComponent(linkedTicketId)+'/',{headers:{'Accept':'application/json'},credentials:'same-origin'});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Could not load this ticket.');
+        const ticket=data.ticket;const run=ticket.run;
+        $('queue-ticket-label').textContent=ticket.number+' / '+ticket.summary;
+        $('back-to-tickets').href='/tickets/#'+encodeURIComponent(ticket.ticket_id);
+        $('inc').value=ticket.number;$('summary').value=ticket.summary;
+        if(!linkedTicketStarted){
+          startLiveConsole(ticket.summary);linkedTicketStarted=true;
+          handleInvestigationEvent({phase:'classify',status:'done',metric:'cpu',hostname:ticket.hostname,skill:'CPU skill'});
+        }
+        if(!run){
+          keepWatching=ticket.status==='queued';
+          finishLiveConsole(keepWatching?'waiting':'failed',keepWatching?'Ticket queued':'Investigation stopped',ticket.failure_reason||(data.poller.online?'Waiting for CPU Agent capacity.':'The polling worker is offline. This ticket remains queued.'));
+          $('live-phase-label').textContent='Ticket queue';
+          $('live-eyebrow').textContent='Local ticket / '+ticket.number;
+          return;
+        }
+        activeAgentRunId=run.agent_run_id;
+        for(const note of ticket.work_notes||[]){
+          if(!note.event)continue;
+          const key=note.at+'|'+note.phase+'|'+note.message;
+          if(!linkedTicketEvents.has(key)){handleInvestigationEvent(note.event);linkedTicketEvents.add(key);}
+        }
+        if(run.agent_status==='running'){
+          keepWatching=true;
+          if(!linkedTicketRunning){startLiveClock();liveStartedAt=Date.parse(ticket.claimed_at)||Date.now();updateLiveClock();linkedTicketRunning=true;}
+          $('live-console').dataset.state='running';$('live-eyebrow').textContent='CPU Agent / '+ticket.number;
+          if(!data.poller.online)$('live-detail').textContent='Worker heartbeat is unavailable. Waiting for recovery; no ticket retriggered.';
+          return;
+        }
+        renderWorkspace(run);
+        if(requiresManualHandoff(run))finishLiveConsole('waiting','Application or manual review required',run.manual_handoff?.reason||'Review the recommendations below.');
+        else if(run.agent_status==='awaiting_approval')finishLiveConsole('waiting','Evidence ready for review','No remediation has run. Review and approve the proposed action below.');
+        else if(run.agent_status==='resolved'){
+          V.resolved(run.attempt);finishLiveConsole('resolved','Recovery verified','The result and resolution report are linked to this ticket.');
+          if(run.report_available)await showResolutionReport(run.report_url,run.report_pdf_url);
+        }else if(run.agent_status==='no_issue')finishLiveConsole('resolved','No sustained issue found','Live samples did not confirm a sustained CPU breach.');
+        else if(run.agent_status==='approved'){
+          keepWatching=true;V.acting(run.attempt);$('decision-actions').replaceChildren();
+          setLiveCopy('act','An approved action is already in progress.');
+        }else{finishLiveConsole('failed','Run stopped',ticket.failure_reason||'Review the recorded outcome below.');}
+      }catch(error){
+        $('queue-ticket-label').textContent=error.message;
+        $('decision-actions').replaceChildren();
+        if(linkedTicketStarted)finishLiveConsole('failed','Ticket unavailable',error.message);
+      }finally{if(keepWatching)linkedTicketTimer=setTimeout(loadQueuedTicket,5000);}
+    }
+
+    $('start-btn').addEventListener('click', startIncident);
+    $('summary').addEventListener('keydown', e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) startIncident(); });
+    if(linkedTicketId)loadQueuedTicket();
+    window.addEventListener('pagehide',()=>{clearTimeout(linkedTicketTimer);clearTimeout(handoffDemoTimer);clearInterval(liveClock);});
+  </script>
+</body>
+</html>

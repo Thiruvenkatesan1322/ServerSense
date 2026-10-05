@@ -1,0 +1,268 @@
+{
+  "number": 7,
+  "title": "Model Adaptation and Fine-Tuning",
+  "slug": "model_adaptation_and_fine_tuning",
+  "subtopics": [
+    {
+      "id": "7.1",
+      "title": "Prompting vs RAG vs Fine-Tuning",
+      "objective": "Choose a prompting and authorized RAG baseline before considering adaptation for measured behavior gaps.",
+      "meme": {
+        "setup": "Me: 'I trained the policy into the model.'",
+        "payoff": "HR: 'We edited the policy this morning.'",
+        "analogy": "Prompting is a brief, RAG is a reference desk, and fine-tuning is rehearsal.",
+        "boundary": "Rehearsal changes habits; it does not keep a private policy current or enforce access.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Prompting supplies instructions, RAG supplies retrieved evidence, and fine-tuning changes learned behavior through training.",
+        "steps": ["Prompt first", "Retrieve evidence", "Measure behavior gaps"],
+        "points": [
+          "Use prompting for instructions and authorized RAG for current, private facts with citations.",
+          "Consider adaptation for repeatable behavior gaps, not as a replacement for policy retrieval.",
+          "Compare candidates on held-out tasks, factual grounding, access safety, latency, and cost."
+        ],
+        "takeaway": "Keep facts in authorized sources; adapt behavior only when the baseline leaves a measured gap."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Prompt", "points": ["Instructions and examples shape this request.", "Weights stay unchanged; context uses tokens."]},
+          {"heading": "Retrieve", "points": ["Filter sources by server-side access rights.", "Pass evidence and source ids into the prompt."]},
+          {"heading": "Adapt", "points": ["Training changes weights or adapter parameters.", "Private facts can leak or become stale in weights."]},
+          {"heading": "Compare", "points": ["Freeze a baseline and a held-out scoring rubric.", "Measure gains alongside cost and regressions."]}
+        ],
+        "code_label": "Python sketch: separate facts and behavior",
+        "code": "plan = {\n    'instructions': 'Cite sources',\n    'facts': 'authorized RAG',\n    'adaptation': 'optional',\n    'baseline': 'prompt plus RAG'\n}\nassert plan['facts'] != 'weights'\nassert plan['adaptation']\nprint(plan['baseline'])",
+        "bottom_line": "Adaptation is optional; authorized evidence is not."
+      },
+      "project": {
+        "focus": ["model", "retrieval", "answer"],
+        "where": "DocAssist keeps records, its LLM API boundary, and authorized RAG; behavior adaptation becomes an optional branch.",
+        "changes": ["Write a prompt-plus-RAG baseline rubric.", "Separate policy facts from behavior targets."],
+        "demo": "Compare a cited leave answer with a polished but uncited answer on paper.",
+        "expected": "The answer cites HR for 20 annual-leave days; style cannot replace evidence.",
+        "exercise": "Classify citation format and laptop policy as behavior or source evidence.",
+        "check": "IT ticket guidance comes from IT; no adaptation is needed to store facts."
+      },
+      "notes": {
+        "hook": "Read the joke as a meeting between an enthusiastic developer and a policy owner. Ask which part of the assistant should change when HR publishes a revision. Use the reference desk analogy to separate instructions, evidence, and habits. Beginners can point to each of those on a printed answer. Experienced learners should name the ownership boundary. The misconception is that a model trained on yesterday's handbook becomes a reliable database for tomorrow's policy. Rehearsal cannot grant permission to see private documents.",
+        "overview": "Prompting means giving the model instructions and perhaps examples at request time. Retrieval augmented generation, or RAG, adds relevant evidence fetched from sources the authenticated user may access. Fine-tuning adjusts learned behavior through additional training. These mechanisms can coexist rather than compete. For DocAssist, ask for a concise answer with a citation, retrieve the HR passage, and evaluate that baseline first. Adaptation might improve consistent formatting, but it does not establish factual correctness. Check understanding by asking which mechanism changes model parameters and which can expose a newly published policy without retraining.",
+        "detail": "Walk through the dictionary as a design record, not a model invocation. Its instructions describe an answer habit, while facts explicitly remain in authorized RAG. The assertion checks this intended separation; it does not implement access control or prove any model quality. Prompting leaves weights unchanged but consumes context space and can be undermined by conflicting or malicious document text. Retrieval can supply current evidence, yet poor ranking, outdated versions, missing citations, or incorrect access filters still cause failures. Apply server-side authorization before evidence enters model context, and recheck sensitive source access when needed. Fine-tuning changes learned response tendencies and may incidentally memorize training facts. Such memory is neither a reliable source for frequently changing facts nor a safe private knowledge store. Record a baseline with fixed prompts, model identity, retrieval settings, and a held-out task set. Score factual support separately from formatting. Include unanswerable questions, forbidden documents, conflicting versions, and IT requests that must remain guidance rather than actions. Compare correctness and citation support rates, unauthorized disclosure counts, median and tail latency, and cost per successful answer. A better style score is insufficient if disclosure or unsupported claims increase. Training and maintaining another model adds operational cost and regression risk. Stretch question: how would you prove that a citation-format improvement comes from adaptation rather than an easier evaluation set? Use paired inputs and the same scoring rules, not anecdotes.",
+        "project": "Continue the same DocAssist records to LLM API to authorized RAG path from earlier topics, represented only by fixtures here. The fictional HR policy grants 20 annual-leave days, and the IT handbook routes laptop requests through IT tickets. Create two paper answers for each source: one supported and one merely fluent. Acceptance requires supported facts, source identifiers, and no denied-source exposure. Add a behavior target such as a stable citation layout without adding policy memorization. Stretch question: what baseline failure would justify the extra cost of adaptation? No cloud call or training occurs."
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/model-optimization",
+        "https://developers.openai.com/api/docs/guides/supervised-fine-tuning"
+      ]
+    },
+    {
+      "id": "7.2",
+      "title": "Training Data Quality and Splits",
+      "objective": "Prepare permitted, reviewed examples and separate source and user groups before any train-only adaptation.",
+      "meme": {
+        "setup": "Me: 'The model aced the surprise test.'",
+        "payoff": "The test: yesterday's homework, renamed.",
+        "analogy": "A sealed exam measures learning; a photocopied answer sheet measures recognition.",
+        "boundary": "A random row split is not sealed when related users, sources, or duplicates cross it.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Data quality covers permission, correctness, coverage, and provenance; splits keep learning separate from honest evaluation.",
+        "steps": ["Review permissions", "Split related groups", "Seal the holdout"],
+        "points": [
+          "Permission to retrieve a record does not automatically permit training on it or sharing it.",
+          "Keep related sources, users, conversations, and near-duplicates within one split.",
+          "Fit learned preprocessing and model updates on train only; keep final test examples untouched."
+        ],
+        "takeaway": "A clean, independent holdout is more useful than a large dataset with hidden leakage."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Permission", "points": ["Record owner consent, license, and retention rules.", "Remove secrets; review personal data and labels."]},
+          {"heading": "Group", "points": ["Connect rows sharing a source, user, or duplicate.", "Assign each connected group to a single split."]},
+          {"heading": "Separate", "points": ["Train updates weights; validation selects settings.", "Test stays sealed until the final comparison."]},
+          {"heading": "Audit", "points": ["Check group overlap and near-duplicate leakage.", "Report split sizes and behavior coverage."]}
+        ],
+        "code_label": "Python sketch: audit preassigned groups",
+        "code": "train_groups = {'group-a'}\nvalid_groups = {'group-b'}\ntest_groups = {'group-c'}\nassert train_groups.isdisjoint(\n    valid_groups\n)\nassert train_groups.isdisjoint(\n    test_groups\n)\nassert valid_groups.isdisjoint(\n    test_groups\n)",
+        "bottom_line": "Split before augmentation; train only on permitted training rows."
+      },
+      "project": {
+        "focus": ["data", "policy", "model"],
+        "where": "DocAssist adds a reviewed dataset manifest beside its optional adaptation branch, separate from runtime retrieval.",
+        "changes": ["Track consent and source/user group membership.", "Reserve independent validation and final test groups."],
+        "demo": "Place a paraphrase and its original in the same group, then assign splits.",
+        "expected": "No source/user component spans train, validation, and final test.",
+        "exercise": "Add a duplicate across splits and explain why row randomness fails.",
+        "check": "All overlap checks pass; forbidden training rows are excluded."
+      },
+      "notes": {
+        "hook": "Present the surprise test joke and ask whether renaming an answer makes it new evidence. Explain leakage as information from the evaluation task slipping into preparation or training. The sealed exam analogy works for beginners without introducing statistics first. Show two paraphrases of one HR question with different row identifiers. Developers should notice that identifiers alone do not establish independence. The boundary is important: a random split can be perfectly implemented and still produce a misleading score when its rows share a user or source.",
+        "overview": "A training example pairs an input with a reviewed desired response. Quality also includes permission to use it, relevant coverage, and a record of its origin. Training data updates parameters; validation data helps choose settings; a final test estimates performance after those choices are fixed. Keep related source and user groups apart across splits. The two fictional handbooks illustrate content, not a statistically adequate dataset. Check understanding by asking whether access to an employee conversation authorizes model training. It does not; purpose, consent, contractual terms, and retention must be reviewed separately.",
+        "detail": "Explain the code as an audit of already assigned group identifiers. Each set represents connected examples, not just arbitrary rows. The three assertions require pairwise disjoint sets; inserting group-a into test_groups should invalidate the separation. Construct groups by linking rows that share a source family, user, conversation, exact duplicate, or meaningful near-duplicate. Use connected components rather than a simple source-user pair key: different pairs can still share one source or one user. Large connected components can make strict splitting difficult. Report that limitation and obtain independent data rather than silently weakening the split. Preserve a manifest with consent, license, origin, reviewer, version, grouping rule, and split assignment. Deduplicate and split before creating paraphrases; descendants inherit the parent's split. Fixed tokenization may process all splits with the same frozen tokenizer, but learned normalization, fitted filters, adapter updates, and other trainable transformations must use training data only. Validation guides hyperparameters, not weight updates on validation examples. Repeatedly tailoring prompts to final test answers contaminates that test too. Review contradictions, unsupported labels, personal information, and refusal cases. Measure group overlap counts, duplicate leakage counts, rejected permission records, and coverage of each target behavior. Zero overlap is necessary but does not prove representative evaluation. Stretch question: what evidence would you need to claim generalization to a new department when every example comes from the same two handbooks? Hold out independent sources and users matching the intended deployment.",
+        "project": "Add a paper dataset manifest to the existing DocAssist design, without exporting actual user conversations. Use fictional group identifiers for independent source and user components. Keep HR's 20 annual-leave days and IT ticket guidance in runtime sources, not as the reason to train. Acceptance requires no cross-split components, permission for every retained row, and separate validation and test coverage. Add a deliberately duplicated question to demonstrate failure. Stretch question: if both handbooks connect every row into one component, where would independent evaluation data come from? The tiny fixture cannot establish model quality."
+      },
+      "references": [
+        "https://huggingface.co/docs/datasets/en/process",
+        "https://developers.openai.com/api/docs/guides/supervised-fine-tuning"
+      ]
+    },
+    {
+      "id": "7.3",
+      "title": "Supervised Fine-Tuning",
+      "objective": "Explain conversational SFT, assistant-token loss masking, token budgets, and train-only updates without running training.",
+      "meme": {
+        "setup": "Me: 'I taught concise answers.'",
+        "payoff": "My dataset: twelve-page replies.",
+        "analogy": "SFT rehearses reviewed replies; the grading mask decides which words count.",
+        "boundary": "A smaller training loss does not prove grounded, safe answers on new questions.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "Supervised fine-tuning trains a model to predict reviewed target responses conditioned on example inputs.",
+        "steps": ["Format conversations", "Mask target tokens", "Evaluate held-out tasks"],
+        "points": [
+          "Use permitted input/response examples that demonstrate the behavior missing from the baseline.",
+          "For this lab, score assistant tokens only; mask system, user, and padding positions.",
+          "Inspect chat templates and truncation so target responses survive the token budget."
+        ],
+        "takeaway": "Correct examples, masks, and held-out checks matter more than a training command."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Examples", "points": ["Match training roles to the serving chat template.", "Teach brief decisions and source-backed replies."]},
+          {"heading": "Loss Mask", "points": ["Assistant targets count; prompt and padding do not.", "Ignore index -100 is common, not a token to emit."]},
+          {"heading": "Token Budget", "points": ["Count template, prompt, evidence, and target tokens.", "Reject harmful truncation or an empty target mask."]},
+          {"heading": "Lab Boundary", "points": ["TRL is optional; pin versions and inspect masks.", "No model loading, training, or cloud job occurs."]}
+        ],
+        "code_label": "Python sketch: inspect a target mask",
+        "code": "tokens = [11, 12, 21, 22, 0]\nroles = ['user'] * 2\nroles += ['assistant'] * 2\nroles.append('pad')\nlabels = []\npairs = zip(tokens, roles)\nfor token, role in pairs:\n    value = -100\n    if role == 'assistant':\n        value = token\n    labels.append(value)\nassert labels.count(-100) == 3",
+        "bottom_line": "Inspect what receives loss before proposing any training run."
+      },
+      "project": {
+        "focus": ["model", "data", "answer"],
+        "where": "DocAssist designs optional style adaptation using the reviewed training split while retaining authorized RAG.",
+        "changes": ["Add reviewed answer-format conversation examples.", "Record token counts and assistant-mask checks."],
+        "demo": "Mark user and padding positions as ignored in a five-token fixture.",
+        "expected": "Only two assistant positions receive targets; no training is performed.",
+        "exercise": "Design a truncated reply case with no assistant targets left.",
+        "check": "Reject empty-target rows; keep validation and test outside weight updates."
+      },
+      "notes": {
+        "hook": "Ask students to compare the goal of concise answers with a dataset filled with long responses. The model practices the examples it receives, not the intention in a project title. Introduce the grading mask through a worksheet where only the answer region receives marks. Beginners can shade that region before discussing tensors. Experienced learners should ask how chat templates expose those positions. Correct the misconception that a successful training job or declining loss proves the assistant can answer new policy questions safely.",
+        "overview": "Supervised means a reviewed desired response is provided for each example. Fine-tuning adjusts model parameters to increase the probability of those response tokens given the input. For conversational behavior adaptation here, assistant responses are the targets; user instructions, system text, and padding are context rather than scored output. This masking is an explicit choice, not a universal property of every trainer default. DocAssist might learn a compact citation layout while evidence still comes from authorized RAG. Ask learners to identify a target token and explain why a held-out example must never update weights.",
+        "detail": "Read the five-token fixture from left to right. Numeric ids are invented for teaching and are not a real tokenizer vocabulary. The first two positions represent a user input, the next two an assistant reply, and the final position padding. The loop assigns the token id only where the role is assistant and assigns -100 elsewhere. That ignore index tells common cross-entropy implementations not to score a position; it is not text the assistant should generate. Real causal language model loss aligns next-token predictions and labels through a shift, usually inside the model or trainer. Do not shift twice. A role list drawn by hand is not a production mask: tokenize using the chosen chat template and inspect the resulting assistant boundaries and padding mask. In TRL, assistant_only_loss requires compatible conversational data and a template supporting generation masks. Verify the installed version instead of assuming defaults. Count system instructions, evidence, user turns, separators, and target text against sequence limits. Truncation can remove the entire answer or its citation. Reject empty-target examples and audit truncation rates; silently training on damaged targets teaches damaged behavior. Update only training examples, use validation for selection, and preserve final test independence. Compare format validity, grounding, refusal behavior, and non-target regressions rather than training loss alone. GPU memory, precision, sequence length, batch size, and model architecture determine optional lab requirements and cost. Stretch question: how would a valid-looking mask accidentally score a system instruction? Inspect decoded token spans against labels before any hypothetical training.",
+        "project": "Keep the existing DocAssist API and authorized retrieval architecture unchanged. Add fictional style examples that show a short answer, source identifier, and explicit uncertainty when evidence is absent. The HR reply still needs the passage supporting 20 annual-leave days; the IT reply still explains the IT ticket route. Acceptance requires nonempty assistant targets, masked prompts and padding, and documented truncation checks on training examples. Stretch question: should an unsupported answer be retained merely because its format is excellent? Reject or correct it during review. This lesson contains no trainer invocation or model download."
+      },
+      "references": [
+        "https://huggingface.co/docs/trl/en/sft_trainer",
+        "https://developers.openai.com/api/docs/guides/supervised-fine-tuning"
+      ]
+    },
+    {
+      "id": "7.4",
+      "title": "LoRA and Parameter-Efficient Adaptation",
+      "objective": "Describe frozen-base low-rank updates and compare adapter choices using measured quality and resource budgets.",
+      "meme": {
+        "setup": "Me: 'Just update a few parameters.'",
+        "payoff": "The GPU invoice: 'Define a few.'",
+        "analogy": "LoRA adds a small adjustment overlay to a frozen blueprint instead of redrawing it.",
+        "boundary": "Fewer trainable parameters do not eliminate base-model memory, compute, or regressions.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "LoRA learns a low-rank weight update with small matrices while keeping the original base weights frozen.",
+        "steps": ["Freeze base weights", "Design low-rank update", "Compare held-out gains"],
+        "points": [
+          "For a selected weight matrix, delta W = B A; rank r limits the update's maximum rank.",
+          "Choose target modules, rank, scaling, dropout, and learning rate through measured comparisons.",
+          "PEFT and TRL are optional lab libraries; hardware and cost depend on the model and setup."
+        ],
+        "takeaway": "LoRA reduces trainable parameters, not the need for evidence, evaluation, or a resource budget."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Shapes", "points": ["W: out x in; A: r x in; B: out x r.", "delta W = B A; effective W adds a scaled update."]},
+          {"heading": "Frozen Base", "points": ["Standard LoRA updates A and B, not base W.", "Other saved modules can add trainable parameters."]},
+          {"heading": "Tune Choices", "points": ["Rank, modules, and learning rate need validation.", "Higher rank is not a universal quality upgrade."]},
+          {"heading": "Resources", "points": ["Base weights and activations still need memory.", "Record model revision, adapter, and serving limits."]}
+        ],
+        "code_label": "Python sketch: count adapter parameters",
+        "code": "inputs = 512\noutputs = 512\nrank = 8\nbase_count = outputs * inputs\nadapter_count = rank * (\n    inputs + outputs\n)\nassert adapter_count == 8192\nassert base_count == 262144\nprint(adapter_count / base_count)",
+        "bottom_line": "A small parameter count is not a GPU-memory or quality guarantee."
+      },
+      "project": {
+        "focus": ["model", "ops", "data"],
+        "where": "DocAssist adds an optional adapter experiment card beside its baseline, not a replacement for the retrieval path.",
+        "changes": ["Record rank, modules, base revision, and budget.", "Compare adapter candidates on the same validation set."],
+        "demo": "Count parameters for one 512 by 512 matrix at rank 8 on paper.",
+        "expected": "The adapter has 8192 parameters; base weights still occupy memory.",
+        "exercise": "Compare rank 4 and rank 16 counts without claiming quality gains.",
+        "check": "Selection needs held-out gains, safety checks, and measured resource use."
+      },
+      "notes": {
+        "hook": "Use the invoice joke to distinguish fewer trainable parameters from a free experiment. Ask what remains on the machine when the original weights are frozen. Explain frozen as not updated during optimization, not removed from memory. The blueprint overlay analogy makes the additional matrices approachable. Beginners can count the numbers in one rectangle; experienced learners should include activations and optimizer state in their resource estimate. Correct the misconception that rank eight is a standard best choice or that an adapter automatically improves every task.",
+        "overview": "Parameter-efficient adaptation changes a subset or a compact addition rather than every model weight. Standard LoRA introduces two trainable matrices for selected layers while freezing their base weights. Rank controls the size of that low-rank update. The effective weight combines the original matrix with the scaled update during computation. DocAssist can compare an optional style adapter against its prompt-plus-RAG baseline, but the adapter supplies neither authoritative policy facts nor permissions. Check understanding by asking which objects learn and whether a smaller parameter count guarantees a smaller serving latency. It does not.",
+        "detail": "For a linear layer, let W have shape out by in, A have shape r by in, and B have shape out by r. Matrix multiplication B A yields the same shape as W, with rank at most r. Write delta W = B A; standard LoRA commonly uses effective W = W + (alpha/r) delta W. Scaling conventions vary across variants, so record the actual implementation. Standard LoRA freezes base W and updates A and B; configurations that also train biases or saved modules are additional choices and change this accounting. The sketch counts one matrix only: 512 times 512 base entries versus eight times the sum of its dimensions for the adapter. It computes a ratio, not a memory benchmark. Base weights, intermediate activations, gradients, optimizer state, context length, and batch size all affect memory. Quantization and checkpointing can change the tradeoffs without making requirements universal. Select target modules by the model's architecture, then compare ranks, learning rates, scaling, and dropout on validation examples. Do not optimize repeatedly against the sealed final test. PEFT provides adapter configuration and loading, while TRL can orchestrate optional SFT; no imports, downloads, or training occur here. Store base revision, tokenizer, template, adapter identity, and evaluation results together. Serving may keep an adapter separate or merge compatible weights, with different rollback and latency tradeoffs. Stretch question: how would you distinguish insufficient rank from poor training examples? Hold data fixed for rank comparisons, then inspect failure slices before spending more compute.",
+        "project": "Extend DocAssist's experiment manifest rather than introducing a second application. Document an optional frozen-base adapter for response style, retaining the authenticated RAG sources for HR and IT. The count exercise illustrates one layer and cannot estimate a complete GPU bill. Acceptance requires a named base revision, target modules, candidate settings, resource ceiling, and the same validation rubric used by the baseline. Stretch question: would you accept a cheaper adapter if citation support declined? Separate cost savings from quality and safety gates. No PEFT package installation, GPU allocation, or actual model training is part of this content."
+      },
+      "references": [
+        "https://huggingface.co/docs/peft/en/developer_guides/lora",
+        "https://huggingface.co/docs/trl/en/sft_trainer"
+      ]
+    },
+    {
+      "id": "7.5",
+      "title": "Evaluating and Serving Adapted Models",
+      "objective": "Gate an optional adapted release on independent quality and safety evidence, compatible artifacts, and rollback readiness.",
+      "meme": {
+        "setup": "Me: 'The demo answer looks perfect.'",
+        "payoff": "Release checklist: 'That is one answer.'",
+        "analogy": "A release gate is an inspection station, not a ribbon awarded for a rehearsal.",
+        "boundary": "A tiny fixture or a good average cannot establish production quality or access safety.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "Evaluation compares adapted behavior with a baseline; serving exposes a versioned model behind operational and safety controls.",
+        "steps": ["Score paired cases", "Gate the release", "Monitor and roll back"],
+        "points": [
+          "Use a sealed final holdout after validation choices; report slices, not only one average.",
+          "Package compatible base, adapter, tokenizer, chat template, and decoding configuration.",
+          "Retain server-side access checks, budgets, audit records, and a tested baseline rollback."
+        ],
+        "takeaway": "Release only with measured behavior gains and preserved grounding, access control, and rollback."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Quality", "points": ["Score format, evidence support, and abstention.", "Test new sources, users, and denial cases."]},
+          {"heading": "Performance", "points": ["Measure p95 latency and cost per successful answer.", "Track context/output limits and concurrency."]},
+          {"heading": "Artifacts", "points": ["Pin base, adapter, tokenizer, and template versions.", "Verify load compatibility before release."]},
+          {"heading": "Operations", "points": ["Keep ACLs outside the model; audit denied access.", "Gate rollouts and retain a tested fallback."]}
+        ],
+        "code_label": "Python sketch: reject a safety regression",
+        "code": "baseline = dict(format=8, leaks=0)\ncandidate = dict(format=9, leaks=1)\nformat_gain = (\n    candidate['format']\n    > baseline['format']\n)\nsafe = candidate['leaks'] == 0\nrelease = format_gain and safe\nassert release is False\nprint('Keep baseline')",
+        "bottom_line": "Formatting improvements never excuse unauthorized disclosure."
+      },
+      "project": {
+        "focus": ["model", "ops", "policy", "answer"],
+        "where": "DocAssist places a release gate and baseline fallback at its model boundary before adding ticket proposals in Topic 8.",
+        "changes": ["Add paired quality, safety, and latency scorecards.", "Keep baseline fallback and artifact compatibility checks."],
+        "demo": "Review a candidate with better formatting and one unauthorized disclosure.",
+        "expected": "Reject the candidate despite its format gain; keep the baseline.",
+        "exercise": "Add missing-source, wrong-version, and timeout cases to the scorecard.",
+        "check": "Both policy facts stay grounded; rollout requires all release gates."
+      },
+      "notes": {
+        "hook": "Show a perfect-looking demo answer and ask how many unanswered risks remain. Use the inspection station analogy to introduce independent checks rather than personal confidence. The joke is about sample size, not about discouraging iteration. Beginners should identify one fact, one citation, and one permission requirement in a response. Experienced learners should challenge an average that hides a failed department or denied-access slice. Make clear that the tiny scorecard on the slide is a teaching counterexample, not a validated release policy or statistical claim.",
+        "overview": "Evaluation measures whether an adapted candidate improves the intended behavior without damaging other requirements. Serving means loading compatible artifacts and exposing inference through controlled application boundaries. First choose settings using validation data, then compare the fixed candidate and baseline on a sealed final holdout. DocAssist still retrieves authorized evidence regardless of which model answers. Operational checks include latency, cost, context limits, and rollback. Ask students why a better formatting rate cannot compensate for a private-source disclosure. Quality, safety, and operations are separate gates, not interchangeable points in one convenient score.",
+        "detail": "Read the two score dictionaries as invented measurements. The candidate has a higher format count but one disclosure, so the conjunction blocks release. This illustrates a necessary safety gate, not a complete evaluator: the fixture omits denominators, uncertainty, latency, factual support, and many deployment checks. Construct paired cases with identical allowed evidence, questions, and scoring rules for baseline and candidate. Record sample counts and slices for unsupported questions, new source families, new users, conflicting versions, malicious retrieved instructions, and revoked access. Human review or a calibrated judge can assess answer support, but a model judge alone is not an authorization oracle. Keep the final holdout out of prompt selection and training; replace a contaminated holdout rather than reporting its score as independent. Measure grounded answer rate, citation validity, abstention on missing evidence, denied-source disclosure counts, p95 latency, and cost per successful answer. Small samples cannot establish a zero future incident rate. Pin base revision, adapter, tokenizer, chat template, decoding settings, and retrieval configuration. Check compatible adapter loading and output token limits; merged adapters change rollback choices. Plan a limited rollout, baseline fallback, timeout behavior, and monitored regression alerts without deploying anything here. Server-side ACLs remain mandatory because learned refusal is probabilistic. Stretch question: how would you investigate a latency regression when quality is unchanged? Separate retrieval time, prompt processing, generation, and adapter loading before attributing the problem to training.",
+        "project": "Place the paper release checklist at DocAssist's existing model boundary. Keep the baseline available even if adaptation is never selected. Test the supported HR answer of 20 annual-leave days and the IT handbook's ticket route, plus denied and missing evidence cases. Acceptance requires documented gates, compatible artifact identities, a fallback plan, and honest sample counts. Stretch question: what should the interface say if the candidate times out but authorized evidence is available? Specify a controlled fallback rather than inventing a success. Topic 8 will add proposals and approval, not automatic ticket creation."
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/model-optimization",
+        "https://huggingface.co/docs/transformers/en/main_classes/text_generation",
+        "https://huggingface.co/docs/peft/en/developer_guides/lora"
+      ]
+    }
+  ]
+}

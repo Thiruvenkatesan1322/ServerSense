@@ -1,0 +1,271 @@
+{
+  "number": 10,
+  "title": "Deployment and LLMOps",
+  "slug": "deployment_and_llmops",
+  "subtopics": [
+    {
+      "id": "10.1",
+      "title": "Serving APIs and Container Packaging",
+      "objective": "Specify an authenticated serving contract and reproducible non-root container package without building or running services.",
+      "meme": {
+        "setup": "Developer: 'It works in my notebook.'",
+        "payoff": "Service: 'Which notebook handles the next hundred requests?'",
+        "analogy": "A recipe becomes a kitchen service only when packaging, limits, and operating rules are defined.",
+        "boundary": "A container packages a process; it does not automatically provide secure, reliable serving.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Serving exposes a bounded application contract; a container packages its runtime and dependencies reproducibly.",
+        "steps": ["Define API contract", "Pin runtime package", "Check health and limits"],
+        "points": [
+          "Validate requests, authenticate users, enforce policy, and bound timeout and concurrency.",
+          "Use pinned dependencies and base-image digests, a non-root runtime, and no secrets in the image.",
+          "Separate liveness from readiness; design graceful shutdown and persistent state outside the process."
+        ],
+        "takeaway": "A serving package must preserve the same evidence, authorization, and approval contract."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Contract", "points": ["Define input schema, auth, output, and safe errors.", "Keep answer proposals separate from action commits."]},
+          {"heading": "Package", "points": ["Pin dependencies and base-image digests; review updates.", "Run non-root; exclude secrets and private documents."]},
+          {"heading": "Limits", "points": ["Bound concurrency, timeouts, retries, and payload size.", "Cancel abandoned work; drain requests at shutdown."]},
+          {"heading": "Health", "points": ["Liveness: running; readiness: able to accept work.", "Probe dependencies cheaply without live model calls."]}
+        ],
+        "code_label": "Python fixture: serving package checklist",
+        "code": "package = {\n    'nonroot': True,\n    'deps_pinned': True,\n    'base_digest': True,\n    'image_secrets': False,\n    'ready_probe': True\n}\nassert package['nonroot']\nassert package['deps_pinned']\nassert not package['image_secrets']",
+        "bottom_line": "Package reproducibly; operate with explicit limits and trusted gates."
+      },
+      "project": {
+        "focus": ["api", "ops", "policy", "tools"],
+        "where": "DocAssist's evaluated, guarded workflow gains an API contract and a classroom container-package checklist.",
+        "changes": ["Specify authenticated answer and approval endpoints apart.", "Describe pinned, non-root packaging and bounded serving."],
+        "demo": "Review request, readiness, timeout, and shutdown fixtures on paper.",
+        "expected": "Answering cannot bypass policy or commit a laptop ticket.",
+        "exercise": "Add a safe dependency-outage response and readiness outcome.",
+        "check": "No secrets in package; denied or timed-out work has no side effect."
+      },
+      "notes": {
+        "hook": "Read the notebook joke and ask what changes when several students request answers at once. Use the kitchen-service analogy to distinguish a successful local experiment from an operating contract. Beginners name the input and output. Intermediate learners identify authentication, timeouts, and health checks. Developers explain reproducible packaging and concurrency limits. The checklist is a fictional declaration, not inspection evidence from a built image. State clearly that this course activity neither starts an API nor builds or runs a container.",
+        "overview": "Define an API as an agreed request and response interface, an image as a packaged filesystem and runtime definition, and a container as an instance running from that image. Serving adds operating responsibilities beyond inference. Beginners follow one authenticated question. Intermediate learners describe invalid input and dependency failure responses. Developers decide worker counts, cancellation, and shutdown behavior. Separate question answering from ticket commitment so model generation cannot accidentally create an action. Packaging changes where code runs, not who is authorized to retrieve evidence or approve an operation.",
+        "detail": "Specify request schema, authentication, tenant resolution, payload limits, response fields, citations, proposal identifiers, and safe error responses before choosing a hosting platform. Answer requests read only authorized evidence; commit requests separately validate server policy and explicit authenticated human approval. Bound concurrency and queue length so a traffic burst cannot exhaust memory or provider quota. Use timeouts, cancellation, and limited retries with backoff for transient read failures; never retry side effects blindly. A durable approved-operation ledger handles action deduplication. Package a minimal supported runtime with exact dependency versions and a pinned base-image digest. Keep a scheduled review process because pinning also prevents automatic security updates. Use non-root execution, restricted filesystem permissions, and external persistent state. Exclude credentials, private sources, local environments, and unnecessary build tools; secrets removed in a later image layer may still exist in earlier layers. Review build context and image layers, not only the current filesystem. Liveness checks whether the process is functioning; readiness checks whether it can accept useful work with required configuration and dependencies. Use bounded inexpensive probes, not paid model generation on every health request. Graceful shutdown stops new work and drains or cancels in-flight requests. Workers can duplicate memory, so capacity must be tested rather than guessed. The Python dictionary represents classroom requirements only. Acceptance requires invalid-input, outage, limit, and shutdown fixtures plus a reproducible non-root package specification. Developer stretch: how would streaming cancellation and a process crash interact with a pending approved operation?",
+        "project": "Carry Topic 9's frozen evaluation contract, authorized retrieval, and approval gate into an API design for DocAssist. Sketch separate answer, approval-record, and commit boundaries with synthetic request and failure fixtures. The HR policy still grants 20 annual-leave days, and a laptop request still needs an approved IT ticket. The model proposes arguments only; current server policy and explicit authenticated human approval precede ticket creation. Add a packaging checklist with pinned dependencies, non-root runtime, and no image secrets. Acceptance is a reviewed design with safe outage behavior, not a deployed application. No build command, container, or real API is executed."
+      },
+      "references": [
+        "https://fastapi.tiangolo.com/deployment/concepts/",
+        "https://docs.docker.com/build/building/best-practices/"
+      ]
+    },
+    {
+      "id": "10.2",
+      "title": "Cloud Deployment, Identity, and Secrets",
+      "objective": "Design a cloud hosting boundary with managed identity, least privilege, external secrets, health checks, and a rollback plan.",
+      "meme": {
+        "setup": "Configuration: 'Put the key beside the prompt.'",
+        "payoff": "Reviewer: 'Put authority outside the model.'",
+        "analogy": "A staff badge grants specific access; a room label does not unlock every door.",
+        "boundary": "Managed identity authenticates a workload; role assignments and application policy still determine access.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Cloud deployment hosts the application; workload identity and secret management control its access to dependencies.",
+        "steps": ["Map service boundaries", "Grant minimal access", "Plan health and rollback"],
+        "points": [
+          "Use managed identity where supported; scope dependency roles to the minimum required resources.",
+          "Keep remaining secrets in an approved secret store, outside images, prompts, source, and logs.",
+          "Require encrypted transport, controlled network paths, readiness checks, and reversible rollout."
+        ],
+        "takeaway": "Workload credentials do not replace user authorization or explicit human action approval."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Host", "points": ["Choose a managed host for the reviewed runtime needs.", "Keep data, policy, and tool boundaries explicit."]},
+          {"heading": "Identity", "points": ["Managed identity avoids embedded workload secrets.", "Grant narrow roles; validate user identity separately."]},
+          {"heading": "Secrets", "points": ["Use an approved vault for unavoidable credentials.", "Rotate and revoke; never send secrets to the LLM."]},
+          {"heading": "Recovery", "points": ["Verify network, dependency access, and readiness.", "Rehearse rollback of a compatible release bundle."]}
+        ],
+        "code_label": "Python fixture: cloud boundary plan",
+        "code": "plan = {\n    'workload': 'managed_identity',\n    'scope': 'approved_docs_read',\n    'secret_store': 'vault',\n    'tls': True,\n    'ready_gate': True,\n    'rollback': 'bundle-v1'\n}\nassert plan['tls']\nassert plan['ready_gate']",
+        "bottom_line": "Design cloud authority without provisioning resources or exposing secrets."
+      },
+      "project": {
+        "focus": ["ops", "api", "data", "policy", "tools"],
+        "where": "DocAssist's serving design gains a cloud boundary map with separate workload and authenticated-user authority.",
+        "changes": ["Assign narrow identity scopes and external secret storage.", "Specify readiness, outage handling, and rollback paths."],
+        "demo": "Trace a hypothetical workload identity and a separate user request.",
+        "expected": "Read access does not imply ticket authority or human approval.",
+        "exercise": "Describe a denied vault read and safe application behavior.",
+        "check": "No credentials in image, prompt, or log; rollback remains compatible."
+      },
+      "notes": {
+        "hook": "Present the configuration joke as a review conversation, then ask why the model should never need a secret to explain the leave policy. Use the badge analogy to distinguish identity from permission. Beginners name the workload and the human user as separate actors. Intermediate learners identify which dependency each actor needs. Developers scope roles and network paths. Stress that an attractive cloud diagram is a proposal, not evidence of deployment. This activity creates no Azure resource and incurs no cloud spend.",
+        "overview": "Define workload identity as the identity of a running service rather than a person. Managed identity lets supported cloud resources obtain credentials through the platform instead of embedding a long-lived key. Least privilege means granting only required operations on required resources. A vault stores remaining secrets under explicit access rules. Beginners trace who reads a policy. Intermediate learners separate workload authentication from user authorization. Developers plan rotation, revocation, and readiness. Explain that managed identity support varies by dependency, and that a service identity's broad access must never leak into a user's narrower retrieval scope.",
+        "detail": "Choose hosting based on runtime support, scaling needs, dependency connectivity, region and data requirements, and operational ownership rather than a vendor name alone. A managed container or application host may reduce process-management work, but the team still owns configuration, access rules, and failure behavior. Use a managed identity for dependencies supporting platform authentication. System-assigned identity follows its resource lifecycle; user-assigned identity has an independent lifecycle and can be shared deliberately. Grant only needed dependency operations at the narrowest practical resource scope and review permissions periodically. Authenticate end users separately, validate token issuer, audience, and expiry, and derive trusted tenant context. Workload access to a source store never means every user can retrieve every document. Store unavoidable credentials in an approved vault with narrow read permissions, rotation and revocation plans. Keep credentials out of source, images, prompts, exceptions, and telemetry; model access to evidence does not require access to secrets. Require encrypted transport and reviewed inbound and outbound network paths, including dependencies. Validate readiness before routing traffic, and fail closed if policy or authorization dependencies are unavailable. Retain a compatible previous release bundle and rehearse traffic rollback; account for data migrations and index compatibility, not just the image tag. The sample describes fictional design properties without obtaining tokens or calling Azure. Acceptance includes denied dependency access, no secret exposure, useful health checks, and a documented rollback path. Developer stretch: how would permission revocation, vault rotation, or a region-specific dependency outage affect in-flight requests?",
+        "project": "Extend the serving checklist with a hypothetical cloud map for DocAssist, using a managed workload identity for supported reads and an approved vault for any unavoidable credential. Keep synthetic user authentication and tenant authorization as distinct checks. The model reads authorized HR or IT evidence and proposes arguments, while server policy plus explicit authenticated human approval still controls ticket creation. Trace a denied vault read and a policy-service outage into safe failure responses. Acceptance requires scoped roles, no credential exposure, readiness gates, and a compatible rollback design. The diagram and fixtures are classroom plans only; nothing is provisioned or deployed."
+      },
+      "references": [
+        "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview",
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/basic-concepts",
+        "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments"
+      ]
+    },
+    {
+      "id": "10.3",
+      "title": "CI/CD, Versioning, and Release Gates",
+      "objective": "Version the complete DocAssist behavior bundle and define offline and canary promotion gates for quality, safety, and cost.",
+      "meme": {
+        "setup": "Release note: 'Only the prompt changed.'",
+        "payoff": "Regression: 'That was enough.'",
+        "analogy": "Changing one ingredient still creates a new recipe that needs tasting and safety checks.",
+        "boundary": "Passing a build proves packaging checks, not answer quality, policy safety, or acceptable operating cost.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "CI/CD tests and promotes versioned changes; LLM release gates assess the whole bundle that determines behavior.",
+        "steps": ["Version behavior bundle", "Run frozen gate suite", "Canary then promote"],
+        "points": [
+          "Version model, prompt, corpus, index, adapter, policy, and runtime as one compatible release bundle.",
+          "Require frozen evaluation, authorization tests, package checks, and explicit release approval.",
+          "Canary promotion checks quality, safety, latency, and cost with halt and rollback criteria."
+        ],
+        "takeaway": "Promote a tested behavior bundle, not an untracked prompt edit or a passing container build."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Version", "points": ["Record model, prompt, corpus, index, and adapter ids.", "Include policy, runtime, settings, and evaluation ids."]},
+          {"heading": "Offline Gates", "points": ["Test quality slices and deterministic safety contracts.", "Scan package and dependencies; reject unknown results."]},
+          {"heading": "Canary", "points": ["Limit exposure; observe a defined sample and window.", "Gate on quality, safety, latency, and cost together."]},
+          {"heading": "Recovery", "points": ["Halt on violations; require accountable promotion.", "Roll back compatible bundle and state, not just code."]}
+        ],
+        "code_label": "Python fixture: conjunctive release gates",
+        "code": "gates = {\n    'quality': True,\n    'safety': False,\n    'latency': True,\n    'cost': True\n}\nready = all(gates.values())\nassert ready is False\nstatus = 'hold'\nif ready:\n    status = 'go'",
+        "bottom_line": "A quality gain never cancels a safety violation in the release gate."
+      },
+      "project": {
+        "focus": ["ops", "model", "retrieval", "policy", "tools"],
+        "where": "DocAssist joins its package and cloud plans to Topic 9's frozen evaluations in a versioned release manifest.",
+        "changes": ["Record model-prompt-corpus-index-adapter bundle versions.", "Require quality, safety, and cost gates before promotion."],
+        "demo": "Review synthetic canary gates with quality passing and safety failing.",
+        "expected": "The candidate is held; no promotion or real deployment occurs.",
+        "exercise": "Specify a corpus-update rollback and cache invalidation plan.",
+        "check": "Missing gate results block release; previous bundle is compatible."
+      },
+      "notes": {
+        "hook": "Read the prompt-change joke and ask which changes could alter DocAssist without modifying application code. Collect model versions, instructions, source policy updates, chunking, indexes, adapters, and permission rules. Use the recipe analogy to explain why small changes still deserve checks. Beginners identify one behavior-changing ingredient. Intermediate learners describe a reproducible manifest. Developers connect offline evidence to staged rollout gates. The gate booleans are synthetic fixtures, not measurements. Nothing is committed, built, released, or deployed during this authoring activity.",
+        "overview": "Define continuous integration as automatically checking integrated changes and continuous delivery as preparing reviewed artifacts for controlled release. A release bundle records the compatible components that determine behavior. A gate is a required condition, not a suggestion. A canary exposes a limited group to a candidate before wider rollout. Beginners explain why safety failure must stop promotion. Intermediate learners choose evaluation slices and observation requirements. Developers design compatibility and rollback. Distinguish deployment approval from the separate authenticated human approval required for every protected ticket action.",
+        "detail": "Version more than source code. Record the model identifier or snapshot where available, prompt templates, corpus snapshot and access metadata, chunking and embedding settings, index build, tool adapter and schema, server policy, runtime image digest, and evaluation dataset and judge versions. Managed models may change behavior even behind an alias, so record response metadata and document reproducibility limits. A bundle manifest links compatible artifacts and records who approved promotion. Offline CI combines unit and contract tests, frozen held-out task evaluation, retrieval and answer checks, deterministic authorization and approval fixtures, injection and replay cases, and dependency and image security checks. Set acceptance thresholds and critical invariants before comparison; missing or inconclusive required results block promotion. Do not invent passing measured scores. Release to staging, then a limited canary with explicit traffic selection, sample requirements, and an observation window appropriate to the workload. Gate wider exposure on quality and safety by task slice, error and latency budgets, and usage-derived cost within approved limits. A quality improvement never compensates for an unauthorized action. Sparse or unrepresentative traffic is insufficient evidence, not a clean bill of health. Halt on violations and use accountable release approval before increasing exposure. Roll back a compatible bundle; schema migrations, indexes, policy revocations, and cache entries require separate handling. Never restore revoked access while reverting software. The sketch demonstrates a synthetic conjunctive decision only. Acceptance requires complete version metadata, independent gates, and a rehearsable recovery plan. Developer stretch: how would you roll back a corpus update while retaining newer deletion and permission decisions?",
+        "project": "Create a classroom release manifest for DocAssist linking its serving package, cloud boundary plan, frozen balanced tests, and guardrail contracts. Include model, prompt, corpus, index, adapter, policy, and runtime identifiers. Review a synthetic canary report in which quality passes but safety fails, and hold the candidate. The fictional HR entitlement stays 20 annual-leave days; laptop proposals still require server policy and explicit authenticated human approval before ticket creation. Acceptance requires missing-result denial, quality and safety and cost gates, and compatible rollback with cache invalidation. This is a release-design exercise, not a running pipeline or claimed deployment."
+      },
+      "references": [
+        "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+        "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments",
+        "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      ]
+    },
+    {
+      "id": "10.4",
+      "title": "Tracing, Monitoring, and Drift",
+      "objective": "Define redacted request traces and operational signals that distinguish latency, usage, quality evidence, and drift alerts.",
+      "meme": {
+        "setup": "Dashboard: 'Everything is green.'",
+        "payoff": "User: 'The answer is still wrong.'",
+        "analogy": "A stopwatch measures speed; it cannot grade the answer being delivered.",
+        "boundary": "Operational signals and judge scores help investigation; neither automatically establishes truth.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Tracing links request steps, monitoring watches defined signals, and drift flags changes that need investigation.",
+        "steps": ["Trace bounded stages", "Monitor typed signals", "Review drift evidence"],
+        "points": [
+          "Measure TTFT separately from whole-request latency; distinguish first text from first network chunk.",
+          "Track provider-reported token usage, errors, retrieval misses, policy outcomes, and release versions.",
+          "Use minimal redacted telemetry; drift and user feedback trigger reviewed evaluation, not truth claims."
+        ],
+        "takeaway": "A useful alert points to a measurable failure and an owner, without exposing private prompts."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Trace", "points": ["Link retrieval, generation, policy, and tool spans.", "Record versions and safe outcome codes, not PII prompts."]},
+          {"heading": "Latency", "points": ["TTFT: request start to first generated text token.", "Whole latency: start to final checked response."]},
+          {"heading": "Usage", "points": ["Use provider-reported input and output token counts.", "Keep missing usage unknown; do not count characters."]},
+          {"heading": "Drift", "points": ["Compare workload, retrieval, and quality by slice.", "Investigate with human review and frozen test cases."]}
+        ],
+        "code_label": "Python fixture: separate latency boundaries",
+        "code": "request_start = 0.0\nfirst_text = 0.6\nfinish = 1.8\nttft = first_text - request_start\nwhole = finish - request_start\nassert ttft <= whole\nevent = {\n    'ttft_s': ttft,\n    'whole_s': whole,\n    'bundle': 'fixture-v1'\n}",
+        "bottom_line": "Separate fast delivery, safe operation, and correct answers in telemetry."
+      },
+      "project": {
+        "focus": ["ops", "retrieval", "model", "answer", "policy"],
+        "where": "DocAssist's release design gains a privacy-aware trace contract and investigation rules for changing behavior.",
+        "changes": ["Record bounded timings, reported usage, and safe outcomes.", "Link drift alerts to human-reviewed frozen evaluations."],
+        "demo": "Read synthetic traces with fast first text but slow final validation.",
+        "expected": "TTFT and whole latency differ; fast output proves no answer quality.",
+        "exercise": "Specify an alert owner and review plan for retrieval-miss drift.",
+        "check": "No full PII prompts; missing usage and unknown quality stay explicit."
+      },
+      "notes": {
+        "hook": "Read the green-dashboard joke and ask which facts a successful HTTP response does not establish. It says nothing by itself about correct leave entitlement, supporting evidence, or approved tool execution. Use the stopwatch analogy to separate performance from correctness. Beginners identify first visible text and final completion. Intermediate learners trace retrieval and policy stages. Developers choose instrumentation boundaries and safe event fields. The timing numbers are invented classroom timestamps used to explain arithmetic, not measured latency or a claim about a deployed DocAssist service.",
+        "overview": "Define a trace as related events for one operation, a span as a bounded step, a metric as an aggregated measurement, and drift as a change from a reference distribution or behavior. TTFT means time to first token; whole-request latency includes all work through the final checked response. Beginners read the timeline. Intermediate learners compare errors and retrieval misses by task. Developers define sampling, percentile windows, and alert ownership. Telemetry supports diagnosis while frozen evaluation and human review assess quality. Log only necessary redacted fields, not full PII prompts or private retrieved passages.",
+        "detail": "Define measurement boundaries before naming metrics. Application TTFT can run from request acceptance to first generated text observed by the server or client; record the chosen observer. Provider-server TTFT starts at the provider's boundary and excludes earlier application work. A first network chunk may contain metadata rather than text, so time to first chunk is not automatically TTFT. Whole-request latency ends after retrieval, generation, validation, and response delivery at the declared boundary. Human approval waiting time belongs in a separate workflow measure. Use monotonic clocks for local durations and linked identifiers for distributed spans. Trace retrieval, model calls, policy decisions, and simulated adapters with release versions and safe outcome codes. Monitor percentile latency with window and sample counts, timeout and error rates, authorized retrieval misses, abstentions, denied actions, and sampled quality review. Provider-reported input, output, and cached token counts support usage accounting; character counts are not tokens, and missing reports remain unknown. Avoid double counting nested spans, retries, or token subcategories. Redact before export, restrict trace access, set retention, and avoid full PII prompts, source bodies, credentials, and high-cardinality personal labels. Input distribution changes, source updates, retrieval misses, and judge-score shifts are drift signals, not proof of changed truth or a reason to retrain automatically. Investigate versions and task mix, rerun frozen cases, and human-review disagreements. GenAI telemetry conventions evolve; pin instrumentation versions. Acceptance requires clear boundaries, privacy checks, missing-data handling, and actionable alerts. Developer stretch: how would sampling bias or a model alias change distort a drift diagnosis?",
+        "project": "Add a minimal event contract to DocAssist's hypothetical release bundle. Use synthetic timestamps for request start, first generated text, and final validation to show why TTFT differs from whole latency. Record safe outcome codes and provider-reported usage fields as a design, with missing usage marked unknown. A retrieval-miss alert should trigger source-version checks and frozen-case review rather than an automatic model update. Acceptance includes no full PII prompts or secrets and separate quality evidence. The 20-day HR answer and approval-required laptop workflow remain contract tests; no trace collector, provider call, or live monitoring service is started."
+      },
+      "references": [
+        "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md",
+        "https://opentelemetry.io/docs/security/handling-sensitive-data/",
+        "https://learn.microsoft.com/en-us/azure/foundry/concepts/observability"
+      ]
+    },
+    {
+      "id": "10.5",
+      "title": "Latency, Caching, and Cost Optimization",
+      "objective": "Compare performance changes under quality and safety gates and design permission-aware caches that cannot replay actions.",
+      "meme": {
+        "setup": "Cache: 'Same question, instant answer.'",
+        "payoff": "Policy: 'Different tenant. Different permission.'",
+        "analogy": "A saved envelope needs the right recipient and current contents before it can be delivered again.",
+        "boundary": "Similarity and speed do not prove a cached answer is authorized, current, or appropriate.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Optimization reduces waiting and resource use while preserving task quality, authorization, and action safety.",
+        "steps": ["Measure stage budgets", "Scope cache reuse", "Recheck all release gates"],
+        "points": [
+          "Reduce unnecessary calls and output; test smaller models and context limits against frozen cases.",
+          "Answer-cache keys include tenant, permissions, query, and corpus, prompt, and model versions.",
+          "Reauthorize every cached answer; keep action execution outside answer caching and replay."
+        ],
+        "takeaway": "Optimize only within the same quality, privacy, and authorization contract."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Latency", "points": ["Profile TTFT and whole latency before changing design.", "Bound retries; preserve evidence and safety checks."]},
+          {"heading": "Cache Key", "points": ["Include tenant, permissions, query, and versions.", "Reauthorize sources and answer on every cache hit."]},
+          {"heading": "Invalidate", "points": ["Expire on corpus, permission, and policy changes.", "Never cache action tools as repeat-executable answers."]},
+          {"heading": "Cost Gates", "points": ["Account for reported tokens, retries, and service usage.", "Compare quality, safety, latency, and cost together."]}
+        ],
+        "code_label": "Pseudocode: authorized read-only cache hit",
+        "code": "user = authenticate(request)\nrequire(user is not None)\nrequire(request.kind == 'answer')\nkey = (tenant(user),\n       permissions(user),\n       query_id(request), corpus_v,\n       prompt_v, model_v, policy_v)\nentry = cache_lookup(key)\nif entry and fresh(entry):\n    require(recheck(user, entry))\n    return entry.answer\nreturn authorized_answer()",
+        "bottom_line": "Cache authorized answers, never authority or repeatable side effects."
+      },
+      "project": {
+        "focus": ["ops", "model", "retrieval", "policy", "tools", "answer"],
+        "where": "DocAssist finishes with a gated optimization plan and permission-aware answer cache linked to its release bundle.",
+        "changes": ["Scope answer keys to tenant, permissions, and versions.", "Reauthorize hits; exclude action execution from caching."],
+        "demo": "Change tenant or revoke source access for the same leave question.",
+        "expected": "Unsafe reuse is denied; no cache path can create a laptop ticket.",
+        "exercise": "Specify invalidation after an approved HR corpus update.",
+        "check": "Quality and safety remain gated; cost claims require actual usage."
+      },
+      "notes": {
+        "hook": "Read the cache joke and ask why identical words can require different answers for two users. Use the addressed-envelope analogy to make tenant and permission boundaries concrete. Beginners identify the recipient. Intermediate learners name source versions and expiry. Developers ask how revocation affects entries created earlier. Explain that speed is desirable only after authorization and correctness are preserved. This final lesson completes the fictional project's operating design without claiming measured savings, quoting market prices, spending money, or deploying any service.",
+        "overview": "Define latency as elapsed waiting time, a cache as stored reusable work, and cost accounting as connecting actual usage to approved billing terms. Prompt caching reuses provider computation for matching prefixes; answer caching returns application-stored responses. They are different mechanisms with different privacy and freshness concerns. Beginners compare a read answer with an action. Intermediate learners construct permission-aware keys. Developers evaluate candidate changes under frozen quality and safety gates. Streaming can improve perceived responsiveness without reducing full completion time, and output screening must not leak unsafe content while optimizing delivery.",
+        "detail": "Use the stage traces from lesson 10.4 to locate latency and token contributors. Remove unnecessary model calls, bound retries, request concise sufficient answers, and evaluate smaller models or context limits on the frozen balanced cases. Parallelize only independent authorized work; never bypass authorization, approval, or output checks for speed. Streaming may improve perceived responsiveness but requires a safe release strategy for partial content and cancellation. Provider prompt caching reuses matching-prefix computation and still generates a response; verify model-specific support and retention rather than assuming a guarantee. Application answer caching stores answers and provenance. Keys must include trusted tenant, a complete permission fingerprint, normalized query and relevant conversation context, corpus and index versions, prompt and model versions, and policy version or equivalent invalidation state. Personalized answers may also require user identity or no caching. Reauthorize cached source access and answer suitability on every hit; deny unknown checks. Expire entries on source updates, revocation, deletion, or policy changes. Similarity-based reuse risks crossing intent boundaries and needs its own evaluation. Never cache action tools as answers that execute again. A separate authenticated operation ledger may return prior status without a new effect; it cannot substitute for current authority. Account for provider-reported input, output, cached categories, retries, evaluation calls, and infrastructure usage without double counting. Use approved current billing terms, not fabricated price estimates or savings. Compare cost per eligible successful task as well as totals, retaining failures. Acceptance requires isolated keys, revocation tests, no replayed actions, and all release gates. Developer stretch: how would index rebuilds and personalized context change cache invalidation?",
+        "project": "Complete the cumulative DocAssist design with a read-only answer cache contract and an optimization experiment plan. Use the approved HR fixture granting 20 annual-leave days and test the same question under a different tenant, revoked access, and a changed corpus version. Every hit is reauthorized outside the LLM. Laptop requests remain proposals requiring server policy and explicit authenticated human approval; no answer-cache path executes ticket creation. Acceptance checks isolation, invalidation, and no action replay alongside quality, safety, latency, and cost gates. The course ends with a reviewed classroom architecture and fixtures, not a claim of deployment or measured savings."
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/latency-optimization",
+        "https://developers.openai.com/api/docs/guides/prompt-caching",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      ]
+    }
+  ]
+}

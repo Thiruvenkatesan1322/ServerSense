@@ -67,7 +67,7 @@ GITHUB_MODELS_ENDPOINT = os.environ.get(
 GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN', '')
 
 # ───────────── Groq settings ─────────────
-GROQ_MODEL = os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile')
+GROQ_MODEL = os.environ.get('GROQ_MODEL', 'qwen/qwen3.8-27b')
 GROQ_API_BASE = os.environ.get(
     'GROQ_API_BASE', 'https://api.groq.com/openai/v1'
 )

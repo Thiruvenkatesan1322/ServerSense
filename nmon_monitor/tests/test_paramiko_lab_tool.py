@@ -27,6 +27,7 @@ class ParamikoLabToolTests(SimpleTestCase):
         connected = tool._connect()
 
         self.assertIs(connected, client)
+        self.assertEqual(LAB_USER, "root")
         client.load_host_keys.assert_called_once_with("known_hosts")
         self.assertIsInstance(
             client.set_missing_host_key_policy.call_args.args[0],

@@ -10,7 +10,7 @@ import paramiko
 
 
 LAB_HOST = "192.168.36.129"
-LAB_USER = "thiru"
+LAB_USER = "root"
 LAB_TARGET = f"{LAB_USER}@{LAB_HOST}"
 LAB_PRIVATE_KEY = Path.home() / ".ssh" / "serversense_lab"
 LAB_KNOWN_HOSTS = Path.home() / ".ssh" / "known_hosts"

@@ -88,6 +88,29 @@ class GitHubLLMRateLimitTests(SimpleTestCase):
             max_tokens=50,
         )
 
+    @patch.object(llm_client.time, "sleep")
+    @patch.object(llm_client.config, "GROQ_MODEL", "retired-model")
+    @patch.object(llm_client.config, "LLM_PROVIDER", "groq")
+    def test_groq_model_not_found_is_clear_and_not_retried(self, sleep):
+        error = RuntimeError(
+            "The model `retired-model` does not exist or you do not have access to it."
+        )
+        error.status_code = 404
+        error.body = {"code": "model_not_found"}
+        completions = SimpleNamespace()
+        completions.create = self._mock_calls([error])
+        client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+
+        with patch.object(llm_client, "_get_groq_client", return_value=client):
+            with self.assertRaisesRegex(
+                llm_client.LLMModelUnavailableError,
+                "Configured groq model 'retired-model' is unavailable",
+            ):
+                llm_client.chat([{"role": "user", "content": "question"}])
+
+        self.assertEqual(completions.create.call_count, 1)
+        sleep.assert_not_called()
+
     @patch.object(llm_client.config, "LLM_PROVIDER", "invalid")
     def test_unknown_provider_does_not_fall_through_to_ollama(self):
         with self.assertRaisesRegex(ValueError, "Unsupported LLM_PROVIDER"):

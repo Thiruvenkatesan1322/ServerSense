@@ -1,0 +1,470 @@
+<mxfile host="app.diagrams.net" agent="GitHub Copilot">
+  <diagram id="cpu-alert-current" name="CPU Alert Agent · Current">
+    <mxGraphModel dx="1500" dy="1180" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1180" math="0" shadow="0">
+      <root>
+        <mxCell id="c0"/>
+        <mxCell id="c1" parent="c0"/>
+
+        <mxCell id="c-title" value="ServerSense AI · CPU Alert Agent" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#25313A;whiteSpace=wrap;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="20" width="900" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-subtitle" value="Live CPU evidence, stable-service protection, governed remediation, and human-approved policy learning" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#66747D;whiteSpace=wrap;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="58" width="1100" height="24" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-stage-operator" value="01  Operate" style="text;html=1;align=left;fontSize=10;fontStyle=1;fontColor=#3F667A;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="105" width="280" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-stage-agent" value="02  Investigate and govern" style="text;html=1;align=left;fontSize=10;fontStyle=1;fontColor=#3F667A;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="350" y="105" width="880" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-stage-target" value="03  Execute on governed host" style="text;html=1;align=left;fontSize=10;fontStyle=1;fontColor=#3F667A;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1270" y="105" width="200" height="20" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-operator" value="SRE / Operator&#xa;&#xa;Submit CPU incident&#xa;Review evidence&#xa;Approve or reject" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C6CED3;fontColor=#25313A;fontSize=11;arcSize=6;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="165" width="130" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-ui" value="Incident UI&#xa;&#xa;Live graph status&#xa;Services protected&#xa;Policy / RL provenance" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=10;arcSize=6;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="195" y="165" width="130" height="125" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-azure" value="Azure · Container Apps" style="swimlane;html=1;rounded=1;startSize=30;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=10;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="350" y="135" width="880" height="745" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-investigation" value="LangGraph · Investigation invocation" style="swimlane;html=1;rounded=1;startSize=24;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="375" y="180" width="830" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-inv-start" value="START" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="390" y="245" width="44" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-diagnose" value="CPU diagnosis&#xa;3 × 15s samples&#xa;max(aggregate, core, process)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="447" y="235" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-baseline" value="Stable service baseline&#xa;3 × 5s inventory&#xa;present all 3; transients excluded" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="560" y="235" width="105" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-issue" value="CPU ≥ 80%&#xa;all 3?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="680" y="233" width="64" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-context" value="CPU skill + context&#xa;apps · graph risk" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="758" y="235" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-reason" value="Plan + reason&#xa;Azure OpenAI&#xa;evidence only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="871" y="235" width="92" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-policy" value="Policy + risk + recurrence&#xa;version + confidence shown&#xa;pending RL is display-only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="976" y="235" width="98" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-preapproval" value="Pre-approval gate&#xa;fresh 3 × 5s vs baseline&#xa;missing blocks proposal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1087" y="235" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-await" value="Await approval&#xa;persist state → END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5D7887;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1075" y="324" width="112" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-noissue" value="No sustained issue&#xa;END · no action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="650" y="332" width="100" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-inv-blocked" value="Service blocked&#xa;END · no SSH" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="953" y="332" width="102" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-inv-failed" value="Diagnosis failed&#xa;END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="765" y="332" width="88" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-diagnosis-rule" value="CPU confirmed only when the per-sample maximum is ≥ 80% in all 3 samples (30s span)." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="390" y="326" width="240" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-recurrence-warning" value="7-day recurring suspect advisory&#xa;command + cwd (+ stronger identity)&#xa;timeline / outcomes / owner / PID&#xa;warn before approval; not proof of root cause" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="860" y="373" width="175" height="40" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-decision" value="Outside LangGraph: approval API&#xa;persist TicketAgentRun + audit&#xa;re-invoke execution graph" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;dashed=1;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1045" y="425" width="142" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-rejected" value="Rejected&#xa;END · no SSH" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="914" y="428" width="105" height="34" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-execution" value="LangGraph · Execution invocation after approval" style="swimlane;html=1;rounded=1;startSize=24;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="375" y="480" width="830" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-exec-start" value="START&#xa;approved" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1115" y="535" width="58" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-preaction" value="Pre-action gate&#xa;fresh 3 × 5s vs baseline&#xa;missing blocks all SSH" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1002" y="527" width="98" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-action" value="Governed action&#xa;fixed SSH executor&#xa;selected policy payload" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="885" y="527" width="102" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-validate" value="Post-action validate&#xa;CPU 3 × 15s (~30s span)&#xa;fresh services 3 × 5s (~10s)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="766" y="527" width="104" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-result" value="Healthy?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="681" y="525" width="68" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-resolved" value="Resolved&#xa;END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="590" y="535" width="72" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-escalated" value="Escalated&#xa;immediate: service loss&#xa;exhausted: attempt 3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="480" y="665" width="115" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-exec-blocked" value="Service blocked&#xa;END · no SSH" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1045" y="665" width="105" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-advance" value="Advance attempt&#xa;1 → 2 → 3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="650" y="665" width="100" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-retry-policy" value="Deterministic next attempt&#xa;active policy version&#xa;risk cannot decrease" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="770" y="665" width="105" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-retry-gate" value="Retry pre-approval gate&#xa;fresh 3 × 5s vs baseline&#xa;can block retry" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="895" y="665" width="105" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-retry-await" value="Fresh approval&#xa;graph END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5D7887;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1018" y="715" width="100" height="34" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-platform" value="Evidence, state, and observability" style="swimlane;html=1;rounded=1;startSize=24;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="375" y="770" width="830" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-openai" value="Azure OpenAI&#xa;reasoning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="395" y="808" width="105" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-cosmos" value="Cosmos / DB&#xa;run state + approvals" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="515" y="808" width="120" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-kg" value="Knowledge graph&#xa;risk context" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="650" y="808" width="110" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-monitor" value="Azure Monitor&#xa;agent + SSH traces" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="775" y="808" width="110" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-gate-history" value="service_gate_history&#xa;baseline · pre-approval · pre-action · post-action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="900" y="804" width="280" height="40" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-host" value="serversense_lab&#xa;thiru@192.168.36.129&#xa;&#xa;Protected: present in all baseline samples&#xa;&#xa;Every gate takes 3 fresh samples&#xa;Missing only when absent from every sample" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C6CED3;fontColor=#25313A;fontSize=9;arcSize=6;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1270" y="160" width="195" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-ladder" value="Governed CPU action ladder&#xa;&#xa;Baseline attempt 1&#xa;SIGSTOP → SIGCONT&#xa;&#xa;Evidence-backed proposal may promote SIGTERM to attempt 1 only after SRE approval.&#xa;&#xa;SIGKILL always remains attempt 3; rollback restores the older version." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=6;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1270" y="360" width="195" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-scope" value="Hard safety scope&#xa;&#xa;Only ~/serversense_lab_tasks&#xa;PID + owner + cwd verified&#xa;CPU threshold bounded 5–50%&#xa;Pause bounded 3–30s&#xa;No arbitrary shell or service restart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#59666F;fontSize=8;arcSize=6;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1270" y="640" width="195" height="155" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="c-learning" value="Governed weekly policy learning · offline only" style="swimlane;html=1;rounded=1;startSize=25;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="350" y="910" width="880" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-outcomes" value="7-day CPU outcomes&#xa;attempts · services · feedback · cost" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="370" y="955" width="130" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-cohort" value="Reward cohorts&#xa;minimum 20 comparable runs&#xa;&lt;20 → no proposal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="515" y="955" width="120" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-candidate" value="Bounded proposal&#xa;threshold · duration · action order · risk&#xa;evidence confidence %" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="650" y="955" width="130" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-shadow" value="Shadow safety&#xa;allowlists · bounds · approval floor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="795" y="955" width="120" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-review" value="SRE review&#xa;approve activates&#xa;reject leaves baseline" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5D7887;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="930" y="955" width="110" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-version" value="Versioned activation&#xa;next runs only · rollback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;arcSize=5;fontFamily=Segoe UI;" vertex="1" parent="c1">
+          <mxGeometry x="1055" y="955" width="150" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ce-operator-ui" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;" edge="1" parent="c1" source="c-operator" target="c-ui"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-ui-start" value="CPU incident" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;fontColor=#66747D;fontSize=8;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-ui" target="c-inv-start"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-start-diagnose" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-inv-start" target="c-diagnose"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-diagnose-baseline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-diagnose" target="c-baseline"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-baseline-issue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-baseline" target="c-issue"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-issue-context" value="confirmed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-issue" target="c-context"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-issue-noissue" value="not sustained" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.35;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="c1" source="c-issue" target="c-noissue"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-diagnose-failed" value="error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-diagnose" target="c-inv-failed"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-context-reason" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-context" target="c-reason"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-reason-policy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-reason" target="c-policy"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-policy-recurrence" value="advisory" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-policy" target="c-recurrence-warning"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-policy-preapproval" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-policy" target="c-preapproval"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-preapproval-await" value="healthy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-preapproval" target="c-await"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-preapproval-blocked" value="missing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-preapproval" target="c-inv-blocked"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-await-decision" value="persist" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-await" target="c-decision"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-decision-rejected" value="reject" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-decision" target="c-rejected"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-decision-exec" value="approve + resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-decision" target="c-exec-start"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-exec-preaction" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-exec-start" target="c-preaction"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-preaction-action" value="healthy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-preaction" target="c-action"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-preaction-blocked" value="missing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-preaction" target="c-exec-blocked"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-action-validate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-action" target="c-validate"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-validate-result" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-validate" target="c-result"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-result-resolved" value="CPU + services healthy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-result" target="c-resolved"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-result-escalated" value="service regression OR attempt 3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-result" target="c-escalated"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-result-advance" value="CPU still high" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-result" target="c-advance"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-advance-policy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-advance" target="c-retry-policy"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-retry-policy-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-retry-policy" target="c-retry-gate"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-retry-gate-await" value="healthy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-retry-gate" target="c-retry-await"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-retry-gate-blocked" value="missing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-retry-gate" target="c-exec-blocked"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-retry-await-decision" value="external resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-retry-await" target="c-decision"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-container-host" value="metrics / inventory / governed SSH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;fontColor=#66747D;fontSize=8;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-azure" target="c-host"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-action-ladder" value="selected attempt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-ladder" target="c-action"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-graphs-history" value="all gates persisted" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-execution" target="c-gate-history"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-monitor-outcomes" value="weekly evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-monitor" target="c-outcomes"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-outcomes-cohort" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-outcomes" target="c-cohort"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-cohort-candidate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-cohort" target="c-candidate"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-candidate-shadow" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-candidate" target="c-shadow"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-shadow-review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;" edge="1" parent="c1" source="c-shadow" target="c-review"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-review-version" value="approved" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" edge="1" parent="c1" source="c-review" target="c-version"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ce-version-policy" value="next runs only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;entryX=0.5;entryY=1;" edge="1" parent="c1" source="c-version" target="c-policy"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="serversense-clear" name="CPU Alert Agent · Legacy">
+    <mxGraphModel dx="1703" dy="883" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#25313A;whiteSpace=wrap;fontFamily=Segoe UI;" value="CPU Alert Agent" vertex="1">
+          <mxGeometry height="40" width="900" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#66747D;whiteSpace=wrap;fontFamily=Segoe UI;" value="Target-state view: live incident diagnosis, governed remediation, and Azure infrastructure" vertex="1">
+          <mxGeometry height="25" width="1000" x="40" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="stage-operate" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontStyle=1;fontColor=#3F667A;whiteSpace=wrap;fontFamily=Segoe UI;" value="01  Operate" vertex="1">
+          <mxGeometry height="25" width="340" x="40" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="stage-agent" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontStyle=1;fontColor=#3F667A;whiteSpace=wrap;fontFamily=Segoe UI;" value="02  Reason and govern on Azure" vertex="1">
+          <mxGeometry height="25" width="760" x="420" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="stage-execute" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontStyle=1;fontColor=#3F667A;whiteSpace=wrap;fontFamily=Segoe UI;" value="03  Execute" vertex="1">
+          <mxGeometry height="25" width="150" x="1220" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="operator" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C6CED3;strokeWidth=1;fontColor=#25313A;fontSize=11;arcSize=6;fontFamily=Segoe UI;" value="SRE / Operator&#xa;&#xa;Submit incident&#xa;Review plan&#xa;Approve or reject" vertex="1">
+          <mxGeometry height="135" width="150" x="40" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;strokeWidth=1;fontColor=#25313A;fontSize=11;arcSize=6;image=img/lib/azure2/general/Browser.svg;imageWidth=24;imageHeight=24;imageAlign=center;imageVerticalAlign=top;spacingTop=28;fontFamily=Segoe UI;" value="Agent UI&amp;nbsp;&lt;br&gt;&lt;br&gt;Incident intake&lt;br&gt;Live agent status&lt;br&gt;Human approval" vertex="1">
+          <mxGeometry height="135" width="150" x="230" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="azure-boundary" parent="1" style="swimlane;html=1;rounded=1;startSize=34;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#EEF3F5;strokeColor=#8FA5B0;strokeWidth=1;fontColor=#25313A;fontSize=11;arcSize=5;fontFamily=Segoe UI;" value="Azure" vertex="1">
+          <mxGeometry height="720" width="760" x="420" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="container-app" parent="1" style="swimlane;html=1;rounded=1;startSize=30;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#25313A;fontSize=10;arcSize=5;fontFamily=Segoe UI;" value="Azure Container Apps" vertex="1">
+          <mxGeometry height="380" width="700" x="450" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation-graph" parent="1" style="swimlane;html=1;rounded=1;startSize=24;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="LangGraph · Investigation (invocation 1)" vertex="1">
+          <mxGeometry height="130" width="670" x="465" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="failed-node" parent="investigation-graph" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" value="END&#xa;failed" vertex="1">
+          <mxGeometry height="20" width="68" x="194" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="no-issue-node" parent="investigation-graph" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;arcSize=5;fontFamily=Segoe UI;" value="No issue&#xa;→ END" vertex="1">
+          <mxGeometry height="20" width="72" x="54" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="inv-start" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;fontFamily=Segoe UI;" value="Start" vertex="1">
+          <mxGeometry height="38" width="38" x="477" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="diagnose-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Diagnose&#xa;3 live samples" vertex="1">
+          <mxGeometry height="44" width="62" x="524" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="diagnosis-route" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;fontFamily=Segoe UI;" value="Issue?" vertex="1">
+          <mxGeometry height="50" width="54" x="596" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="select-tools-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Select tools&#xa;+ skills" vertex="1">
+          <mxGeometry height="44" width="66" x="660" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="gather-context-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Gather context&#xa;skills + risk" vertex="1">
+          <mxGeometry height="44" width="70" x="736" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="plan-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Plan" vertex="1">
+          <mxGeometry height="44" width="48" x="816" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="reason-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Reason&#xa;Azure OpenAI" vertex="1">
+          <mxGeometry height="44" width="60" x="874" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="policy-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Policy&#xa;+ risk score" vertex="1">
+          <mxGeometry height="44" width="62" x="944" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="approval-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5D7887;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Await approval&#xa;→ graph END" vertex="1">
+          <mxGeometry height="44" width="84" x="1016" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="external-decision-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;dashed=1;arcSize=5;fontFamily=Segoe UI;" value="External approval API&#xa;persist TicketAgentRun + resume" vertex="1">
+          <mxGeometry height="31" width="138" x="990" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="rejected-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=7;arcSize=5;fontFamily=Segoe UI;" value="Rejected → End" vertex="1">
+          <mxGeometry height="25" width="130" x="840" y="373" as="geometry" />
+        </mxCell>
+        <mxCell id="execution-graph" parent="1" style="swimlane;html=1;rounded=1;startSize=24;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="LangGraph · Execution (invocation 2+, after approval)" vertex="1">
+          <mxGeometry height="150" width="670" x="465" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="approved-node" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" value="START&#xa;approved state" vertex="1">
+          <mxGeometry height="38" width="58" x="1032" y="447" as="geometry" />
+        </mxCell>
+        <mxCell id="action-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Action&#xa;SSH executor" vertex="1">
+          <mxGeometry height="44" width="64" x="954" y="444" as="geometry" />
+        </mxCell>
+        <mxCell id="validation-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Validate&#xa;metric + services" vertex="1">
+          <mxGeometry height="44" width="74" x="866" y="444" as="geometry" />
+        </mxCell>
+        <mxCell id="validation-route" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=7;fontFamily=Segoe UI;" value="Validation&#xa;result" vertex="1">
+          <mxGeometry height="50" width="58" x="790" y="441" as="geometry" />
+        </mxCell>
+        <mxCell id="resolved-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Resolved&#xa;End" vertex="1">
+          <mxGeometry height="44" width="64" x="704" y="444" as="geometry" />
+        </mxCell>
+        <mxCell id="escalated-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Escalated&#xa;human required" vertex="1">
+          <mxGeometry height="42" width="72" x="616" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="advance-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Advance attempt&#xa;1 → 2 → 3" vertex="1">
+          <mxGeometry height="42" width="82" x="778" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="retry-policy-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F5;strokeColor=#8FA5B0;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Policy&#xa;next action" vertex="1">
+          <mxGeometry height="42" width="64" x="874" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="retry-approval-node" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5D7887;fontColor=#25313A;fontSize=8;arcSize=5;fontFamily=Segoe UI;" value="Await approval&#xa;→ graph END" vertex="1">
+          <mxGeometry height="42" width="76" x="952" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="services-group" parent="1" style="swimlane;html=1;rounded=1;startSize=28;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#25313A;fontSize=10;arcSize=5;fontFamily=Segoe UI;" value="Azure services and observability" vertex="1">
+          <mxGeometry height="125" width="700" x="450" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="openai" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=9;arcSize=6;image=img/lib/azure2/ai_machine_learning/Azure_OpenAI.svg;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;spacingLeft=28;fontFamily=Segoe UI;" value="Azure OpenAI&#xa;Planning agent" vertex="1">
+          <mxGeometry height="66" width="125" x="465" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="cosmos" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=9;arcSize=6;image=img/lib/azure2/databases/Azure_Cosmos_DB.svg;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;spacingLeft=28;fontFamily=Segoe UI;" value="Cosmos DB&#xa;State + audit" vertex="1">
+          <mxGeometry height="66" width="125" x="600" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="knowledge" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=9;arcSize=6;image=img/lib/azure2/management_governance/Resource_Graph_Explorer.svg;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;spacingLeft=28;fontFamily=Segoe UI;" value="Knowledge graph&#xa;Risk context" vertex="1">
+          <mxGeometry height="66" width="125" x="735" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="search" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#C6CED3;fontColor=#66747D;fontSize=9;dashed=1;arcSize=6;image=img/lib/azure2/app_services/Search_Services.svg;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;spacingLeft=28;fontFamily=Segoe UI;" value="Azure AI Search&#xa;Optional RAG" vertex="1">
+          <mxGeometry height="66" width="125" x="870" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="observability" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F9FA;strokeColor=#C6CED3;fontColor=#25313A;fontSize=9;arcSize=6;image=img/lib/azure2/management_governance/Monitor.svg;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;spacingLeft=28;fontFamily=Segoe UI;" value="Azure Monitor&#xa;Insights + logs" vertex="1">
+          <mxGeometry height="66" width="130" x="1005" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="log-coverage" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="Logs captured: API requests | agent steps and LLM usage | policy decisions and approvals | RU/compute metrics | SSH actions | validation results" vertex="1">
+          <mxGeometry height="42" width="700" x="450" y="745" as="geometry" />
+        </mxCell>
+        <mxCell id="foundation" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#59666F;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="Infrastructure foundation: Managed Identity + Key Vault  |  HTTPS ingress  |  VNet and secure SSH" vertex="1">
+          <mxGeometry height="36" width="700" x="450" y="805" as="geometry" />
+        </mxCell>
+        <mxCell id="host" parent="1" style="shape=label;rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C6CED3;strokeWidth=1;fontColor=#25313A;fontSize=10;arcSize=6;image=img/lib/azure2/management_governance/Arc_Machines.svg;imageWidth=26;imageHeight=26;imageAlign=center;imageVerticalAlign=top;spacingTop=30;fontFamily=Segoe UI;" value="Governed Linux host&lt;br&gt;&lt;br&gt;Live telemetry&lt;br&gt;Approved SSH actions&lt;br&gt;Health validation" vertex="1">
+          <mxGeometry height="107" width="150" x="1220" y="213" as="geometry" />
+        </mxCell>
+        <mxCell id="cost-group" parent="1" style="swimlane;html=1;rounded=1;startSize=30;horizontal=1;fillColor=#FFFFFF;swimlaneFillColor=#F5F7F8;strokeColor=#C6CED3;fontColor=#25313A;fontSize=10;arcSize=5;fontFamily=Segoe UI;" value="Cost drivers" vertex="1">
+          <mxGeometry height="155" width="1330" x="40" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="cost-openai" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#25313A;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="Azure OpenAI&#xa;&#xa;LLM input/output tokens&#xa;Planning agent&#xa;Support plan" vertex="1">
+          <mxGeometry height="80" width="280" x="70" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="cost-cosmos" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#25313A;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="Cosmos DB&#xa;&#xa;RU consumption&#xa;Storage" vertex="1">
+          <mxGeometry height="80" width="250" x="380" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="cost-container" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#25313A;fontSize=9;arcSize=5;fontFamily=Segoe UI;" value="Container Apps&#xa;&#xa;vCPU-seconds + GiB-seconds&#xa;Billable usage after free grant&#xa;Compute cost ($)" vertex="1">
+          <mxGeometry height="80" width="360" x="660" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="cost-search" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFBFB;strokeColor=#D5DBDF;fontColor=#66747D;fontSize=9;dashed=1;arcSize=5;fontFamily=Segoe UI;" value="Azure AI Search - optional&#xa;&#xa;Vector DB / RAG&#xa;Service tier + index storage" vertex="1">
+          <mxGeometry height="80" width="290" x="1050" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="e-operator-ui" edge="1" parent="1" source="operator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-ui-agent" edge="1" parent="1" source="ui" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;fontColor=#59666F;fontSize=9;fontFamily=Segoe UI;" target="inv-start" value="incident / status">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-inv-start-diagnose" edge="1" parent="1" source="inv-start" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="diagnose-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-diagnose-route" edge="1" parent="1" source="diagnose-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="diagnosis-route">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-confirmed" edge="1" parent="1" source="diagnosis-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="select-tools-node" value="confirmed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-no-issue" edge="1" parent="1" source="diagnosis-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.35;exitY=1;entryX=1;entryY=0.5;" target="no-issue-node" value="not sustained">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-failed" edge="1" parent="1" source="diagnosis-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.65;exitY=1;entryX=0;entryY=0.5;" target="failed-node" value="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-select-context" edge="1" parent="1" source="select-tools-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="gather-context-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-context-plan" edge="1" parent="1" source="gather-context-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="plan-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-plan-reason" edge="1" parent="1" source="plan-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="reason-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-reason-policy" edge="1" parent="1" source="reason-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="policy-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-policy-approval" edge="1" parent="1" source="policy-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="approval-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-approval-decision" edge="1" parent="1" source="approval-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="external-decision-node" value="persist / END">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-decision-approved" edge="1" parent="1" source="external-decision-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="approved-node" value="approve + resume">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-decision-rejected" edge="1" parent="1" source="external-decision-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="rejected-node" value="reject">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-approved-action" edge="1" parent="1" source="approved-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="action-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-action-validation" edge="1" parent="1" source="action-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="validation-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-validation-route" edge="1" parent="1" source="validation-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="validation-route">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-resolved" edge="1" parent="1" source="validation-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="resolved-node" value="healthy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-escalated" edge="1" parent="1" source="validation-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.2;exitY=1;entryX=1;entryY=0.5;" target="escalated-node" value="services unhealthy OR max attempt 3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-route-retry" edge="1" parent="1" source="validation-route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.7;exitY=1;entryX=0.5;entryY=0;" target="advance-node" value="retry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-advance-policy" edge="1" parent="1" source="advance-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="retry-policy-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-retry-policy-approval" edge="1" parent="1" source="retry-policy-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;" target="retry-approval-node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-retry-approval-action" edge="1" parent="1" source="retry-approval-node" target="action-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;exitX=0.45;exitY=0;entryX=0.5;entryY=1;" value="external approve + resume">
+          <mxGeometry relative="1" x="-0.5513" y="-33" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="987.2" y="504" as="sourcePoint" />
+            <mxPoint x="987" y="488" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-retry-approval-rejected" edge="1" parent="1" source="retry-approval-node" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=7;fontFamily=Segoe UI;" target="rejected-node" value="external reject">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="990" y="560" />
+              <mxPoint x="1120" y="560" />
+              <mxPoint x="1120" y="440" />
+              <mxPoint x="905" y="440" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-container-host" edge="1" parent="1" source="container-app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#5D7887;strokeWidth=1.5;fontColor=#59666F;fontSize=9;fontFamily=Segoe UI;" target="host" value="live metrics / governed SSH">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-container-services" edge="1" parent="1" source="container-app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;fontColor=#66747D;fontSize=8;fontFamily=Segoe UI;" target="services-group" value="managed services">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-execution-logs" edge="1" parent="1" source="execution-graph" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=8;fontFamily=Segoe UI;" target="observability" value="traces + approvals">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-host-logs" edge="1" parent="1" source="host" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#AAB5BB;strokeWidth=1;dashed=1;fontColor=#66747D;fontSize=8;exitX=0;exitY=0.9;entryX=1;entryY=0.5;fontFamily=Segoe UI;" target="observability" value="actions + validation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

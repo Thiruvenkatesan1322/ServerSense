@@ -1,5 +1,32 @@
 # ServerSense AI Performance Insights - Quick Start Guide
 
+## Local CPU Ticket Demo
+
+With the project Python environment active, run these in separate terminals:
+
+```bash
+python manage.py migrate
+python manage.py runserver 8080
+```
+
+```bash
+python manage.py poll_cpu_tickets
+```
+
+Sign in and open `http://127.0.0.1:8080/tickets/`. Create a CPU ticket (or use
+the demo-alert text). The server-side worker polls every **5 seconds**, claims
+one ticket at a time and starts the existing live investigation on
+`serversense_lab`. A browser does not need to remain open for dispatch.
+
+- This is local demo ticket intake, not a ServiceNow integration. Telemetry is live.
+- Ticket submission is idempotent; repeated polls and page reloads never retrigger a claimed ticket.
+- OS remediation requires explicit operator approval in the linked incident workspace.
+- Application processes receive recommendations and manual-review comments only.
+- Findings, decisions and resolved reports remain linked to the ticket.
+- A worker interruption stops that ticket for review, rather than automatically retrying it.
+- Stop the worker with Ctrl+C; it finishes its current read-only investigation before exiting.
+- `python manage.py poll_cpu_tickets --once` performs one poll and finishes any claimed investigation.
+
 ## What is This Project?
 
 An AI-powered monitoring system that lets you ask questions about server performance in plain English and get instant answers with charts and insights.

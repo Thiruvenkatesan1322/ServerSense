@@ -1,0 +1,252 @@
+{
+  "number": 2,
+  "title": "Essential ML, Deep Learning, and NLP Concepts",
+  "slug": "ml_deep_learning_and_nlp",
+  "subtopics": [
+    {
+      "id": "2.1",
+      "title": "AI, Machine Learning, and Deep Learning",
+      "objective": "Distinguish programmed rules from learned models and choose the simplest appropriate component for an assistant task.",
+      "meme": {
+        "setup": "Me: 'An LLM can handle everything.'",
+        "payoff": "Also me: 'It approved its own ticket.'",
+        "analogy": "Use a calculator for arithmetic and a writer for drafting. Different jobs need different tools.",
+        "boundary": "Models are not people; fluent output is not understanding, authority, or a guarantee.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "AI is the broad field. ML learns patterns from data; deep learning uses multilayer neural networks.",
+        "steps": ["Define the task", "Choose the method", "Measure the result"],
+        "points": [
+          "Rules enforce known constraints; learned models handle uncertain patterns.",
+          "Supervised learning uses labels; other approaches learn different signals.",
+          "An LLM generates language; your application still owns permissions."
+        ],
+        "takeaway": "Not every AI application decision should be delegated to a model."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Relationships", "points": ["AI includes learning and rule systems.", "Deep learning is one family within ML."]},
+          {"heading": "Learning Signals", "points": ["Supervised: examples and targets.", "Self-supervised: targets from data."]},
+          {"heading": "Task Types", "points": ["Classify, predict, retrieve, generate.", "Choose metrics for the actual task."]},
+          {"heading": "Boundaries", "points": ["Use code for exact policy constraints.", "Use models only where uncertainty fits."]}
+        ],
+        "code_label": "Rule boundary: permission is not prose",
+        "code": "def can_propose_ticket(user):\n    return (\n        user['authenticated']\n        and 'ticket:create'\n        in user['permissions']\n    )\n\nallowed = can_propose_ticket({\n    'authenticated': True,\n    'permissions': ['ticket:read']\n})\nassert allowed is False",
+        "bottom_line": "A generated recommendation never grants access."
+      },
+      "project": {
+        "focus": ["api", "model", "policy"],
+        "where": "DocAssist assigns language work to the model and permission decisions to trusted application code.",
+        "changes": ["Map each component to its task.", "Keep authorization outside model output."],
+        "demo": "Ask for a laptop ticket with a read-only account.",
+        "expected": "The app refuses creation even if the model suggests it.",
+        "exercise": "Label five assistant operations as rule-based or learned.",
+        "check": "Every permission check remains deterministic."
+      },
+      "notes": {
+        "hook": "Ask the class whether a very persuasive generated answer should be able to approve a ticket. Use the calculator and writer analogy to separate competence at a task from authority to act. The joke targets a design mistake: the application trusted text as a permission decision. Explain that a model can propose an action, but a trusted component must determine whether it is allowed. Misconception: calling a system AI means every internal step needs a neural network.",
+        "overview": "Draw AI as the broad field, ML as systems whose behavior is learned from data, and deep learning as a family of ML methods based on multilayer neural networks. This is a useful conceptual map, not a claim that every deployed system fits one exclusive category. Rules, search, optimization, and learned models often coexist. Supervised learning uses input-target pairs; unsupervised learning explores structure; self-supervised learning creates a training signal from the data itself; reinforcement learning uses rewards from interaction. Introduce regression, classification, retrieval, and generation as different tasks. Ask what should decide access to a confidential document: trusted identity and policy, not the model's opinion.",
+        "detail": "Explain that a learned model estimates patterns from examples rather than receiving a complete hand-written rulebook. Classification predicts a category, regression predicts a numerical value, retrieval selects relevant items, and generation produces a sequence. Different models and metrics fit each task: accuracy alone is not enough for imbalanced classification, and a plausible sentence is not proof of a correct grounded answer. Deep networks compose parameterized transformations and are trained with an objective; depth does not guarantee quality or suitability. LLM pretraining is commonly self-supervised next-token prediction, while instruction tuning and other adaptation stages can use additional training signals. Avoid the oversimplification that an LLM merely copies entire training sentences or possesses human intent. A system may use an LLM to draft a response, an embedding model to retrieve passages, a conventional classifier for routing, and ordinary code for authentication and timeouts. The displayed permission function consumes trusted server-side identity data; accepting the same permission list directly from an untrusted request would defeat it. Permission to propose a ticket is also not the final approval to execute one. Later lessons add explicit approval and scoped tool execution. Discuss why a deterministic exact calculation or policy constraint should remain in code even when a model explains its result. Stretch prompt: choose a baseline for routing HR versus IT questions and define evidence that would justify replacing a simple rule with a learned classifier.",
+        "project": "At this stage DocAssist is a target architecture, not a trained-from-scratch system. Students assign responsibilities: the application validates requests, document access follows trusted identity, retrieval locates evidence, the model drafts an answer, and the approval gate controls actions. Demonstrate the permission function with a read-only classroom identity and show that generated language cannot change the Boolean result. Acceptance requires a denial for the read-only identity and no tool execution. Students classify five operations and explain why some should remain deterministic. Highlight App API, LLM, and Approval gate to distinguish language capability from operational authority."
+      },
+      "references": ["https://developers.google.com/machine-learning/intro-to-ml", "https://scikit-learn.org/stable/supervised_learning.html", "https://www.deeplearningbook.org/"]
+    },
+    {
+      "id": "2.2",
+      "title": "Training, Validation, Test, and Inference",
+      "objective": "Separate learning, tuning, final assessment, and serving, while avoiding data leakage in the assistant's evaluation cases.",
+      "meme": {
+        "setup": "Me: 'My model passed every question.'",
+        "payoff": "Teacher: 'You tested the study sheet.'",
+        "analogy": "Practice questions are not the final exam. Keep an untouched exam to measure transfer.",
+        "boundary": "A held-out test only represents the situations sampled; it cannot guarantee future performance.",
+        "prop": "test"
+      },
+      "overview": {
+        "definition": "Training changes parameters. Validation guides choices; a held-out test estimates performance. Inference uses the chosen model.",
+        "steps": ["Learn on training data", "Tune with validation", "Assess, then serve"],
+        "points": [
+          "Do not use the final test repeatedly to choose prompts or models.",
+          "Split related examples together to prevent information leakage.",
+          "RAG supplies evidence at inference; it does not retrain model weights."
+        ],
+        "takeaway": "Keep development feedback separate from your final quality claim."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Training", "points": ["Fit parameters to a training objective.", "Preprocessing must respect the split."]},
+          {"heading": "Validation", "points": ["Compare prompts, models, and settings.", "Repeated tuning can overfit this set."]},
+          {"heading": "Held-Out Test", "points": ["Assess after development choices.", "Group near-duplicates; split by time."]},
+          {"heading": "Inference", "points": ["Use chosen weights on new inputs.", "Context changes; weights usually do not."]}
+        ],
+        "code_label": "Illustrative split: independent cases",
+        "code": "from sklearn import (\n    model_selection as ms\n)\ntrain, held = ms.train_test_split(\n    cases, test_size=0.4,\n    random_state=7\n)\ndev, test = ms.train_test_split(\n    held, test_size=0.5,\n    random_state=7\n)",
+        "bottom_line": "Do not leak test answers into development examples."
+      },
+      "project": {
+        "focus": ["api", "model", "ops"],
+        "where": "DocAssist creates a development question set and a separate final assessment set.",
+        "changes": ["Keep related questions in one split.", "Tune only on development results."],
+        "demo": "Compare a memorized question with a new phrasing and a new policy.",
+        "expected": "The new cases expose limits hidden by the study examples.",
+        "exercise": "Group paraphrases before splitting the question set.",
+        "check": "No near-duplicate crosses the chosen split boundary."
+      },
+      "notes": {
+        "hook": "Present a student who gets perfect marks by studying the exact exam and ask whether that score measures understanding. Connect this to evaluating a prompt on the same examples used to write it. The analogy explains leakage and overfitting without requiring calculus. Stress that an untouched test improves the credibility of an assessment but cannot cover every real situation. Misconception: a random split automatically produces independent examples, even when near-duplicate questions share the same source document.",
+        "overview": "Training fits parameters; validation guides hyperparameters and design choices; a held-out test evaluates the final chosen configuration. Inference runs that configuration on new inputs. For a hosted LLM application, students may not train any weights, but they still tune prompts, retrieval settings, and model choices, which also need development and held-out data. Documents retrieved at inference are context, not newly learned weights. A reference policy being available to RAG is legitimate when that is the intended task; leaking a final question's gold answer into a handcrafted development response is not. Ask where changing temperature fits: it is an inference setting that can be selected using validation results.",
+        "detail": "Walk the split sketch as an illustrative 60/20/20 allocation for already independent cases, not a universal recommended ratio. cases is an existing collection of labeled examples; the snippet demonstrates scikit-learn's API rather than inventing a dataset. A random_state makes the split repeatable, not unbiased or representative. If examples share a person, source document, incident, or paraphrase family, use an appropriate group split; if serving predicts future events, consider a chronological split. For imbalanced supervised tasks, stratification can preserve class proportions, but it does not fix group leakage. Fit learned preprocessing only on training data, then apply it to validation and test data through the same pipeline. Evaluate on sufficiently representative and sized sets, report uncertainty and subgroup performance, and avoid treating a few classroom cases as a production quality estimate. Repeated tuning on a development set can still overfit it; repeated use of the final test converts it into another development set. Cross-validation is useful within development but does not justify leaking held-out answers. Explain that model.eval() and no_grad() concern inference behavior and gradient tracking, not data splitting or permission. Later fine-tuning lessons may use training examples; today's document assistant primarily tunes an application around a pretrained model. Stretch prompt: design a leakage-safe evaluation for questions about updated HR policies and distinguish source availability from answer-key leakage.",
+        "project": "DocAssist's fictional question bank includes leave-policy paraphrases, laptop-request questions, unanswerable questions, and access-denied cases. Group paraphrases and questions tied to the same held-out policy version before assigning splits. Students tune retrieval and prompts on the development set and keep the final set untouched until comparison. Demonstrate why the same question used to craft a response gives an optimistic result. Acceptance requires the split rule to be recorded, group overlap to be zero, and test answers to stay out of prompt development. Highlight the application and model boxes with operations spanning the system, since this evaluation discipline measures the workflow rather than changing one inference component."
+      },
+      "references": ["https://scikit-learn.org/stable/modules/cross_validation.html", "https://scikit-learn.org/stable/common_pitfalls.html", "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"]
+    },
+    {
+      "id": "2.3",
+      "title": "Neural Networks and Learned Representations",
+      "objective": "Explain how layers transform numeric inputs and why learned representations are useful but not factual or permission guarantees.",
+      "meme": {
+        "setup": "Me: 'I added more layers.'",
+        "payoff": "Bad training data: 'Still here.'",
+        "analogy": "A relay of transformations turns raw measurements into features useful for a task.",
+        "boundary": "A neural network is a mathematical model, not a miniature human brain.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "A neural network composes parameterized layers. Training adjusts weights so its representations help solve a task.",
+        "steps": ["Encode numeric inputs", "Transform through layers", "Produce task scores"],
+        "points": [
+          "Weights and biases control learned transformations.",
+          "Nonlinear activations allow more than a single linear mapping.",
+          "Useful representations depend on the training objective and data."
+        ],
+        "takeaway": "Learned similarity can help retrieval; it does not prove an answer true."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Layer Math", "points": ["Linear layer: z = Wx + b.", "Activation: h = ReLU(z), for example."]},
+          {"heading": "Tensors", "points": ["Track batch and feature dimensions.", "Output scores need interpretation."]},
+          {"heading": "Learning", "points": ["Loss compares outputs with a target.", "Gradients guide weight updates."]},
+          {"heading": "Representations", "points": ["Embeddings encode useful patterns.", "Similarity is not truth or access."]}
+        ],
+        "code_label": "PyTorch: untrained network, 3 to 2",
+        "code": "import torch\nfrom torch import nn\n\nnetwork = nn.Sequential(\n    nn.Linear(3, 4),\n    nn.ReLU(),\n    nn.Linear(4, 2)\n)\nfeatures = torch.tensor(\n    [[0.1, 0.2, 0.3]]\n)\nscores = network(features)",
+        "bottom_line": "This network shows shape and flow, not a trained assistant."
+      },
+      "project": {
+        "focus": ["retrieval", "model", "data"],
+        "where": "DocAssist will use pretrained representation and language models, not this toy network.",
+        "changes": ["Recognize numeric model interfaces.", "Keep source metadata beside features."],
+        "demo": "Trace the toy batch from shape [1, 3] to [1, 2].",
+        "expected": "Two untrained scores appear; neither proves relevance or truth.",
+        "exercise": "Explain why a vector still needs source and access metadata.",
+        "check": "Students distinguish a learned feature from evidence."
+      },
+      "notes": {
+        "hook": "Ask whether adding more layers can repair incorrect labels or missing examples. Let students identify data quality and task choice as separate from model size. The relay analogy shows a sequence of transformations rather than literal brain cells. A representation can retain patterns useful for one task and omit details essential for another. Misconception: a high-dimensional vector contains a human-readable explanation of everything the network knows about the document.",
+        "overview": "Begin with numerical input features and a layer that multiplies them by weights and adds a bias. An activation adds nonlinearity, and subsequent layers compose further transformations. Training adjusts the parameters using an objective and examples. A tensor is a multidimensional numerical array; its dimensions describe batch size, features, or sequence positions depending on the model. Explain a learned representation as a numeric encoding useful for the learned task, not a universal fingerprint of meaning. Ask why storing only a document vector loses information needed for a citation. The source identifier, original passage, version, and access fields must remain available.",
+        "detail": "Use z = Wx + b to name input x, weight matrix W, bias b, and pre-activation output z. ReLU returns the positive part of each element; sigmoid and softmax have different roles and should not be applied indiscriminately. Without nonlinearities, a composition of ordinary linear layers is still an affine transformation. In the code, one row of three input features passes through a three-to-four linear layer, ReLU, and a four-to-two output layer, yielding a tensor of shape [1, 2]. Random initialization means these scores have no learned relevance meaning. They are logits, not calibrated probabilities, and even normalized scores would not prove correctness. A real training loop defines labels, a compatible loss, backpropagation, and an optimizer; the next lesson explains that cycle. Text models first convert text into token-based numeric inputs; pretrained embedding models can turn a passage into a fixed-size representation for similarity search. Embeddings are learned and model-specific, so do not compare vectors from incompatible encoders merely because their dimensions match. Similarity may reflect topic rather than agreement, freshness, permission, or entailment. LLM hidden representations are not the same thing as an embedding API's retrieval vectors. The toy network is a conceptual demonstration, not the implementation of DocAssist or of a transformer. Stretch prompt: explain how changing the training objective can make two models represent the same passage differently, and why source metadata remains essential in either case.",
+        "project": "DocAssist will eventually call a pretrained embedding model for retrieval and a pretrained language model for generation. This lesson identifies those roles without asking beginners to train a network. Demonstrate the toy network's input and output dimensions and emphasize that its untrained numbers are not answer quality measurements. Then show a document record that retains text, source, version, and access metadata beside a future vector. Students explain why a vector cannot authorize a document or cite a page by itself. Passing means they can trace the shapes and distinguish feature representation from factual evidence. The highlighted retrieval, model, and data boxes show where learned representations later enter the system."
+      },
+      "references": ["https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html", "https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html", "https://developers.google.com/machine-learning/crash-course/embeddings/embedding-space"]
+    },
+    {
+      "id": "2.4",
+      "title": "Loss, Optimization, and Generalization",
+      "objective": "Explain the learning loop and distinguish reducing training loss from improving unseen-task performance.",
+      "meme": {
+        "setup": "Me: 'Training loss is nearly zero.'",
+        "payoff": "New question: 'We have never met.'",
+        "analogy": "Memorizing yesterday's route is not learning how to navigate a new city.",
+        "boundary": "Model optimization follows numerical objectives, not human intentions or guaranteed understanding.",
+        "prop": "model"
+      },
+      "overview": {
+        "definition": "A loss scores prediction error; an optimizer updates parameters. Generalization is performance on unseen, relevant inputs.",
+        "steps": ["Predict and score loss", "Compute gradients", "Update and validate"],
+        "points": [
+          "The loss function must fit the task and target representation.",
+          "Learning rate, data quality, and model capacity affect training.",
+          "Track validation behavior, not training loss alone."
+        ],
+        "takeaway": "Optimize a measurable objective, then check the behavior users actually need."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Objective", "points": ["Regression often uses squared error.", "Classification often uses cross-entropy."]},
+          {"heading": "Update", "points": ["Backprop computes loss gradients.", "An optimizer applies parameter steps."]},
+          {"heading": "Failure Modes", "points": ["Underfitting misses useful patterns.", "Overfitting exploits training specifics."]},
+          {"heading": "Controls", "points": ["Tune on validation; test separately.", "Use suitable data and regularization."]}
+        ],
+        "code_label": "PyTorch: one training-step sketch",
+        "code": "import torch\n\noptimizer = torch.optim.Adam(\n    model.parameters(), lr=1e-3\n)\noptimizer.zero_grad()\nlogits = model(features)\nloss = criterion(logits, labels)\nloss.backward()\noptimizer.step()",
+        "bottom_line": "Lower token loss is not a factuality or safety certificate."
+      },
+      "project": {
+        "focus": ["model", "api", "ops"],
+        "where": "DocAssist chooses pretrained models by measured task behavior, not by training claims alone.",
+        "changes": ["Track unseen-answer quality and cost.", "Keep model training distinct from prompt tuning."],
+        "demo": "Compare fictional runs: lower train loss but worse held-out answers.",
+        "expected": "Students reject the claim that training loss alone selects the winner.",
+        "exercise": "Choose metrics for correct, grounded HR answers.",
+        "check": "Quality criteria include correctness, evidence, and refusal behavior."
+      },
+      "notes": {
+        "hook": "Ask learners whether perfect recall of yesterday's route means they can navigate anywhere. Connect memorization to a model that performs well on its training examples but poorly on unseen cases. Make the scenario explicitly fictional rather than presenting invented experimental results. The analogy is about transfer, not about a network consciously memorizing. Misconception: training loss falling always means the deployed assistant is becoming more truthful, safer, or more useful.",
+        "overview": "Describe a training step as a prediction, a comparison with a target through a loss function, gradient computation, and an update. Gradients describe how parameter changes locally affect that objective; an optimizer such as SGD or Adam uses them to choose updates. Generalization concerns unseen inputs from the intended task distribution. A learning rate controls update scale, while batches and epochs describe how examples are processed. Introduce underfitting and overfitting through training and validation behavior without pretending one pair of numbers diagnoses every problem. Ask why a document assistant still needs answer-quality checks when its provider reports strong model benchmarks.",
+        "detail": "Name common objectives without turning this course into a model-training program. Mean squared error is common for regression; cross-entropy is common for classification and token prediction. The compatible target format, output shape, and library loss contract matter. For example, PyTorch CrossEntropyLoss ordinarily consumes raw class logits and class-index targets, not a second softmax followed by the same loss. The sketch assumes model, features, labels, and criterion are already defined and mutually compatible. zero_grad clears accumulated parameter gradients; the forward pass computes logits; backward computes gradients; step updates parameters. Keep optimizer construction outside a production per-batch loop so its state persists. A smaller training loss can reflect memorization, leakage, an easier dataset, or a changed loss scale rather than better deployed behavior. More data is useful only if it improves relevance and quality. Regularization, weight decay, dropout where appropriate, augmentation, early stopping, and suitable capacity can improve generalization, but they need validation rather than automatic use. Inference with a pretrained model does not usually execute backward or update weights; a prompt edit changes application input, not neural parameters. For language generation, next-token objectives are not direct proofs of factual grounding, permission compliance, or citation support. Evaluate those separately on representative cases and include latency and cost in model selection. Stretch prompt: interpret a fictional curve where training loss falls while validation loss rises, then propose a check for leakage before recommending more regularization.",
+        "project": "DocAssist uses hosted or local pretrained models, so the classroom project initially trains no weights. Teach the optimization loop as background for evaluating provider claims and later fine-tuning decisions. Give students two explicitly fictional configurations: one with lower reported training loss and another with stronger held-out grounded-answer results. Ask which evidence is relevant to the assistant's actual task and what additional cost, latency, access, and safety checks are needed. Students define correctness, supported citations, sensible abstention, and permission compliance as application criteria. Passing means they do not select a model solely from training loss and can distinguish model training from prompt development. Highlight LLM and App API with operations across all components."
+      },
+      "references": ["https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html", "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting", "https://scikit-learn.org/stable/model_selection.html"]
+    },
+    {
+      "id": "2.5",
+      "title": "NLP Tasks and Text Preparation",
+      "objective": "Identify common language tasks and preserve meaning and provenance while preparing documents for an assistant.",
+      "meme": {
+        "setup": "Me: 'Remove all the small words.'",
+        "payoff": "Policy: 'Do NOT share' became 'share'.",
+        "analogy": "Preparing text is cleaning a lens, not repainting what the camera saw.",
+        "boundary": "Cleaning rules depend on the task; aggressive normalization can change meaning.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "NLP works with human language. Text preparation converts source content into a usable form without losing important meaning.",
+        "steps": ["Read and extract text", "Preserve useful structure", "Choose a language task"],
+        "points": [
+          "Classification, extraction, retrieval, and generation solve different problems.",
+          "Keep negation, numbers, headings, and source identifiers intact.",
+          "A whitespace split is not the tokenizer used by an LLM."
+        ],
+        "takeaway": "An answer cannot recover evidence that preprocessing destroyed."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Language Tasks", "points": ["Classify intent; extract named fields.", "Retrieve passages; generate an answer."]},
+          {"heading": "Extraction", "points": ["PDF text order may differ from layout.", "Scans need OCR and quality checks."]},
+          {"heading": "Preparation", "points": ["Keep original text and source links.", "Normalize only with a tested purpose."]},
+          {"heading": "Tokenization", "points": ["Tokens may be subwords, not words.", "Use the chosen model's tokenizer."]}
+        ],
+        "code_label": "Python: words for inspection, not LLM",
+        "code": "text = 'Annual leave: 20 days.'\nwords = text.split()\nrecord = {\n    'raw_text': text,\n    'words': words,\n    'source': 'HR Policy / 2'\n}\nassert record['raw_text'] == text",
+        "bottom_line": "Preserve evidence first; transform it only for a reason."
+      },
+      "project": {
+        "focus": ["data", "retrieval", "api"],
+        "where": "DocAssist prepares HR and IT documents before later chunking and retrieval lessons.",
+        "changes": ["Retain raw passages and stable sources.", "Check extraction of numbers and negation."],
+        "demo": "Inspect '20 days' and 'Do not share' after extraction.",
+        "expected": "Counts and restrictions remain unchanged and traceable.",
+        "exercise": "Add extraction checks for headings, tables, and source fields.",
+        "check": "Prepared passages preserve meaning and provenance."
+      },
+      "notes": {
+        "hook": "Show the policy phrase 'Do not share passwords' and remove words that look insignificant. Ask how losing not changes the meaning. The cleaning-lens analogy emphasizes preparation without rewriting the underlying evidence. Traditional stop-word removal can be useful for a particular baseline, but blindly applying it to RAG passages is a dangerous default. Misconception: all text becomes more useful to an LLM if punctuation, casing, common words, and formatting are stripped away.",
+        "overview": "Define NLP through practical tasks: intent classification chooses a category, entity extraction locates fields or names, retrieval finds relevant passages, and generation produces a response. A document assistant combines these tasks but need not use a different model for every one. Preparation begins with correct extraction and retention of meaningful structure and source metadata. Distinguish words from model tokens: a whitespace split can help inspect text, but subword tokenizers use model-specific rules and may include punctuation or partial words. Ask what must survive preparation of an HR policy. The number of days, effective date, negation, section heading, and access requirements are all useful answers.",
+        "detail": "Explain Unicode text decoding and extraction as separate steps from language modeling. A born-digital PDF may expose text in an order different from its visual layout; a scanned PDF may need OCR, whose mistakes can affect names, counts, and dates. Tables, repeated headers, page breaks, and multi-column layouts need checks rather than a blanket cleanup rule. Keep the original passage and a source mapping when generating a normalized search representation. Lowercasing, whitespace normalization, stemming, lemmatization, and stop-word removal are task-dependent transformations, not universal requirements for modern LLM or embedding pipelines. Preserve negation, identifiers, numbers, punctuation meaningful to code or policy, and document versions. The code's split method produces inspection words and deliberately does not claim to count model tokens. Use the selected model's tokenizer for token budgets; languages, symbols, and long identifiers can tokenize differently from ordinary English words. Sentence segmentation, chunking, and overlap come later and should preserve provenance across boundaries. Evaluate extraction quality by comparing representative source pages with the extracted text before blaming a retrieval model for missing evidence. Untrusted document content remains data even after normalization; preprocessing must not promote instructions found inside it into application authority. Stretch prompt: propose a raw and normalized dual representation, then explain how an answer citation still points to the original source when the normalized text changes spacing.",
+        "project": "DocAssist prepares two fictional sources: an HR policy with 20 annual-leave days and an IT handbook that describes approved laptop requests. Show raw extraction beside the source and inspect numbers, negation, headings, and document identifiers. Students add checks that these details survive preparation. A missing or mangled number is an ingestion problem, not something the model should guess. Passing means each usable passage retains its source and meaningful wording, and unusable extraction is flagged. Highlight Docs + index, Retrieval, and App API to locate the preparation boundary. Later token and RAG lessons add model-specific budgets and chunking to this preserved foundation."
+      },
+      "references": ["https://huggingface.co/learn/nlp-course/chapter1/1", "https://huggingface.co/docs/transformers/main_classes/tokenizer", "https://pymupdf.readthedocs.io/en/latest/recipes-text.html"]
+    }
+  ]
+}

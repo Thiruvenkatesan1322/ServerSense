@@ -214,5 +214,10 @@ from .managed_models import (  # noqa: E402,F401
     Bookmark,
     OperatorFeedback,
     TicketAgentRun,
+    DemoCpuTicket,
+    CpuTicketPoller,
+    AgentPerformanceSnapshot,
+    AgentPolicyProposal,
+    AgentPolicyVersion,
     UserPreference,
 )

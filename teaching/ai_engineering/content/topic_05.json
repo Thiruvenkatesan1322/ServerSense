@@ -1,0 +1,252 @@
+{
+  "number": 5,
+  "title": "Building LLM Applications",
+  "slug": "building_llm_applications",
+  "subtopics": [
+    {
+      "id": "5.1",
+      "title": "LLM APIs and SDK Integration",
+      "objective": "Add a testable model boundary to the existing record-based DocAssist app without giving the model authority.",
+      "meme": {
+        "setup": "Me: 'The SDK imports. We are done.'",
+        "payoff": "The app: 'What happens when I get no text?'",
+        "analogy": "An SDK is a delivery desk: it carries requests, not responsibility for their contents.",
+        "boundary": "A successful API request is not a verified answer or a permission grant.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "An LLM API accepts model inputs; an SDK wraps transport and typed responses for your application.",
+        "steps": ["Define the boundary", "Send bounded input", "Validate the result"],
+        "points": [
+          "Keep credentials on the server and select the model through configuration.",
+          "Separate document records, trusted instructions, and the user's question.",
+          "Test with a fake client before enabling a real provider connection."
+        ],
+        "takeaway": "The SDK transports a request; the application owns validation and authority."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Client", "points": ["Use OpenAI(), not a fictional provider method.", "Load secrets from the server environment."]},
+          {"heading": "Request", "points": ["Configure model, output cap, and timeout.", "Send only permitted, necessary record text."]},
+          {"heading": "Response", "points": ["Check status, refusal, and output structure.", "output_text alone does not establish support."]},
+          {"heading": "Tests", "points": ["Fake success, empty output, and API errors.", "Log request ids without secret or text dumps."]}
+        ],
+        "code_label": "OpenAI Python: illustrative call, not run",
+        "code": "import os\nfrom openai import OpenAI\nclient = OpenAI(\n    timeout=15.0, max_retries=0\n)\nreply = client.responses.create(\n    model=os.environ['LLM_MODEL'],\n    input='Annual leave: 20 days',\n    max_output_tokens=120,\n    store=False\n)\nprint(reply.output_text)",
+        "bottom_line": "A model drafts text; your app decides what can be returned."
+      },
+      "project": {
+        "focus": ["api", "model", "answer"],
+        "where": "DocAssist adds a model adapter after its existing validated document records.",
+        "changes": ["Inject a fake or real model client.", "Return a checked draft, not an authorization."],
+        "demo": "Fake a model reply about the HR policy's 20 annual-leave days.",
+        "expected": "The draft appears only after response checks pass.",
+        "exercise": "Add fake empty-output and refusal responses to the adapter tests.",
+        "check": "No secrets reach the browser; every fake failure has an explicit state."
+      },
+      "notes": {
+        "hook": "Present two original text panels: the developer celebrates an import, then the app asks about an empty answer. Ask beginners what an import proves and developers what a network success proves. Neither proves the response is usable. Compare the SDK to a delivery desk that carries labeled requests and parcels but does not certify their claims. Point at the same HR record from earlier topics. Its fictional 20 annual-leave days are input data, not a new capability to approve leave.",
+        "overview": "Define API as a service contract and SDK as a client library implementing that contract. DocAssist already has records and validation; this topic adds generation, not retrieval or tool execution. Walk through a server request carrying allowed text, a configured model choice, and an output limit. Explain that trusted instructions and document content occupy different trust levels. Beginners trace the request and reply; developers identify where dependency injection permits a fake client. Ask which component owns a refusal or an empty response. The application must decide its user-facing state rather than assuming every provider response contains an answer.",
+        "detail": "The displayed OpenAI example is valid Python using the Responses API, but is illustrative and must not be executed during this lesson. OpenAI() reads OPENAI_API_KEY from the server environment; LLM_MODEL selects a supported model configured by the operator. Never place credentials in slides, browser code, logs, or document text. Pin and test the SDK version in an implementation exercise. The small example demonstrates request shape, not a production adapter: print bypasses the validation gate discussed here. Wrap this call behind a generate method whose application contract returns status, text, usage, and request identifier. Inject a fake implementation for exercises. For real replies, inspect completion status and typed output items, including refusals, rather than treating output_text as guaranteed content. Reject incomplete results and validate any required schema before rendering. Set a finite transport timeout and an output cap supported by the selected model. Explicitly disabling SDK retries here keeps later retry teaching unambiguous. store=False requests no stored response state; it does not by itself promise zero provider retention, so review account data controls and organizational policy. Do not send unauthorized or unnecessary records. A synchronous call is simpler for beginners; an asynchronous client suits concurrent servers but requires cancellation and lifecycle management. Measure empty-result handling, error-state coverage, and request latency with fixtures. Stretch question: how would you change the adapter contract when a provider returns multiple output types without leaking provider-specific objects into the UI?",
+        "project": "Connect the existing DocAssist record path to an injected model adapter. Use a fake reply stating that the fictional HR policy lists 20 annual-leave days and another stating that laptop requests go through an IT ticket. Keep those records explicitly supplied by the application; vector retrieval arrives in Topic 6. Acceptance requires separate states for validated draft, refusal, empty output, and failure. Do not claim the assistant grants leave or creates a ticket. Topic 7 considers optional fine-tuning; Topic 8 introduces tool proposals under human policy approval, never authority conferred by the model."
+      },
+      "references": ["https://developers.openai.com/api/docs/quickstart", "https://github.com/openai/openai-python"]
+    },
+    {
+      "id": "5.2",
+      "title": "Streaming and Response Handling",
+      "objective": "Model streamed responses as provisional events, with completion validation, cancellation, and explicit failure states.",
+      "meme": {
+        "setup": "UI: 'The first fragment looks confident.'",
+        "payoff": "Validator: 'The sentence is not even finished.'",
+        "analogy": "Streaming is a draft arriving line by line, not a signed final document.",
+        "boundary": "A delta may split text or tool arguments; arrival is not approval to display or execute it.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Streaming delivers partial response events while generation runs; only completion can establish a final result.",
+        "steps": ["Collect partial events", "Handle stop or failure", "Validate completion"],
+        "points": [
+          "Buffer sensitive output until validation; progress feedback need not expose generated text.",
+          "Track pending, complete, failed, and cancelled states separately.",
+          "Assemble and validate tool arguments at completion; never execute a fragment."
+        ],
+        "takeaway": "Fast feedback and validated output are different responsibilities."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Events", "points": ["Deltas are partial, not complete messages.", "Track text and tool-call items separately."]},
+          {"heading": "Lifecycle", "points": ["Completion differs from a closed connection.", "Close the stream on error or cancellation."]},
+          {"heading": "Validation", "points": ["Buffer output that requires full validation.", "Validate full tool JSON; policy still decides."]},
+          {"heading": "Measure", "points": ["Track first-event and final-answer latency.", "Test split JSON, dropped streams, and cancel."]}
+        ],
+        "code_label": "Adapter pseudocode: buffered stream",
+        "code": "stream = adapter.stream(request)\nbuffer = []\ntry:\n    for event in stream:\n        require_active(cancel)\n        check_event(event)\n        collect(buffer, event)\n    require_completed(buffer)\n    final = validate(buffer)\n    publish(final)\nfinally:\n    stream.close()",
+        "bottom_line": "A closed stream is not proof of a completed, safe answer."
+      },
+      "project": {
+        "focus": ["ui", "api", "answer"],
+        "where": "DocAssist's model adapter emits progress while its answer gate buffers draft content.",
+        "changes": ["Add pending, failed, and cancelled UI states.", "Publish only a validated completed answer."],
+        "demo": "Replay a fake stream, then drop it halfway through the HR answer.",
+        "expected": "Progress appears; incomplete text never becomes a final answer.",
+        "exercise": "Split a fake tool argument across events and cancel before completion.",
+        "check": "Cancellation closes the stream and no tool or partial answer executes."
+      },
+      "notes": {
+        "hook": "Show the original joke as two editable text panels, then reveal a sentence one fragment at a time. Stop after 'Annual leave is' and ask whether anyone can validate the claim yet. The missing number makes the point without using copied imagery. Compare the stream to a draft document delivered in pieces. Beginners notice that fragments are incomplete; developers should also notice split JSON and multibyte transport boundaries. A progress indicator is useful, but its usefulness does not make provisional content safe to expose.",
+        "overview": "Streaming changes delivery timing, not who owns correctness. Define an event as a typed update, a delta as a partial addition, and completion as an explicit terminal result. DocAssist uses generic progress feedback while buffering policy-related text for final checks. Other applications may accept a provisional text preview after a documented risk assessment, but validation cannot retract information already disclosed. Explain cancellation as a user request to stop local work and close resources, not a guarantee that provider computation or billing never occurred. Ask learners to distinguish connection closure, successful completion, failure, and deliberate cancellation.",
+        "detail": "The slide uses adapter pseudocode, not an invented OpenAI SDK interface. The adapter translates documented provider event types into an application event contract: item identifier, kind, delta, terminal status, and final usage where available. collect maintains separate buffers for text and each tool-call item; check_event rejects failed or incomplete terminal events. require_completed demands explicit successful completion, so an EOF or dropped socket cannot satisfy it. require_active raises a cancellation signal; finally closes the underlying stream even when iteration fails. An outer request handler maps cancellation, provider errors, validation rejection, and successful publication to distinct UI states. Bound buffer size, total deadline, and idle time; apply backpressure instead of allowing an unbounded event queue. For OpenAI Responses, output_text deltas and response.completed are distinct events, and failures or incomplete responses need their own handling. Assemble function-call arguments by item identity and parse only at completion. Validate JSON schema, permitted fields, and values then; no streamed fragment executes a tool. Topic 8 adds human approval enforced by policy outside the model. If raw text must pass a safety or evidence check, withhold it until that check passes. A final rejection cannot undo an earlier disclosure. Measure first-event latency separately from validated-answer latency and record interrupted streams without assuming zero usage. Test split arguments, refusal events, duplicated adapter events, absent completion, cancellation races, and cleanup. Stretch question: how could you provide useful progress without revealing any unvalidated policy claims?",
+        "project": "Extend the Topic 5 model boundary with a fixture-driven stream containing the same fictional HR policy answer. Show a pending indicator until completion validation succeeds. Repeat with a dropped connection and with user cancellation; both must leave a distinct state instead of a finished answer. The IT handbook still says laptop requests go through an IT ticket. A fake fragmented tool proposal is only a parsing fixture, not a feature that creates tickets. Acceptance checks zero tool execution, resource cleanup, and no final answer after cancellation, even when a completion event arrives late."
+      },
+      "references": ["https://developers.openai.com/api/docs/guides/streaming-responses", "https://github.com/openai/openai-python"]
+    },
+    {
+      "id": "5.3",
+      "title": "Conversation State and Memory",
+      "objective": "Keep bounded, user- and tenant-isolated conversation context without treating remembered claims as evidence or permission.",
+      "meme": {
+        "setup": "Chat history: 'I remember everything.'",
+        "payoff": "Security review: 'Whose everything?'",
+        "analogy": "Conversation memory is a labeled notebook with a page limit, not a master access card.",
+        "boundary": "Remembered text can be wrong, stale, or malicious; it cannot override access policy.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Conversation state carries prior turns; memory selectively preserves useful context under isolation and retention rules.",
+        "steps": ["Authenticate the owner", "Select bounded context", "Save checked turns"],
+        "points": [
+          "Key state by trusted tenant, user, and conversation identities, not model-supplied ids.",
+          "Use token budgets, retention limits, deletion, and concurrent-write controls.",
+          "Recheck current permissions; summaries are fallible context, not authority."
+        ],
+        "takeaway": "Memory improves continuity only when ownership, limits, and trust remain explicit."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Ownership", "points": ["Derive owner ids from authenticated context.", "Authorize every conversation load and save."]},
+          {"heading": "Bounds", "points": ["Select complete turns within a token budget.", "Set expiry, deletion, and storage limits."]},
+          {"heading": "Trust", "points": ["Summaries may omit or distort important facts.", "Past access never grants current access."]},
+          {"heading": "Consistency", "points": ["Version writes to prevent lost updates.", "Test isolation and expired conversations."]}
+        ],
+        "code_label": "Adapter pseudocode: scoped history",
+        "code": "owner = auth_context(request)\nkey = scoped_key(owner, chat_id)\nstate = store.load_owned(key)\nturns = bounded(state, budget)\nreply = model.draft(turns,\n                    question)\nchecked = validate(reply)\nstore.append_owned(\n    key, question, checked,\n    version=state.version\n)\nreturn checked",
+        "bottom_line": "A memory entry is context, never a permission grant."
+      },
+      "project": {
+        "focus": ["data", "api", "policy"],
+        "where": "DocAssist loads bounded chat turns before generation and saves checked results afterward.",
+        "changes": ["Scope history to tenant, user, and conversation.", "Enforce expiry, token limits, and write versions."],
+        "demo": "Ask 'And laptops?' after the HR question in one user's chat.",
+        "expected": "The follow-up uses that chat; another user's history stays inaccessible.",
+        "exercise": "Add cross-tenant, expired-chat, and stale-write fixtures.",
+        "check": "Zero foreign turns load; revoked evidence is not replayed to the model."
+      },
+      "notes": {
+        "hook": "Read the memory joke, pausing before the security reviewer asks whose history is remembered. Invite beginners to compare two labeled notebooks and developers to imagine a shared global list in a concurrent server. A notebook helps the owner continue a conversation; it should not open another person's records. Use the follow-up 'And laptops?' to show why continuity matters. Then introduce an intentionally malicious earlier turn claiming unrestricted access. Remembering that sentence must never make it true or change the user's permissions.",
+        "overview": "Distinguish recent conversation state, a generated summary, and durable user preferences. State records what was said, not necessarily what is true. DocAssist selects a small amount of context to resolve follow-up questions; it does not put the entire database into every prompt. Trusted tenant and user identities come from authentication. A conversation identifier supplied by a client still requires ownership checks. Explain token bounds and time-based retention as separate controls. Developers should identify cache keys and write races; beginners should identify which notebook can be opened. Ask whether a summary saying 'approved' can grant approval. It cannot.",
+        "detail": "The adapter pseudocode assumes auth_context returns server-verified tenant and user identities. scoped_key combines them with an authorized conversation identifier, not a value chosen by the model. load_owned and append_owned must enforce ownership in the storage layer; guessing another chat id cannot bypass those checks. Persist ordered turns, timestamps, retention metadata, and a revision counter. Use optimistic concurrency or a transactional sequence to prevent two simultaneous requests from overwriting each other. bounded selects complete turns with the selected model's tokenizer, reserves space for instructions and output, and avoids separating tool results from their associated calls. Summarization can reduce context size but introduces another fallible model operation and cost; retain traceable source turns where policy permits. Never promote a summary to trusted instructions. Remove or redact previously quoted document content when current permissions no longer allow it; check permission before resending state to a model or browser. Provider-managed conversation ids are handles, not authorization; bind them to application owners and review provider retention settings. Apply expiry, explicit deletion, encryption, and redacted telemetry according to policy. Only checked completed replies enter history, not cancelled fragments. Test cross-user and cross-tenant access, revoked document access, expired state, concurrent revisions, and summary distortion. Measure isolation failures as zero and enforce a deterministic maximum context size. Stretch question: how would a permission change invalidate cached summaries without erasing unrelated, still-permitted user preferences?",
+        "project": "Keep the same DocAssist conversation across the HR question and 'And laptops?' The supplied IT record answers that laptop requests go through an IT ticket; context resolves the topic but does not authorize ticket creation. Add a second user and tenant with similar chat identifiers to demonstrate isolation. Acceptance requires bounded context, rejection of foreign chat access, deletion or expiry behavior, and a detectable stale-write conflict. When Topic 6 adds retrieved evidence, remembered excerpts must be rechecked against current access and version state before reuse. Memory is not an alternative retrieval permission path."
+      },
+      "references": ["https://developers.openai.com/api/docs/guides/conversation-state", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"]
+    },
+    {
+      "id": "5.4",
+      "title": "Timeouts, Retries, and Idempotency",
+      "objective": "Design bounded retry behavior and explain why ambiguous network outcomes require side-effect reconciliation.",
+      "meme": {
+        "setup": "Network: 'I lost the reply.'",
+        "payoff": "Retry button: 'That does not mean nothing happened.'",
+        "analogy": "A missing delivery receipt does not prove the delivery failed.",
+        "boundary": "Transport retries do not guarantee exactly-once effects or free duplicate model requests.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Timeouts bound waiting; retries repeat eligible work; idempotency prevents repeat requests from duplicating supported effects.",
+        "steps": ["Set a total deadline", "Classify retry safety", "Reconcile uncertainty"],
+        "points": [
+          "Retry eligible reads with capped backoff and jitter; permanent failures need correction.",
+          "A model generation retry may cost more and return different text even without business effects.",
+          "Writes need durable operation identity and reconciliation, not a blind retry loop."
+        ],
+        "takeaway": "Retry decisions depend on operation semantics, not just an HTTP status."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Deadlines", "points": ["Bound connect, read, and total elapsed time.", "Propagate cancellation and remaining budget."]},
+          {"heading": "Retries", "points": ["Cap attempts; use backoff and random jitter.", "Avoid nested SDK and application retry loops."]},
+          {"heading": "Effects", "points": ["Read retries differ from ticket-creation writes.", "Timeout can leave an unknown remote outcome."]},
+          {"heading": "Deduplication", "points": ["Bind durable keys to owner and payload hash.", "Reconcile status; transport is not exactly-once."]}
+        ],
+        "code_label": "Adapter pseudocode: retry a safe read",
+        "code": "for attempt in range(tries):\n    remaining = deadline.left()\n    require_time(remaining)\n    try:\n        return read_record(\n            timeout=remaining\n        )\n    except TransientReadError:\n        if attempt + 1 == tries:\n            raise\n        pause(jitter(attempt),\n              deadline, cancel)",
+        "bottom_line": "A timeout is uncertainty; it is not proof that a write never happened."
+      },
+      "project": {
+        "focus": ["api", "ops", "policy"],
+        "where": "DocAssist's API boundary budgets waiting and classifies read versus effectful operations.",
+        "changes": ["Add bounded retries for eligible read failures.", "Represent ambiguous effects as unknown, not failed."],
+        "demo": "Fake two read failures, then success; fake a lost write receipt separately.",
+        "expected": "The read recovers within budget; the write stays unknown pending review.",
+        "exercise": "Test deadline exhaustion and duplicate operation ids with changed payloads.",
+        "check": "Attempts stay capped; no fake ambiguous write is blindly repeated."
+      },
+      "notes": {
+        "hook": "Use the original network joke to separate a missing reply from a missing effect. Ask beginners whether a lost delivery receipt means a package never arrived. Ask developers where a server could commit a write before its response disappears. Both groups should identify uncertainty. DocAssist still only reads records and drafts answers at this stage. Use a fictional ticket write as a future risk illustration, not a runnable feature. The model's suggestion to retry cannot authorize a write or solve duplicate business effects.",
+        "overview": "A timeout stops waiting according to a clock; a retry makes another attempt; idempotency is an operation contract about repeated requests. These solve different problems. A read can often be retried without changing business state, though the data may change between attempts. Model generation is not an ordinary free read: repeated requests can incur usage and produce different drafts. Retry only eligible transient failures, within a total deadline. Bad credentials, invalid inputs, and denied access require correction rather than repetition. Introduce an unknown outcome as a legitimate state for effectful operations when the caller cannot determine what happened.",
+        "detail": "The pseudocode is a safe-read adapter sketch. TransientReadError includes only failures classified as eligible by the read service; pause applies capped exponential backoff, randomized jitter, cancellation, and a remaining-deadline check. Configure a positive max_tries and a monotonic deadline. Bound connection and idle-read waits as well as overall elapsed time; a library timeout is not always a total request deadline. Honor documented Retry-After guidance when it fits the budget. OpenAI SDK retries must be understood or disabled when the application owns retries; layered loops can multiply attempts unexpectedly. Model generation retries consume budget and may change content. Do not replay a partly displayed stream into the same answer buffer. For future writes, create a durable operation record scoped to tenant and user, with a stable idempotency key and payload hash. Reject reuse of a key for a different payload. A service that supports idempotency must atomically record the key with the effect or implement an equivalent durable protocol; a local dictionary is insufficient across crashes and workers. Preserve completed results for the documented deduplication lifetime. When a downstream receipt is lost, query operation status or reconcile before another effectful request. Even this does not magically provide exactly-once execution across arbitrary services. Authorization and human policy approval remain separate prerequisites in Topic 8. Test capped attempts, permanent errors, cancellation, timeout after commit, competing duplicates, and key expiry. Measure duplicate business effects as zero in the supported test contract. Stretch question: what should the UI report when the reconciliation service is also unavailable?",
+        "project": "Run fake DocAssist read failures against the HR policy record, then a successful read returning the same 20 annual-leave days. Use a fake clock so backoff tests complete without real waiting. Separately show an unknown ticket-operation receipt as a design fixture; DocAssist does not execute ticket tools yet. The IT handbook requires an IT ticket for laptop requests, but it neither authorizes the assistant to create one nor establishes its outcome. Acceptance requires capped attempts, explicit permanent failures, deadline cancellation, and an unknown state that cannot silently become success or trigger another write."
+      },
+      "references": ["https://github.com/openai/openai-python", "https://developers.openai.com/api/docs/guides/rate-limits", "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"]
+    },
+    {
+      "id": "5.5",
+      "title": "Token Usage and Cost Budgets",
+      "objective": "Enforce request and tenant budgets using token-aware admission estimates and provider-reported usage reconciliation.",
+      "meme": {
+        "setup": "Spreadsheet: 'I counted the words.'",
+        "payoff": "Usage report: 'We bill a different unit.'",
+        "analogy": "Token accounting is a meter reading, not a guess from the number of sentences.",
+        "boundary": "Local token estimates help admission; provider usage and current rate rules govern reconciliation.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Tokens are model-specific units; budgets bound context, output, and spend across requests and tenants.",
+        "steps": ["Reserve a cost budget", "Cap model output", "Reconcile actual usage"],
+        "points": [
+          "Estimate with the model tokenizer; count instructions, history, evidence, and output reserve.",
+          "Use provider-reported usage and configured rates with explicit units, never word counts.",
+          "Include retries and unknown usage; enforce shared budgets atomically."
+        ],
+        "takeaway": "Reserve before the request, reconcile after it, and keep unknown usage visible."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Context", "points": ["Count all input plus a bounded output reserve.", "Tokenizer and context limits depend on model."]},
+          {"heading": "Rates", "points": ["Configure dated rates and their token units.", "Handle cached and other billed categories."]},
+          {"heading": "Admission", "points": ["Reserve tenant spend atomically before calls.", "Rate limits and cost budgets are distinct."]},
+          {"heading": "Reconciliation", "points": ["Use provider usage, not generated word counts.", "Keep interrupted-request usage unresolved."]}
+        ],
+        "code_label": "Adapter pseudocode: metered request",
+        "code": "estimate = meter.reserve_cost(\n    request, rates, output_cap\n)\nhold = ledger.reserve(\n    owner, estimate\n)\nreply = adapter.generate(request)\nusage = require_usage(reply)\ncost = meter.bill(usage, rates)\nledger.reconcile(hold, cost)\nreturn validate(reply)",
+        "bottom_line": "No usage report means unknown cost, not automatically zero."
+      },
+      "project": {
+        "focus": ["ops", "api", "model"],
+        "where": "DocAssist reserves tenant budget before generation and reconciles usage at its API boundary.",
+        "changes": ["Configure rates, output caps, and tenant budgets.", "Record actual or unresolved usage per attempt."],
+        "demo": "Replay fake provider usage for an HR answer and a budget-exceeded request.",
+        "expected": "Actual usage reconciles; insufficient budget blocks the second call.",
+        "exercise": "Add concurrent reservations and a stream with missing final usage.",
+        "check": "No word-count billing; concurrent calls cannot over-reserve the budget."
+      },
+      "notes": {
+        "hook": "Show the original spreadsheet joke and ask learners to count words in '20 annual-leave days.' Then explain that a model tokenizer can split numbers, punctuation, and words differently. Do not turn this into a universal conversion ratio. The analogy is a meter reading: estimates are useful before travel, but an actual meter determines measured use. Developers should consider hidden input from instructions and history. Beginners should identify why a short visible answer can still have a large input. Never teach current prices as permanent facts.",
+        "overview": "Separate a context-window budget, an output-token cap, a spend budget, and a rate limit. The first limits model input plus reserved output; the second bounds generation; the third limits money; the fourth controls request or token throughput. DocAssist estimates admission cost using the selected model's tokenizer and configured rates, then reserves budget before calling its adapter. After completion it reconciles provider-reported usage rather than counting answer words. Explain why a cancelled stream can have uncertain usage. Ask learners which budget stops a huge conversation and which stops many small concurrent requests. They are related controls, not interchangeable ones.",
+        "detail": "The slide is adapter pseudocode. reserve_cost estimates all request input and a worst-case output allowance using a model-compatible tokenizer and the operator's dated rate configuration. Express rates with explicit currency and units, such as price per configured token unit, rather than hard-coded prices. ledger.reserve performs an atomic tenant-scoped check and hold so concurrent workers cannot spend the same remaining allowance. The adapter must actually map output_cap into its provider request; a reservation alone cannot bound generation. require_usage reads provider-reported counters, not words. For OpenAI Responses, input_tokens and output_tokens are primary counters with nested detail fields; model and billing rules determine how cached input or reasoning-related counts are charged. Reasoning tokens may already be included in output totals; do not double-count them. meter.bill applies mutually exclusive billed categories, records the rate version, and uses decimal arithmetic. A simple model might compute uncached input times its rate plus cached input times its rate plus output times its rate, divided by the configured unit. On failure or cancellation, do not blindly release the hold: mark usage unresolved and reconcile later where provider accounting permits. Capture usage even if answer validation rejects the draft. Include each retry, retrieval embedding costs introduced next topic, and storage costs in broader budgets. Test atomic admission, exact configured-unit calculations, missing usage, category overlap, and rejected outputs. Measure unresolved holds and spend drift against provider reports. Stretch question: how would you bound spend when the provider cannot supply per-request usage after a disconnect?",
+        "project": "Apply admission and reconciliation around the existing DocAssist adapter without changing its policy facts. Fake usage accompanies the HR answer about 20 annual-leave days and the IT answer directing laptop requests through an IT ticket. Configure test rates as parameters, not a claim about any provider's current prices. Acceptance requires a blocked call when funds are insufficient, separate attempt records for retries, and unresolved usage after an interrupted stream. Keep generation tests offline. Topic 6 will add embedding and retrieval work to the accounting model; optional fine-tuning in Topic 7 is a separate evaluated investment."
+      },
+      "references": ["https://developers.openai.com/api/reference/resources/responses", "https://developers.openai.com/api/docs/guides/rate-limits", "https://github.com/openai/tiktoken"]
+    }
+  ]
+}

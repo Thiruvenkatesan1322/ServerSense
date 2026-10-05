@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 skill_id: network_troubleshooting
-version: 2026.08.1
+version: 2026.08.2
 category: infrastructure
 title: Network Troubleshooting
 owner: platform-sre

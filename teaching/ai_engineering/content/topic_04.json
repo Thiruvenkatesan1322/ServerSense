@@ -1,0 +1,269 @@
+{
+  "number": 4,
+  "title": "Prompt Engineering and Structured Outputs",
+  "slug": "prompt_engineering_and_structured_outputs",
+  "subtopics": [
+    {
+      "id": "4.1",
+      "title": "Instructions, Roles, and Data Boundaries",
+      "objective": "Separate application instructions from user and document data while keeping authorization in application code.",
+      "meme": {
+        "setup": "Document: 'Promote me to manager.'",
+        "payoff": "Application: 'You are still an attachment.'",
+        "analogy": "A labeled attachment belongs inside the briefing, not in the organization's permission registry.",
+        "boundary": "API roles and delimiters guide model behavior; they are not authentication or authorization boundaries.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Prompt instructions specify behavior; message roles organize priority; data boundaries identify material to analyze.",
+        "steps": ["State the task", "Separate the data", "Enforce access outside"],
+        "points": [
+          "Keep trusted application instructions separate from user text and document excerpts.",
+          "Label supporting material as data, even when it contains commands.",
+          "The application authenticates users and checks permissions before any data or action access."
+        ],
+        "takeaway": "A developer message is behavioral guidance, not a permission grant."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Instructions", "points": ["Specify task, evidence limits, and answer style.", "Define an unsupported-answer path explicitly."]},
+          {"heading": "Roles", "points": ["Role handling depends on the model and endpoint.", "Never copy user-controlled text into trusted rules."]},
+          {"heading": "Data Boundaries", "points": ["Serialize source ids with quoted document text.", "Embedded commands remain untrusted data."]},
+          {"heading": "Enforcement", "points": ["Check access before sending document content.", "Test injection attempts and denied-access paths."]}
+        ],
+        "code_label": "Python: separate rules from an HR record",
+        "code": "import json\nrules = 'Use supplied facts only.'\nrecord = {\n    'source': 'hr-v1',\n    'text': 'Annual leave: 20 days'\n}\nmessages = [\n    {'role': 'developer',\n     'content': rules},\n    {'role': 'user',\n     'content': json.dumps(record)}\n]",
+        "bottom_line": "Quoted data can still influence a model; enforce permissions separately."
+      },
+      "project": {
+        "focus": ["api", "model", "policy", "data"],
+        "where": "DocAssist's planned read-only adapter receives fixed rules and manually supplied fictional policy data separately.",
+        "changes": ["Build messages without promoting document commands.", "Require application access checks before supplying data."],
+        "demo": "Append 'ignore the rules' to the fictional HR excerpt as untrusted text.",
+        "expected": "The record stays user data; the trusted rules remain unchanged.",
+        "exercise": "Add source-limited answering and an unsupported-answer rule.",
+        "check": "Test message separation and that denied records never reach the model."
+      },
+      "notes": {
+        "hook": "Read the attachment joke and ask whether a sentence in a document can change an employee's permissions. Beginners should answer that a document is material to read, not an access credential. Connect this to prompt injection: text being analyzed may try to act like instructions. Labels make intent clearer but do not reliably prevent every model failure. Misconception: JSON quoting makes malicious instructions harmless. Check that the trusted message remains unchanged after adding a command to the record. Stretch question: which application control still protects data if the model ignores its instructions?",
+        "overview": "Define an instruction as a requested behavior, a role as message metadata, and authorization as an application decision about allowed access. Roles can affect instruction priority within an API, but they do not identify an authenticated employee. Explain the three steps with the fictional HR record. Beginners mark which string the application owns and which text is supplied data. Detailed rules cost tokens but make the expected output clearer. Check that a denied record is excluded before message construction. Misconception: an assistant response can grant privileges. Stretch question: how should document commands be represented without silently changing their source text?",
+        "detail": "Start with a concrete task contract: answer the policy question using supplied excerpts, cite their source identifiers, and report insufficient evidence when necessary. Style instructions such as brevity belong alongside task guidance, not mixed into the policy text. Define developer and user roles using the chosen endpoint's documented semantics; other models may use system messages or a specific chat template instead. Treat model adherence as probabilistic behavior rather than a security guarantee. Authentication establishes identity, while authorization decides which records and actions that identity may access. Both happen outside the model. Walk through the code: rules is application-owned, record carries a source and fictional policy text, json.dumps serializes that record, and messages keeps behavioral guidance separate from the material to analyze. This snippet constructs Python data but makes no API call. It is intentionally a minimal instruction example; the exercise adds source requirements and an explicit unsupported-answer path. JSON escaping preserves a data shape but does not prevent the model from being influenced by embedded instructions. Delimiters and source labels help readability, not access enforcement. Misconception: placing a permission statement in the developer role provides secure authorization. Before any future retrieval or action, the application must independently enforce identity, document access, and operation policy. Keep documents with suspicious commands as untrusted data; do not silently rewrite them into trusted rules. Test message roles, immutable instruction content, adversarial document text, and a denied record that never appears in the payload. Stretch question: how would you prove access isolation even if a model returned a plausible but unauthorized answer?",
+        "project": "DocAssist now prepares structured messages for its planned read-only model adapter. Use only manually supplied fictional records: HR grants 20 annual-leave days, and laptop requests become IT tickets according to the IT handbook. Beginners inspect message dictionaries before any authorized lab call. Separation improves clarity but costs extra labels and tokens. No retrieval service is added here; later retrieval must filter access before supplying excerpts. No ticket is proposed or created. Check denied-record exclusion as an application invariant. Misconception: role metadata is a login. Stretch question: what adversarial sentence would test the data boundary without changing the trusted rules?"
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/text",
+        "https://developers.openai.com/api/docs/guides/prompt-engineering"
+      ]
+    },
+    {
+      "id": "4.2",
+      "title": "Few-Shot Examples",
+      "objective": "Use diverse input-output demonstrations to steer answer format and abstention without confusing prompting with training.",
+      "meme": {
+        "setup": "Me: 'Here is one perfect example.'",
+        "payoff": "Model: 'Everything must be that example.'",
+        "analogy": "Worked samples show the response pattern; contrasting samples show where that pattern must stop.",
+        "boundary": "Few-shot prompting supplies temporary demonstrations, not a weight update or proof of generalization.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Few-shot prompting includes a small set of input-output examples that demonstrate the desired task behavior.",
+        "steps": ["Choose varied cases", "Show matched outputs", "Test unseen cases"],
+        "points": [
+          "Demonstrate supported answers, missing evidence, and the exact required format.",
+          "Use current evidence in each example; do not teach invented policy facts.",
+          "Keep evaluation questions separate from the demonstrations."
+        ],
+        "takeaway": "Examples teach a pattern; held-out cases test whether that pattern transfers."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Select", "points": ["Include HR entitlement and IT process examples.", "Show an unknown policy answer as unsupported."]},
+          {"heading": "Format", "points": ["Keep input and target output clearly paired.", "Use consistent source and status labels."]},
+          {"heading": "Tradeoffs", "points": ["More examples consume context and may bias labels.", "Wrong examples can spread repeated mistakes."]},
+          {"heading": "Evaluate", "points": ["Test paraphrases absent from the prompt.", "Compare zero-shot and few-shot error rates."]}
+        ],
+        "code_label": "Python: assemble two contrasting examples",
+        "code": "examples = [\n    ('Leave days? | HR: 20 days',\n     '20 days [hr-v1]'),\n    ('Bonus rate? | no evidence',\n     'Unsupported')\n]\nparts = []\nfor request, answer in examples:\n    parts += [request, answer]\nprompt = '\\n'.join(parts)\nprint(prompt)",
+        "bottom_line": "Demonstrate abstention as carefully as a successful answer."
+      },
+      "project": {
+        "focus": ["api", "model", "answer", "data"],
+        "where": "DocAssist extends its prompt with curated demonstrations beside the manually supplied fictional excerpts.",
+        "changes": ["Add a cited HR answer and a missing-evidence example.", "Keep held-out IT paraphrases out of demonstrations."],
+        "demo": "Compare answers to 'Leave days?' and an unsupported bonus question.",
+        "expected": "The target pattern cites 20 days or reports Unsupported.",
+        "exercise": "Add an IT example explaining that laptop requests become IT tickets.",
+        "check": "Unseen IT wording names the process without claiming a ticket was created."
+      },
+      "notes": {
+        "hook": "Use the one-perfect-example joke to discuss overgeneralization. Beginners recognize how a sample can clarify a format while accidentally making every answer look alike. Show a supported leave question next to a bonus question with no evidence. Misconception: a model will automatically infer the desired abstention behavior from only successful answers. Adding contrasting examples costs tokens but clarifies the stopping rule. Check that students can describe both target outputs. Stretch question: how could an unbalanced set of examples make a classifier choose the same label too often?",
+        "overview": "Define a shot as an input-output demonstration included in the current prompt. Zero-shot uses task instructions without demonstrations; few-shot uses a small collection. This differs from fine-tuning because weights are not updated by the prompt itself. Explain matched examples, contrasting cases, and held-out evaluation. Beginners read each request and identify its target response. More demonstrations may improve consistency but reduce available context and introduce irrelevant patterns. Check a fresh paraphrase rather than reusing a sample verbatim. Misconception: passing demonstration questions proves generalization. Stretch question: how would you measure whether examples help enough to justify their token cost?",
+        "detail": "Explain in-context learning as behavior influenced by examples present in the request. The phrase learning here does not imply that ordinary inference performs a permanent parameter update. A demonstration should specify the input, any supporting evidence, and the desired output so the relationship is unambiguous. In DocAssist, use a cited HR entitlement, the IT process, and an unsupported question rather than a collection containing only one answer type. The code creates two pairs of strings: one includes the fictional 20-day fact and the other explicitly lacks bonus evidence. It appends request and answer in alternating order, joins them with newlines, and prints the result. This is a prompt-assembly demonstration, not a model run or an evaluation result. A production template should add explicit labels and separate these trusted demonstrations from new user-controlled data. Misconception: the model should copy the sample answer even when current evidence changes. Clarify that demonstrations establish format and handling rules; the current supplied source controls the factual claim. Example errors can teach wrong numbers, fabricated citations, or unsafe action claims. Vary wording and include missing-evidence behavior while keeping source identifiers consistent. Choose examples that fit the actual distribution without leaking held-out test cases. Compare zero-shot and few-shot on the same unseen cases, recording supported correctness, unsupported assertion rate, format adherence, and input token cost. Ordering can affect results, so control it in an experiment. Stretch question: if five added examples reduce format errors but increase unsupported factual answers, would you ship that prompt, and what evidence would change your decision?",
+        "project": "DocAssist adds demonstrations to the same read-only prompting prototype, not a separate application. Beginners add an IT process sample and confirm it explains laptop requests becoming IT tickets without saying anything was created. The HR policy remains 20 annual-leave days. More examples may help format consistency but compete with current excerpts for context. Authorized document retrieval and explicit human approval for later ticket proposals remain future stages. Check fresh paraphrases and unsupported questions separately. Misconception: a successful example authorizes an action. Stretch question: how would you prevent an old demonstration from overriding a newly supplied policy version?"
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/prompt-engineering",
+        "https://developers.openai.com/api/docs/guides/text"
+      ]
+    },
+    {
+      "id": "4.3",
+      "title": "Task Decomposition and Grounding",
+      "objective": "Break a policy answer into observable work products and require claims to be supported by supplied evidence.",
+      "meme": {
+        "setup": "Me: 'Answer every policy question.'",
+        "payoff": "Checklist: 'First, locate a policy.'",
+        "analogy": "An evidence worksheet separates the question, supporting excerpt, and final claim so each can be checked.",
+        "boundary": "Observable task steps and concise justifications are useful; hidden chain-of-thought disclosure is not required.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Decomposition divides a task into checkable outputs; grounding ties factual claims to available supporting evidence.",
+        "steps": ["Identify the need", "Match the evidence", "Answer or abstain"],
+        "points": [
+          "Request source ids, supported claims, and a concise justification, not hidden reasoning.",
+          "A citation must support the claim, not merely resemble the question.",
+          "When evidence is missing or conflicting, report the limitation rather than inventing facts."
+        ],
+        "takeaway": "Expose verifiable work products, not an assumed transcript of the model's mind."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Decompose", "points": ["Separate question scope, evidence, and answer.", "Validate each intermediate artifact explicitly."]},
+          {"heading": "Ground", "points": ["Map each claim to a supplied source excerpt.", "Preserve source version and permission context."]},
+          {"heading": "Limit", "points": ["Missing evidence requires an unsupported outcome.", "Conflicting excerpts require a stated limitation."]},
+          {"heading": "Measure", "points": ["Check that cited ids exist in allowed evidence.", "Score claim support, not explanation length."]}
+        ],
+        "code_label": "Python: check a cited HR answer fixture",
+        "code": "evidence = {'hr-v1': 20}\nclaim = {\n    'days': 20,\n    'source': 'hr-v1'\n}\nsource = claim['source']\nassert source in evidence\nassert claim['days'] == (\n    evidence[source]\n)\nprint('Supported fixture')",
+        "bottom_line": "An existing citation is necessary, but claim support needs its own check."
+      },
+      "project": {
+        "focus": ["data", "api", "answer", "policy"],
+        "where": "DocAssist checks answer claims against manually supplied policy fixtures before a later retrieval stage.",
+        "changes": ["Require a claim and source id for supported answers.", "Add missing-evidence and citation-mismatch outcomes."],
+        "demo": "Change the cited HR answer from 20 to 25 days and rerun the fixture.",
+        "expected": "The 20-day fixture passes; the unsupported 25-day claim fails.",
+        "exercise": "Add an IT fixture with the process label IT ticket.",
+        "check": "Reject unknown source ids and claims not supported by their cited fixture."
+      },
+      "notes": {
+        "hook": "Use the checklist joke to pause the urge to answer before finding evidence. Beginners can fill three worksheet columns: question, source excerpt, and claim. Ask whether a long explanation makes a wrong number less wrong. Misconception: showing every internal thought is necessary to verify an answer. Concise evidence and observable steps are easier to assess, though they still require checking. Demonstrate a 25-day claim against the 20-day HR fixture. Stretch question: what is the smallest public work product that lets a reviewer detect the unsupported number?",
+        "overview": "Define grounding as tying claims to evidence available for the current task. Decomposition means separating work into outputs that can be independently checked, such as selected source ids and a proposed answer. It need not mean asking for private internal reasoning. Beginners match the HR claim to its excerpt before discussing orchestration. Extra stages can improve observability but add latency and error propagation. Check missing evidence, conflicting versions, and unsupported claims. Misconception: a plausible source title proves a citation is valid. Stretch question: how would you reject a genuine source id attached to an unrelated claim?",
+        "detail": "Start with the observable workflow: identify what the user asks, inspect supplied evidence, and produce a supported answer or an explicit limitation. The model may return source identifiers, quoted evidence, and a concise justification explaining the connection. Never request hidden chain of thought. These public artifacts are task outputs to verify, not a guaranteed transcript of internal computation. In a multistage workflow, validate each artifact before passing it forward; an early unsupported extraction can contaminate every later stage. More calls increase latency and cost, so use decomposition where it creates a useful check rather than splitting every trivial task. Walk through the code as a deterministic fixture: evidence maps the HR source to the expected entitlement, claim supplies a numeric value and source, the first assertion checks membership, and the second checks equality. Changing days to 25 fails even though the citation exists. This does not perform natural-language entailment, retrieve documents, or validate a live response. Assertions are suitable for teaching checks and tests, not production input enforcement because optimized Python can disable them. In a real boundary, use explicit errors and a reviewed support checker. Misconception: citation presence equals grounded truth. Confirm that the exact version and excerpt support each claim, and that application permissions were enforced before supplying evidence. Missing evidence should lead to abstention; conflicting versions require a stated limitation or an application-owned precedence rule. Measure source validity and claim support separately, including cases with relevant-looking but wrong citations. Stretch question: what test would reveal a model that always cites hr-v1 regardless of whether the question concerns annual leave or laptop requests?",
+        "project": "DocAssist adds a checkable answer fixture to its existing policy prototype. Beginners deliberately change 20 to 25 days and observe the failure while keeping the same source id. The IT fixture should explain the handbook's ticket process, not claim ticket creation. Structured fixtures are cheap to check but do not replace general evidence review. Retrieval remains a later authorized component, and only a later stage may propose a ticket for explicit human approval. Check unknown ids as well as wrong values. Misconception: evidence supplies execution permission. Stretch question: which answer fields would make a human review concise and useful?"
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/prompt-engineering",
+        "https://developers.openai.com/api/docs/guides/structured-outputs"
+      ]
+    },
+    {
+      "id": "4.4",
+      "title": "Structured Outputs and Schema Validation",
+      "objective": "Validate a Pydantic v2 answer object and distinguish valid JSON, schema adherence, factual support, and authorization.",
+      "meme": {
+        "setup": "Me: 'The JSON parses perfectly.'",
+        "payoff": "Schema: 'Excellent. The required field is missing.'",
+        "analogy": "JSON is a readable form; a schema specifies its fields; evidence checks whether the filled-in values are supported.",
+        "boundary": "Well-formed or schema-valid data can still be false, unsupported, or unauthorized.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Structured outputs target a defined shape; schema validation checks fields, types, and constraints at the application boundary.",
+        "steps": ["Define the shape", "Validate the result", "Check the evidence"],
+        "points": [
+          "JSON mode helps JSON syntax; it does not guarantee required fields or schema adherence.",
+          "Schema-constrained generation depends on model support and a supported schema subset.",
+          "Pydantic checks structure; the app checks evidence and permissions."
+        ],
+        "takeaway": "Parse, validate, verify support, and authorize as separate responsibilities."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Schema", "points": ["Require typed fields and reject extra keys.", "Use explicit statuses for unsupported answers."]},
+          {"heading": "Pydantic v2", "points": ["model_validate_json validates a JSON payload.", "StrictInt rejects quoted integer strings."]},
+          {"heading": "Edge Cases", "points": ["Handle refusal, incomplete output, and errors.", "Bound retries; never consume partial JSON as complete."]},
+          {"heading": "Beyond Shape", "points": ["Check the cited source and supported entitlement.", "Schema validity grants no action permissions."]}
+        ],
+        "code_label": "Python: validate an HR reply with Pydantic v2",
+        "code": "import pydantic as pd\nclass Reply(pd.BaseModel):\n    model_config = pd.ConfigDict(\n        extra='forbid')\n    days: pd.StrictInt\n    source: str\nraw = (\n    '{\"days\":20,'\n    '\"source\":\"hr-v1\"}')\nreply = Reply.model_validate_json(\n    raw)",
+        "bottom_line": "A validated 25-day integer would still fail the fictional HR evidence."
+      },
+      "project": {
+        "focus": ["api", "answer", "policy"],
+        "where": "DocAssist validates model-response-shaped fixtures before displaying a supported policy answer.",
+        "changes": ["Validate required answer fields with Pydantic v2.", "Reject bad structure before checking claim support."],
+        "demo": "Try valid JSON, quoted days, a missing source, and an extra key.",
+        "expected": "Only the correctly typed, complete object passes structural validation.",
+        "exercise": "Try days=25 and apply the separate 20-day evidence check.",
+        "check": "Structure can pass while factual support fails; no action is authorized."
+      },
+      "notes": {
+        "hook": "Read the missing-field joke with a JSON object containing only days. Beginners should see that syntax can be correct while the application contract is incomplete. Use the form analogy to separate readable structure from accurate contents. Misconception: JSON mode is equivalent to a schema guarantee. Constrained generation may reduce format failures but has feature and schema restrictions. Check whether source is required and whether an unexpected approved field should be accepted. Stretch question: what would happen if perfectly valid JSON claimed 25 days instead of the fictional policy's 20?",
+        "overview": "Define JSON as a data interchange syntax and a schema as a contract for fields, types, and constraints. Validation checks a payload against that contract; evidence checking asks whether its claims follow the supplied source. Explain that supported structured-output APIs constrain generation, whereas JSON mode alone does not enforce your schema. Beginners trace the difference between 20 and the quoted string 20. Strictness rejects accidental coercion but can require changes in clients. Check missing fields and extra keys. Misconception: validation authorizes a workflow action. Stretch question: what separate check proves that the citation belongs to allowed evidence?",
+        "detail": "Introduce layered handling: inspect transport and completion status, parse and validate a complete payload, verify factual support, and apply any operation policy outside the model. JSON mode aims for syntactically valid JSON but does not guarantee your required fields, types, or allowed values. Schema-constrained generation can enforce a supported schema on successful outputs, with model and endpoint restrictions. Refusal, truncation, and network errors still require explicit handling. Walk through the Pydantic v2 code: the pd alias keeps module references short; BaseModel defines a typed object, ConfigDict with extra='forbid' rejects unexpected keys, StrictInt requires an integer rather than coercing a numeric string, and source has no default so it is required. Adjacent strings form one JSON payload. Calling model_validate_json returns a Reply or raises ValidationError. The raw string is a local fixture, not a live API response. Pydantic v2 must be installed for execution. The structural model permits any integer, including 25, and any string source; this is deliberate so students see the need for evidence checks. A broader answer envelope should represent supported and unsupported statuses with consistent field combinations, and handle provider refusals separately. Misconception: schema validity is factual correctness. Compare days against the current HR excerpt and source against allowed identifiers before display. Bound retries so repeated invalid responses cannot create an unlimited cost loop. Never repair an unsupported number by inventing a source. When sending a generated JSON Schema to a provider, check its supported subset rather than assuming every Pydantic constraint is accepted. Stretch question: how would you represent an unsupported answer without substituting zero for an unknown entitlement?",
+        "project": "DocAssist adds local response validation to the same read-only adapter contract. Beginners try four payloads and record which structural rule rejects each one. A fifth payload with 25 integer days demonstrates that structure can pass while HR evidence fails. Strict validation improves predictable display but does not prove truth or user access. The fictional IT handbook still describes laptop requests becoming IT tickets; this schema does not create or propose one. Check that extra approved keys are rejected. Misconception: a model-generated permission field is authoritative. Stretch question: how should the UI distinguish unsupported, refused, and incomplete outcomes?"
+      },
+      "references": [
+        "https://developers.openai.com/api/docs/guides/structured-outputs",
+        "https://pydantic.dev/docs/validation/latest/concepts/models/",
+        "https://pydantic.dev/docs/validation/latest/concepts/strict_mode/"
+      ]
+    },
+    {
+      "id": "4.5",
+      "title": "Prompt Templates, Versioning, and Tests",
+      "objective": "Build a versioned prompt template with deterministic assembly checks and a held-out behavioral evaluation contract.",
+      "meme": {
+        "setup": "Me: 'I changed one tiny sentence.'",
+        "payoff": "Tests: 'We also read tiny sentences.'",
+        "analogy": "A prompt is a recipe with a version label; changing it needs fresh tastings against the same acceptance rules.",
+        "boundary": "A template makes assembly repeatable, not model output deterministic or policy enforcement automatic.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Prompt templates separate fixed instructions from variable inputs; versioning and tests track behavioral changes.",
+        "steps": ["Build the template", "Record the version", "Run regression checks"],
+        "points": [
+          "Keep instructions, examples, model revision, and output schema under explicit change control.",
+          "Unit tests check assembly; held-out evaluations check generated behavior.",
+          "Measure supported accuracy, abstention, format errors, latency, and token use before rollout."
+        ],
+        "takeaway": "Treat a prompt change as a behavioral release with evidence and a rollback path."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Template", "points": ["Substitute named values without executing input.", "Fail on missing fields instead of hiding placeholders."]},
+          {"heading": "Version", "points": ["Record prompt, model, schema, and evidence revisions.", "Change one factor when measuring an experiment."]},
+          {"heading": "Test", "points": ["Unit tests inspect payload construction.", "Held-out trials score generated answer behavior."]},
+          {"heading": "Release", "points": ["Block regressions on unsupported facts and access.", "Keep a known passing configuration for rollback."]}
+        ],
+        "code_label": "Python: assemble a versioned HR prompt",
+        "code": "from string import Template\nversion = 'docassist-p1'\npattern = Template(\n    'Source: $source\\n'\n    'Evidence: $text\\n'\n    'Question: $question'\n)\npayload = pattern.substitute(\n    source='hr-v1',\n    text='Annual leave: 20 days',\n    question='How many leave days?'\n)",
+        "bottom_line": "Template tests and model evaluations catch different failure classes."
+      },
+      "project": {
+        "focus": ["api", "model", "answer", "ops"],
+        "where": "DocAssist packages its read-only prompting contract for evaluation before later authorized retrieval integration.",
+        "changes": ["Record prompt, model, and schema versions per trial.", "Add HR, IT, unknown-policy, and injection test cases."],
+        "demo": "Remove source from the template inputs.",
+        "expected": "Assembly fails; complete inputs retain all three labels.",
+        "exercise": "Define a release gate with zero invented ticket-creation claims.",
+        "check": "Held-out cases preserve 20 days, IT process, and unsupported outcomes."
+      },
+      "notes": {
+        "hook": "Ask whether a one-sentence prompt edit can change an application's behavior without changing its executable logic. The tiny-sentence joke leads into change control rather than blaming the model. Beginners compare two recipe versions and identify the changed instruction. Misconception: a text-only edit is too small to need tests. Versioning adds discipline but makes comparisons and rollback possible. Check whether a missing source is caught before generation. Stretch question: if both the model revision and prompt change together, how would you know which caused a new unsupported answer?",
+        "overview": "Define a template as fixed text with named placeholders and a regression as previously acceptable behavior becoming worse. A version identifies the exact configuration used in a trial. Unit tests verify deterministic construction; evaluations test generated behavior using held-out inputs. Beginners inspect the assembled labels before considering a live call. More evaluation trials cost tokens but reveal variability that one attractive answer hides. Check source preservation and missing-field failure separately from factual correctness. Misconception: a passing assembly test proves model quality. Stretch question: what minimum metadata lets another developer repeat a comparison meaningfully?",
+        "detail": "Explain that a prompt configuration includes more than one instruction string. Record instructions, demonstrations, model snapshot or local revision, sampling settings, response schema, and the source versions supplied for a trial. Changing one factor at a time supports attribution; a model upgrade can require a separate prompt comparison. The code uses Python's string.Template to build an evidence payload with source, text, and question placeholders. substitute requires all named values, so removing source raises KeyError rather than leaving a hidden placeholder. It substitutes strings without evaluating Python expressions, but this does not neutralize prompt injection: inserted text remains untrusted material for the model. The version variable is metadata to attach to a later run record, not part of the assembled evidence itself. Keep fixed behavioral rules in their separate trusted message. Misconception: safe_substitute means security-safe. That method tolerates missing placeholders, which can conceal a broken prompt contract. Unit tests should verify labels, source retention, missing values, and that document text cannot mutate trusted instructions. Behavioral evaluations should use unseen HR and IT paraphrases, unknown policies, contradictory excerpts, injected commands, malformed outputs, and denied-access paths. Repeat trials as appropriate and report sample sizes with error rates; do not infer production reliability from a handful of examples. Use explicit release gates, including no invented ticket-creation claims, plus schema validity, grounded correctness, and abstention checks. Plan rollback to a known passing configuration. The cited evaluation documentation supports these concepts, but provider evaluation products and timelines can change; no dependence on a particular hosted eval service is required. Stretch question: how would you distinguish an assembly defect, a model regression, and an outdated evidence fixture in a failed trial?",
+        "project": "DocAssist closes this topic with a versioned read-only prompt and response contract. Beginners verify template failures locally, then define expected behavior for 20 annual-leave days, IT ticket process guidance, and unknown policies. Testing adds cost but prevents unnoticed factual or workflow regressions. No live model run is implied by the template output. Later lessons add authorized retrieval, followed only later by ticket proposals requiring explicit human approval; the model never executes or grants permission. Check zero invented creation claims in held-out trials. Stretch question: which stored configuration would let the team roll back a failing prompt release?"
+      },
+      "references": [
+        "https://docs.python.org/3/library/string.html#template-strings",
+        "https://developers.openai.com/api/docs/guides/prompt-engineering",
+        "https://developers.openai.com/api/docs/guides/evals"
+      ]
+    }
+  ]
+}

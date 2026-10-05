@@ -24,6 +24,10 @@ _openai_client = None
 _groq_client = None
 
 
+class LLMModelUnavailableError(RuntimeError):
+    pass
+
+
 def _is_rate_limit(error: Exception) -> bool:
     status = getattr(error, "status_code", None)
     text = str(error).lower()
@@ -32,6 +36,18 @@ def _is_rate_limit(error: Exception) -> bool:
         or type(error).__name__ == "RateLimitError"
         or "too many requests" in text
         or "rate limit" in text
+    )
+
+
+def _is_model_not_found(error: Exception) -> bool:
+    status = getattr(error, "status_code", None)
+    body = getattr(error, "body", None) or {}
+    code = body.get("code") if isinstance(body, dict) else None
+    text = str(error).lower()
+    return status == 404 and (
+        code == "model_not_found"
+        or "model_not_found" in text
+        or "does not exist or you do not have access" in text
     )
 
 
@@ -128,6 +144,12 @@ def chat(
                 )
                 break
             except Exception as error:
+                if _is_model_not_found(error):
+                    raise LLMModelUnavailableError(
+                        f"Configured {config.LLM_PROVIDER} model {cloud_model!r} "
+                        "is unavailable or not accessible. Update the provider model "
+                        "configuration to an ID returned by its models endpoint."
+                    ) from error
                 if (
                     not _is_rate_limit(error)
                     or retry_number >= config.LLM_RATE_LIMIT_MAX_RETRIES

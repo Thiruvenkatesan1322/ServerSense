@@ -1,0 +1,252 @@
+{
+  "number": 1,
+  "title": "Python and Software Engineering Foundations",
+  "slug": "python_and_software_foundations",
+  "subtopics": [
+    {
+      "id": "1.1",
+      "title": "Python Data Types and Control Flow",
+      "objective": "Represent documents as structured Python data and use explicit conditions to handle valid and missing inputs.",
+      "meme": {
+        "setup": "Me: 'A document is just a string.'",
+        "payoff": "Also me: 'Where did its source go?'",
+        "analogy": "A document record is a labeled folder, not a loose sheet of paper.",
+        "boundary": "Python types describe representation; they do not prove a document is trustworthy.",
+        "prop": "documents"
+      },
+      "overview": {
+        "definition": "Data types represent information. Control flow decides which work runs and in what order.",
+        "steps": ["Represent the input", "Choose a branch", "Process each record"],
+        "points": [
+          "Use strings for text, lists for collections, and dictionaries for named fields.",
+          "Use if/else for decisions and loops for repeated work.",
+          "Check missing values explicitly before the assistant tries to answer."
+        ],
+        "takeaway": "Good AI behavior starts with predictable inputs, before any model call."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Represent", "points": ["str: text; int/float: numbers; bool: flags.", "list: ordered records; dict: named fields."]},
+          {"heading": "Control", "points": ["if/elif/else selects a branch.", "for iterates; return ends a function."]},
+          {"heading": "Watch For", "points": ["None differs from empty text and zero.", "Mutable lists and dicts can be shared."]},
+          {"heading": "Verify", "points": ["Check required fields and value types.", "Test valid, missing, and empty inputs."]}
+        ],
+        "code_label": "Python sketch: preserve the source",
+        "code": "documents = [{\n    'id': 'hr-v1',\n    'text': 'Annual leave: 20 days',\n    'source': 'HR Policy, section 2'\n}]\nfor document in documents:\n    if document.get('text'):\n        print(document['source'])\n    else:\n        print('Document is empty')",
+        "bottom_line": "Do not lose provenance while transforming text."
+      },
+      "project": {
+        "focus": ["data", "api"],
+        "where": "DocAssist starts with document records at the data and application boundary.",
+        "changes": ["Keep id, text, and source together.", "Reject empty document text early."],
+        "demo": "Load the fictional HR policy, then an empty record.",
+        "expected": "The valid source prints; the empty record takes the safe branch.",
+        "exercise": "Add an IT handbook record without losing its source.",
+        "check": "Both valid records retain their ids; empty text is flagged."
+      },
+      "notes": {
+        "hook": "Ask students what information disappears when a PDF is reduced to a plain string. Collect answers such as title, page number, version, owner, and permission. Connect the joke to the folder analogy: the paper is useful, but the label tells us where it came from. Show the fictional HR policy with its source attached. Misconception: turning a document into a dictionary does not establish that its content is true or authorized.",
+        "overview": "Define a value as a piece of information and a type as the kind of operations it supports. A string is text, a list holds an ordered collection, and a dictionary maps field names to values. Explain that a condition answers a yes-or-no question and a loop repeats the same operation over records. Beginners can read the example aloud before writing it. Developers should identify the boundary between accepting an input and using it. Check understanding by asking which fields an answer needs in order to cite its source. The useful answer is text plus a stable source identifier, not text alone.",
+        "detail": "Explain str, int, float, bool, list, dict, tuple, and None using the same document record. None represents an absent value; an empty string is present but contains no text, and zero can be a valid number. Python truthiness makes the example concise, but an API boundary often needs explicit checks for both type and content. Demonstrate that '20' and 20 are not the same representation and must not be mixed casually. Walk through the for loop and the if/else branches with one valid record and one empty record. Dictionaries and lists are mutable, so changing a shared object can affect another caller; this matters later when requests run concurrently. Dictionary access with square brackets fails if the key is missing, whereas get returns a default. Choose deliberately rather than hiding malformed data. Introduce JSON-compatible records as a useful interchange shape without claiming JSON is a Python type. Suggested tests cover one record, multiple records, a missing text key, whitespace-only text, and an unexpected numeric value. The sample is a teaching sketch, not full document validation. Stretch prompt: design a validation function that returns a useful error for whitespace-only or non-string text while preserving a legitimate numeric page field. Keep the core lesson on deterministic data handling, not on model behavior.",
+        "project": "At this point DocAssist does not call an LLM, retrieve vectors, or execute tools. It loads a tiny fictional collection containing an HR policy that grants 20 annual-leave days and an IT handbook about laptop requests. Show how preserving id, text, source, and later version and access metadata creates the foundation for citations. Ask students to add the IT record and run the valid and empty cases. Acceptance requires a stable identifier and source for each usable record plus an explicit empty-input path. For experienced learners, ask whether whitespace-only content should be accepted and where that decision belongs. The highlighted architecture boxes locate this work; the other boxes depict the later target system rather than features already implemented."
+      },
+      "references": ["https://docs.python.org/3/tutorial/introduction.html", "https://docs.python.org/3/tutorial/controlflow.html"]
+    },
+    {
+      "id": "1.2",
+      "title": "Functions, Modules, and Error Handling",
+      "objective": "Separate deterministic document processing into testable functions and handle failures without inventing an answer.",
+      "meme": {
+        "setup": "Me: 'One giant function is faster.'",
+        "payoff": "The bug: 'Which of my 400 lines?'",
+        "analogy": "A kitchen has stations: prep, cook, and serve. Your assistant needs boundaries too.",
+        "boundary": "Splitting files does not create good boundaries; clear inputs and outputs do.",
+        "prop": "api"
+      },
+      "overview": {
+        "definition": "Functions turn explicit inputs into outputs. Modules organize related behavior; exceptions report failed operations.",
+        "steps": ["Define the contract", "Do one operation", "Return or fail clearly"],
+        "points": [
+          "Keep loading, retrieval, generation, and formatting separate.",
+          "Use return values rather than hidden global state.",
+          "Catch failures where the caller can make a useful decision."
+        ],
+        "takeaway": "A failed document read must not become a confident answer."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Contract", "points": ["Name inputs, outputs, and errors.", "Type hints aid tools, not runtime checks."]},
+          {"heading": "Boundaries", "points": ["Keep pure logic apart from file I/O.", "Import helpers from focused modules."]},
+          {"heading": "Exceptions", "points": ["Raise a specific, meaningful error.", "Catch only what you can handle."]},
+          {"heading": "Cleanup", "points": ["Use with to close file resources.", "Keep sensitive text out of logs."]}
+        ],
+        "code_label": "Python: a document-loading boundary",
+        "code": "from pathlib import Path\n\ndef load_text(path: Path) -> str:\n    text = path.read_text(\n        encoding='utf-8'\n    )\n    if not text.strip():\n        raise ValueError(\n            'Empty document'\n        )\n    return text",
+        "bottom_line": "Make failure explicit; never silently substitute evidence."
+      },
+      "project": {
+        "focus": ["data", "api"],
+        "where": "DocAssist adds a loader at the document boundary, before retrieval or generation.",
+        "changes": ["Move file reading into load_text().", "Expose missing-file and empty-file errors."],
+        "demo": "Load a valid policy, a blank file, and a missing path.",
+        "expected": "Only the valid document enters the collection; failures stay visible.",
+        "exercise": "Add a caller that gives a safe loading error.",
+        "check": "No model call occurs when loading fails."
+      },
+      "notes": {
+        "hook": "Ask students how they would find a failure in a function that opens a file, parses it, calls a model, and formats a response. Use the kitchen analogy to identify responsibilities rather than merely file names. A station accepts something, does defined work, and passes an output onward. The joke is about unclear ownership, not about a magic maximum function length. Misconception: five small functions with hidden shared globals can be harder to test than one clear function.",
+        "overview": "Define a function through its parameters and return value, then define a module as a Python file containing related definitions. Walk a valid path and an invalid path through the loader. A caller can display an error because it knows the operation failed; it cannot responsibly answer a policy question with missing evidence. Explain that exceptions unwind to a matching handler, and a handler belongs where there is enough context to recover or report the failure. Ask which responsibilities are deterministic and can be tested without an LLM. Loading a known file and rejecting blank content are useful examples.",
+        "detail": "Explain def, parameters, return annotations, local scope, imports, and return using the complete snippet. pathlib.Path.read_text decodes the file and closes its handle internally. Reading a missing path raises FileNotFoundError; unreadable bytes may raise UnicodeDecodeError, and blank content deliberately raises ValueError. Type annotations do not validate an untrusted request at runtime. Keep the low-level loader honest: it should not invent a default HR policy if the file is absent. At an API boundary, catch the specific expected failures and return an appropriate user-facing error while retaining useful operational diagnostics. Avoid a blanket except Exception that converts programming bugs into apparently successful answers. If a broad handler is required at a service boundary, report failure and preserve the traceback without disclosing document content or secrets. The with statement is appropriate when working directly with an open file or another context-managed resource; finally is useful for cleanup not covered by that protocol. Separate pure transformations from I/O so tests can use small values rather than live services. Discuss module imports, package paths, and why circular dependencies suggest unclear ownership. Do not retry malformed files as if they were temporary network faults. Stretch prompt: define a custom ingestion error with a safe public message and an internal cause, then decide which layer translates it into an HTTP response.",
+        "project": "DocAssist now uses a document-loading function but still does not call a model. Demonstrate one valid fictional HR file, one whitespace-only file, and one missing path. The caller records that ingestion failed and does not add fabricated text to the collection. Students implement the caller and test all three cases. Passing means the valid file yields its text, the blank file raises the intentional error, and the missing file preserves a distinguishable failure. The application may show a friendly message, but it must not relabel failure as a successful import. Experienced learners can add a fake loader to show how retrieval tests stay independent of the filesystem. Highlight the data and application components to locate this boundary."
+      },
+      "references": ["https://docs.python.org/3/tutorial/modules.html", "https://docs.python.org/3/tutorial/errors.html", "https://docs.python.org/3/library/pathlib.html"]
+    },
+    {
+      "id": "1.3",
+      "title": "HTTP APIs, JSON, and Input Contracts",
+      "objective": "Describe the request-response boundary and validate structured inputs before invoking the assistant.",
+      "meme": {
+        "setup": "Client: 'I sent valid JSON.'",
+        "payoff": "Server: 'Your question is a chair.'",
+        "analogy": "JSON is the envelope. A schema checks whether the right form is inside.",
+        "boundary": "A valid schema does not authenticate the sender or authorize the operation.",
+        "prop": "api"
+      },
+      "overview": {
+        "definition": "An API exposes an agreed interface. HTTP carries requests and responses; JSON represents structured data.",
+        "steps": ["Receive the request", "Validate the fields", "Return a response"],
+        "points": [
+          "Method, path, headers, and body describe a request.",
+          "Parse JSON, then check types, limits, and required fields.",
+          "Use clear success and error responses; validation is not permission."
+        ],
+        "takeaway": "Well-formed JSON can still be the wrong input."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "HTTP", "points": ["GET reads; POST submits work.", "Status codes signal outcomes."]},
+          {"heading": "JSON", "points": ["Objects, arrays, and scalar values.", "null maps to None after parsing."]},
+          {"heading": "Schema", "points": ["Require a nonempty, bounded question.", "Reject fields outside the contract."]},
+          {"heading": "Safety", "points": ["Authenticate and authorize separately.", "Set timeouts and payload limits."]}
+        ],
+        "code_label": "Pydantic: validate the request body",
+        "code": "from pydantic import (\n    BaseModel, ConfigDict, Field\n)\n\nclass AskRequest(BaseModel):\n    model_config = ConfigDict(\n        extra='forbid',\n        str_strip_whitespace=True\n    )\n    question: str = Field(\n        min_length=1, max_length=500\n    )",
+        "bottom_line": "Parse, validate, authorize, then spend tokens."
+      },
+      "project": {
+        "focus": ["ui", "api"],
+        "where": "DocAssist defines the Ask request before a user question reaches the model.",
+        "changes": ["Add a bounded question field.", "Reject empty or unexpected inputs."],
+        "demo": "Submit a valid question, spaces, then an extra admin field.",
+        "expected": "Only the valid request reaches the application handler.",
+        "exercise": "Test the request contract with three invalid inputs.",
+        "check": "Invalid requests make zero model calls."
+      },
+      "notes": {
+        "hook": "Show a syntactically valid JSON object whose question is a list or an empty string. Ask whether parsing alone proves that the assistant can use it. The envelope analogy separates serialization from meaning: an envelope can arrive intact while containing the wrong form. Extend the analogy to authentication by asking whether a correct form proves who submitted it. It does not. Keep validation and authorization visibly separate throughout later tool lessons.",
+        "overview": "Explain an HTTP request as a method, URL path, headers, and optionally a body. An HTTP response contains a status, headers, and usually a body. JSON is a data format, not a transport or a security feature. First decode the payload, then apply a contract that states which fields and value types the application accepts. A successful request is still subject to identity and access checks. Introduce common statuses such as 200 for successful responses, 400 or 422 for invalid input depending on the API convention, 401 for missing or invalid authentication, 403 for forbidden access, and 429 for rate limiting. Check understanding with a payload that parses but violates the schema.",
+        "detail": "Walk the Pydantic v2 model line by line. BaseModel provides validation; Field constrains question length; ConfigDict rejects unexpected fields and strips surrounding whitespace before string constraints apply. A whitespace-only question therefore becomes empty and fails the minimum-length rule. Validation errors should become consistent client-facing responses without echoing secrets. JSON objects map to dictionaries and arrays to lists; JSON true, false, and null differ in spelling from Python True, False, and None. Content-Type describes the representation but does not guarantee the bytes are valid. Define a stable response schema with answer, sources, and a status or error field before clients depend on it. A schema checks shape; it does not establish factual truth, document permission, or safe tool execution. Derive user identity from trusted authentication rather than an arbitrary user_id in the request body. Impose byte-size limits before expensive parsing and timeouts on downstream calls. Distinguish connect and read timeouts, and retry only operations and errors for which the API contract makes retries safe. HTTP does not make a ticket-creation request idempotent merely because the client retries it. Avoid placing credentials in URLs or logging raw sensitive payloads. The displayed class is a complete schema example, not a running web endpoint. Stretch prompt: version the response without breaking an existing client and identify which validation errors are useful to a student versus which details should remain internal.",
+        "project": "DocAssist gains an application interface for asking a question, not a deployed server yet. Use the fictional question 'How many annual-leave days do I get?' as the accepted payload. Compare an empty question, whitespace-only text, an overlong string, and an extra admin field. Students test the schema and stub the future model call so they can prove no tokens are spent for rejected requests. Passing requires a valid question to proceed, invalid requests to fail predictably, and the server to ignore no unauthorized override. Highlight the User and App API boxes. Experienced students can propose a response contract with source identifiers that later RAG lessons populate."
+      },
+      "references": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview", "https://docs.python.org/3/library/json.html", "https://docs.pydantic.dev/latest/concepts/models/"]
+    },
+    {
+      "id": "1.4",
+      "title": "Environments, Dependencies, and Secrets",
+      "objective": "Use a reproducible project environment and keep provider credentials outside source code and teaching fixtures.",
+      "meme": {
+        "setup": "Me: 'It works on my laptop.'",
+        "payoff": "Classroom: 'Which Python? Which SDK?'",
+        "analogy": "An environment is the kitchen; dependencies are its ingredients and versions are the recipe.",
+        "boundary": "A virtual environment isolates packages, not untrusted code or the operating system.",
+        "prop": "ops"
+      },
+      "overview": {
+        "definition": "An environment selects the interpreter and packages. Dependency records make setup repeatable; secrets remain external.",
+        "steps": ["Select the interpreter", "Install known versions", "Load secret config"],
+        "points": [
+          "Install packages into the same interpreter that runs the project.",
+          "Record dependencies and test updates before changing the classroom setup.",
+          "Use fake values in examples; never commit or print API keys."
+        ],
+        "takeaway": "Repeatable setup and secret handling are part of AI engineering."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Environment", "points": ["venv provides a project package set.", "Editor and terminal must agree."]},
+          {"heading": "Dependencies", "points": ["Declare direct dependencies.", "Lock and test resolved versions."]},
+          {"heading": "Configuration", "points": ["Keep model choice configurable.", "Fail clearly when config is absent."]},
+          {"heading": "Secrets", "points": ["Use env injection or a secret store.", "Rotate exposed keys; redact logs."]}
+        ],
+        "code_label": "Python: read configuration, not keys",
+        "code": "import os\n\napi_key = os.environ.get(\n    'MODEL_API_KEY'\n)\nif not api_key:\n    raise RuntimeError(\n        'Missing model credential'\n    )\nmodel = os.environ.get(\n    'MODEL_NAME', 'teaching-model'\n)",
+        "bottom_line": "Configuration can vary; secrets must not leak."
+      },
+      "project": {
+        "focus": ["api", "model", "ops"],
+        "where": "DocAssist gains a repeatable environment and a configuration boundary for later model calls.",
+        "changes": ["Record the project's dependencies.", "Load credentials outside the repository."],
+        "demo": "Run the config check with a fake key, then without it.",
+        "expected": "Missing credentials fail clearly; no key appears in output.",
+        "exercise": "Rebuild the environment and run a local smoke test.",
+        "check": "A fresh setup passes tests without committed secrets."
+      },
+      "notes": {
+        "hook": "Ask learners to imagine every student installing a different SDK version. A classroom failure may come from setup rather than from the code on the slide. The kitchen analogy distinguishes the Python interpreter from installed ingredients and from the recipe that records them. Point out that virtual environments are not security sandboxes. A package can still read permitted files or make network requests, so students must choose dependencies responsibly and avoid running arbitrary code from untrusted documents.",
+        "overview": "Define the interpreter as the program that executes Python and a virtual environment as a project-specific interpreter and package context. Use python -m venv .venv, then explain that installation should use the selected interpreter's -m pip rather than an unrelated pip on PATH. The editor, test runner, and shell must point to the same environment. A dependency declaration states what the project needs, while a lock records resolved versions for a reproducible workflow. Secrets are configuration values with an access requirement, not ordinary source constants. Ask students what can be safely committed: package metadata and example variable names can; actual credentials cannot.",
+        "detail": "Separate interpreter version, declared direct dependencies, transitive dependencies, and platform requirements. requirements.txt can pin an environment, while pyproject.toml records project metadata and tool configuration; an existing package manager's lock workflow should be respected rather than mixing tools casually. pip freeze is a snapshot, not proof that every installed package belongs in this project. Test a clean installation and upgrades against the same documented Python version. Explain environment-variable lookup in the snippet and the difference between absent credentials and a deliberately fictional model identifier. The teaching-model default is not a real provider model; later lessons select an actual supported model through the adapter. A .env file may aid local development but must be excluded from version control and is not encrypted storage. Commit a .env.example containing names and fake values only. Environment variables are not inherently secret from all processes or diagnostics; production systems should inject credentials through an appropriate secret manager and use least-privilege identities where supported. Never print api_key, include it in exception messages, or embed it in prompts. If a real key was committed, removing it in a later commit is insufficient: revoke or rotate it and address repository history under the team's process. Distinguish installing an importable package from declaring it as a supported dependency. Keep this course's examples network-free by default and avoid sharing a live instructor account across students. Stretch prompt: design a clean-room installation check that verifies package imports and configuration without making a billable model request.",
+        "project": "DocAssist's next model integration needs a predictable runtime and provider settings, so this lesson prepares that boundary before sending any request. Use an obviously fake credential to exercise presence checks, never a real key on a projected screen. Run once with the setting present and once without it; the missing case should fail with a useful message that contains no secret. Students recreate the environment from recorded dependencies and run local tests. Passing means the interpreter is known, required imports work, absent configuration fails predictably, and repository files contain no actual credentials. The operations label applies across the system, while App API and LLM identify where this configuration will be consumed."
+      },
+      "references": ["https://docs.python.org/3/library/venv.html", "https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    },
+    {
+      "id": "1.5",
+      "title": "Git, Unit Tests, and Regression Checks",
+      "objective": "Track changes and verify deterministic application contracts without requiring a live model for every test.",
+      "meme": {
+        "setup": "Me: 'That prompt change is tiny.'",
+        "payoff": "Yesterday's good answer: 'Goodbye.'",
+        "analogy": "Git is the change diary; tests are the repeatable rehearsal before the live lesson.",
+        "boundary": "A passing unit test does not prove every possible model answer is correct.",
+        "prop": "test"
+      },
+      "overview": {
+        "definition": "Version control records changes. Tests turn expected behavior into repeatable checks and expose regressions.",
+        "steps": ["Record a baseline", "Make one change", "Run the checks"],
+        "points": [
+          "Review diffs and keep related changes together.",
+          "Unit-test deterministic logic with small, controlled fixtures.",
+          "Use integration tests and answer evaluations for wider system behavior."
+        ],
+        "takeaway": "Test the contracts you control; evaluate the uncertainty you cannot remove."
+      },
+      "detail": {
+        "sections": [
+          {"heading": "Versioning", "points": ["Track code, prompts, and test cases.", "Review diffs before a commit."]},
+          {"heading": "Unit Tests", "points": ["Arrange input; act; assert output.", "Cover success and failure paths."]},
+          {"heading": "Test Doubles", "points": ["Fake model replies to test app logic.", "Do not confuse fakes with live quality."]},
+          {"heading": "Regression", "points": ["Keep known failures as test cases.", "Rerun checks after each change."]}
+        ],
+        "code_label": "pytest: deterministic source check",
+        "code": "def test_sources_survive():\n    document = {\n        'id': 'hr-v1',\n        'source': 'HR Policy / 2'\n    }\n    result = dict(document)\n    assert result['id'] == 'hr-v1'\n    assert result['source'] == (\n        'HR Policy / 2'\n    )",
+        "bottom_line": "Never use one convincing demo as the entire test suite."
+      },
+      "project": {
+        "focus": ["api", "data", "ops"],
+        "where": "DocAssist adds a baseline of source-preservation, validation, and failure-path tests.",
+        "changes": ["Track code and fictional fixtures in Git.", "Add local tests before the first LLM call."],
+        "demo": "Remove a source field deliberately, then rerun the test.",
+        "expected": "The regression is caught even without a model connection.",
+        "exercise": "Test the real loader and request validator from earlier lessons.",
+        "check": "Valid, missing, and blank inputs have explicit checks."
+      },
+      "notes": {
+        "hook": "Ask whether a small prompt edit can change answers that used to work. Use the rehearsal analogy to distinguish checking a repeatable routine from hoping a live performance goes well. Git tells the instructor what changed; it does not decide whether the change is correct. A test can catch a lost source field without involving a model. Misconception: a green test suite guarantees the assistant will never hallucinate. It only supports the behaviors represented by those tests.",
+        "overview": "Explain a repository, a working tree, a diff, and a commit in practical terms. Teach git status and git diff before staging a focused change with git add and recording it with git commit. Keep generated artifacts and credentials under the repository's established policy. A unit test verifies a small contract using controlled inputs; an integration test checks cooperating components; an evaluation samples model or retrieval quality across representative cases. These are complementary rather than interchangeable. The arrange-act-assert pattern gives beginners a way to read a test. Ask which checks can run offline, and which need a real provider or representative answer dataset.",
+        "detail": "Walk the pytest example as an intentionally minimal assertion syntax demonstration. Copying the dictionary is not a meaningful production transformation; students must replace that act step with their own document-processing helper to test the real contract. A source-preservation test should fail if that helper drops id or source. Test blank and malformed input, failed loading, and permission-denied paths as well as happy paths. Use fixtures to keep inputs small and fictional. A fake model returns controlled responses so orchestration tests can assert routing, parsing, and refusal behavior without latency or token charges. Such a fake says nothing about live answer accuracy or provider compatibility; maintain separate integration and evaluation checks. Avoid brittle exact wording comparisons for free-form model responses unless wording is the contract. Assert structured fields, evidence presence, allowed actions, and relevant semantic criteria instead. Keep prompt versions, retrieval configuration, document snapshots, model identifiers, and test datasets aligned so regressions can be investigated. Git does not protect a secret after it is committed, and destructive reset commands are not a teaching shortcut for preserving student work. For a regression, first add the failing case, make the smallest change, and rerun the focused test before broader checks. The snippet is valid pytest-style Python but requires pytest to collect and run it. Stretch prompt: write one unit test for a parser, one integration test for the retrieval adapter, and one answer evaluation, then explain what each test can and cannot establish.",
+        "project": "DocAssist's first foundation milestone is a versioned, tested document-loading and request-validation path. Demonstrate a deliberate source-loss defect and a test that catches it, then restore the correct implementation. The displayed test teaches assert syntax; students connect it to their actual loader or transformation helper rather than claiming a dictionary copy proves the whole project works. Acceptance includes successful load, missing path, whitespace-only text, invalid request shape, and source retention. No live model is needed for this milestone. Highlight App API and Docs + index, with operations spanning the diagram. Later evaluation lessons extend this baseline to retrieval and answer quality rather than replacing these deterministic tests."
+      },
+      "references": ["https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control", "https://docs.pytest.org/en/stable/getting-started.html", "https://docs.python.org/3/library/unittest.mock.html"]
+    }
+  ]
+}

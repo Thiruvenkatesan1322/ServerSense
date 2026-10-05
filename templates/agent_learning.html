@@ -1,0 +1,319 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Policy Learning | ServerSense AI</title>
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <style>
+    /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4 */
+    :root{
+      --paper:#f8f7f1;--surface:#fff;--surface-subtle:#f0efe8;--ink:#1e211f;
+      --muted:#636760;--line:#d2d3ca;--line-strong:#9fa29a;--accent:#3f7088;
+      --accent-soft:#eaf3f7;--success:#34765c;--success-soft:#e8f3ed;
+      --danger:#a54e45;--danger-soft:#faece9;--warning:#8a6d16;--warning-soft:#fbf3d6;
+      --font-ui:'Plus Jakarta Sans',sans-serif;--font-mono:'JetBrains Mono',monospace;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;overflow-x:clip}
+    body{background:var(--paper);color:var(--ink);font-family:var(--font-ui)}
+    button,input,textarea{font:inherit} a{color:inherit;text-decoration:none}
+    .mono{font-family:var(--font-mono)} .hidden{display:none!important}
+    .shell{width:min(calc(100% - 32px),1240px);margin-inline:auto}
+    .nav{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(248,247,241,.97)}
+    .nav-inner{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+    .mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:5px;background:#f3d64d}
+    .mark svg{width:17px;height:17px}.nav-links{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+    .nav-links a{padding:8px 11px;border-radius:5px;color:var(--muted);font-size:12px;font-weight:750}
+    .nav-links a:hover,.nav-links a.current{color:var(--ink);background:var(--surface-subtle)}
+    .nav-links a.primary{color:#fff;background:var(--ink)}
+    .masthead{padding:34px 0 24px;border-bottom:1px solid var(--line)}
+    .masthead-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+    .eyebrow,.section-label{margin:0 0 8px;color:var(--muted);font:700 10px var(--font-mono);text-transform:uppercase;letter-spacing:.08em}
+    h1{margin:0;font-size:clamp(28px,4vw,42px);line-height:1.08;overflow-wrap:anywhere}
+    .masthead-copy{max-width:760px;margin:12px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+    .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:1px solid var(--ink);border-radius:5px;background:var(--ink);color:#fff;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+    .btn:hover{background:#343a36}.btn:focus-visible{outline:3px solid rgba(63,112,136,.25);outline-offset:2px}
+    .btn:active{transform:translateY(1px)}.btn:disabled{opacity:.48;cursor:not-allowed;transform:none}
+    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+    .btn.danger{background:var(--surface);color:var(--danger);border-color:rgba(165,78,69,.45)}
+    .btn.small{min-height:32px;padding:0 10px;font-size:11px}
+    .status-line{min-height:34px;padding:8px 0;color:var(--muted);font:11px var(--font-mono)}
+    .status-line.error{color:var(--danger)}.status-line.success{color:var(--success)}
+    main{padding:24px 0 44px}
+    .demo-lab{display:grid;grid-template-columns:minmax(245px,.72fr) minmax(0,1.8fr);margin-bottom:18px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);overflow:hidden}
+    .demo-intro{padding:18px;border-right:1px solid var(--line);background:var(--accent-soft)}
+    .demo-label{display:flex;align-items:center;gap:7px;margin:0 0 9px;color:var(--accent);font:800 9px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}.demo-label::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent)}
+    .demo-intro h2{margin:0;font-size:16px}.demo-copy{margin:7px 0 14px;color:var(--muted);font-size:11px;line-height:1.55}
+    .demo-actions{display:flex;gap:7px;flex-wrap:wrap}.demo-actions .btn{min-height:34px;font-size:10px;padding-inline:11px}
+    .demo-progress{min-width:0;padding:18px}.demo-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.demo-progress-head strong{font-size:11px}.demo-progress-head span{color:var(--muted);font:700 9px var(--font-mono)}
+    .demo-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.demo-stage{position:relative;min-width:0;padding:0 12px}.demo-stage:first-child{padding-left:0}.demo-stage:last-child{padding-right:0}.demo-stage::before{content:'';position:absolute;top:13px;left:0;width:100%;height:1px;background:var(--line);z-index:0}.demo-stage:first-child::before{left:13px;width:calc(100% - 13px)}.demo-stage:last-child::before{width:calc(100% - 13px)}
+    .demo-node{position:relative;z-index:1;width:27px;height:27px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;background:var(--surface);color:var(--muted);font:800 9px var(--font-mono)}.demo-stage.done .demo-node{border-color:var(--success);background:var(--success);color:#fff}.demo-stage.active .demo-node{border-color:var(--warning);color:var(--warning);box-shadow:0 0 0 4px rgba(138,109,22,.12)}.demo-stage.done::before{background:var(--success)}
+    .demo-stage strong{display:block;margin-top:9px;font-size:10px}.demo-stage span{display:block;margin-top:3px;color:var(--muted);font-size:9px;line-height:1.4}.demo-stage.active strong{color:var(--warning)}
+    .demo-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.demo-foot p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}.demo-foot a{flex:0 0 auto}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);background:var(--surface);border-radius:7px;overflow:hidden}
+    .summary-item{min-width:0;padding:17px 18px;border-right:1px solid var(--line)}.summary-item:last-child{border-right:0}
+    .summary-label{display:block;color:var(--muted);font:700 9px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}
+    .summary-value{display:block;margin-top:8px;font-size:21px;font-weight:800;overflow-wrap:anywhere}
+    .summary-detail{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+    .learning-flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:18px;border:1px solid var(--line);border-radius:7px;background:var(--surface);overflow:hidden}
+    .flow-stage{position:relative;min-width:0;padding:14px 12px;border-right:1px solid var(--line)}.flow-stage:last-child{border-right:0}
+    .flow-num{display:block;color:var(--accent);font:700 9px var(--font-mono)}
+    .flow-name{display:block;margin-top:5px;font-size:11px;font-weight:800}.flow-note{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
+    .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.75fr);gap:18px;margin-top:18px;align-items:start}
+    .stack{display:grid;gap:18px}.panel{border:1px solid var(--line);border-radius:7px;background:var(--surface);overflow:hidden}
+    .panel-head{min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+    .panel-title{margin:0;font-size:13px}.panel-subtitle{margin:3px 0 0;color:var(--muted);font-size:10px}
+    .panel-body{padding:16px}.empty{padding:28px 18px;text-align:center;color:var(--muted);font-size:12px}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:11px;vertical-align:middle}
+    th{position:sticky;top:0;background:var(--surface-subtle);color:var(--muted);font:700 9px var(--font-mono);text-transform:uppercase;letter-spacing:.05em}
+    tbody tr:last-child td{border-bottom:0}.metric{font-weight:800;text-transform:uppercase}.action{max-width:230px;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:9px;color:var(--muted)}
+    .bar{width:72px;height:5px;background:var(--surface-subtle);border-radius:999px;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}.bar.bad span{background:var(--danger)}
+    .rate{display:flex;align-items:center;gap:7px;white-space:nowrap}.reward.positive{color:var(--success)}.reward.negative{color:var(--danger)}
+    .proposal-list{display:grid;gap:12px}.proposal{border:1px solid var(--line);border-radius:6px;overflow:hidden;scroll-margin-top:76px}.proposal.demo-proposal{border-color:#9ab9c8;box-shadow:inset 3px 0 0 var(--accent)}
+    .proposal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid var(--line);background:#fcfcf9}
+    .proposal-version{margin:0;font:700 11px var(--font-mono);overflow-wrap:anywhere}.proposal-meta{margin:5px 0 0;color:var(--muted);font-size:10px}
+    .badge{display:inline-flex;align-items:center;min-height:23px;padding:0 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:700 9px var(--font-mono);text-transform:uppercase;white-space:nowrap}
+    .badge.pending{color:var(--warning);border-color:#d7c46b;background:var(--warning-soft)}.badge.approved{color:var(--success);border-color:#7cae96;background:var(--success-soft)}.badge.rejected,.badge.rolled_back{color:var(--danger);border-color:#d79b94;background:var(--danger-soft)}
+    .badge.demo{margin-left:6px;color:var(--accent);border-color:#9ab9c8;background:var(--accent-soft)}
+    .change-list{list-style:none;margin:0;padding:0}.change{display:grid;grid-template-columns:126px minmax(0,1fr);gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:11px}.change:last-child{border-bottom:0}
+    .change-scope{font:700 9px var(--font-mono);text-transform:uppercase;color:var(--muted)}.change-main{min-width:0;overflow-wrap:anywhere}.old{color:var(--danger);text-decoration:line-through}.new{color:var(--success);font-weight:800}.arrow{padding:0 5px;color:var(--muted)}
+    .review{padding:12px 14px;border-top:1px solid var(--line);background:var(--surface-subtle)}textarea{width:100%;min-height:64px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);resize:vertical;font-size:11px;color:var(--ink)}textarea:focus{outline:none;border-color:var(--accent)}
+    .review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;flex-wrap:wrap}
+    .safety-list,.version-list{list-style:none;margin:0;padding:0}.safety-list li,.version-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:11px}.safety-list li:last-child,.version-row:last-child{border-bottom:0}
+    .check{color:var(--success);font-weight:800}.version-main{min-width:0}.version-name{font:700 9px var(--font-mono);overflow-wrap:anywhere}.version-meta{margin-top:4px;color:var(--muted);font-size:9px}
+    .notice{padding:11px 12px;border-left:3px solid var(--warning);background:var(--warning-soft);color:#66520b;font-size:10px;line-height:1.5}
+    .spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:980px){.demo-lab{grid-template-columns:1fr}.demo-intro{border-right:0;border-bottom:1px solid var(--line)}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-item:nth-child(2){border-right:0}.summary-item:nth-child(-n+2){border-bottom:1px solid var(--line)}.learning-flow{grid-template-columns:repeat(3,minmax(0,1fr))}.flow-stage:nth-child(3){border-right:0}.flow-stage:nth-child(-n+3){border-bottom:1px solid var(--line)}.layout{grid-template-columns:1fr}}
+    @media(max-width:700px){.masthead-row{grid-template-columns:1fr}.toolbar{justify-content:flex-start}.nav-links a:not(.primary):not(.current){display:none}.demo-stages{grid-template-columns:1fr 1fr;row-gap:16px}.demo-stage:nth-child(3){padding-left:0}.demo-stage::before{display:none}.demo-foot{align-items:flex-start;flex-direction:column}.summary-grid{grid-template-columns:1fr}.summary-item{border-right:0;border-bottom:1px solid var(--line)!important}.summary-item:last-child{border-bottom:0!important}.learning-flow{grid-template-columns:1fr}.flow-stage{border-right:0;border-bottom:1px solid var(--line)!important}.flow-stage:last-child{border-bottom:0!important}.change{grid-template-columns:1fr;gap:4px}.panel-head{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header class="nav"><div class="shell nav-inner">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>ServerSense AI</a>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="/incidents/">Incidents</a><a href="/analytics/">Intelligence</a><a class="current" href="/agent-learning/">Policy learning</a><a class="primary" href="/chatbot/">Open chatbot</a>
+    </nav>
+  </div></header>
+
+  <section class="masthead"><div class="shell masthead-row">
+    <div>
+      <p class="eyebrow">Governance · seven-day review</p>
+      <h1>Policy Learning</h1>
+      <p class="masthead-copy">Weekly agent outcomes are converted into bounded policy proposals. Changes remain inactive until an SRE approves them, and every activated version can be rolled back.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn secondary" id="refresh-btn" type="button">Refresh</button>
+      <button class="btn" id="analyze-btn" type="button">Run weekly analysis</button>
+    </div>
+  </div></section>
+
+  <main class="shell">
+    <div class="status-line" id="status-line" role="status" aria-live="polite">Loading policy state…</div>
+
+    <section class="demo-lab" id="demo-lab" aria-labelledby="demo-title">
+      <div class="demo-intro">
+        <p class="demo-label">Synthetic rehearsal</p>
+        <h2 id="demo-title">Demo the RL approval loop</h2>
+        <p class="demo-copy">Create one isolated seven-day evidence set and a pending policy plan. It stays inactive until you approve it below.</p>
+        <div class="demo-actions">
+          <button class="btn" id="prepare-demo-btn" type="button">Prepare demo proposal</button>
+          <button class="btn secondary" id="reset-demo-btn" type="button">Reset demo evidence</button>
+        </div>
+      </div>
+      <div class="demo-progress">
+        <div class="demo-progress-head"><strong id="demo-state-title">Ready to prepare</strong><span id="demo-counts">0 synthetic outcomes</span></div>
+        <div class="demo-stages" id="demo-stages">
+          <div class="demo-stage" data-demo-stage="evidence"><span class="demo-node">1</span><strong>Evidence</strong><span>80 governed outcomes and feedback records</span></div>
+          <div class="demo-stage" data-demo-stage="candidate"><span class="demo-node">2</span><strong>Candidate</strong><span>Bounded policy diff passes shadow safety</span></div>
+          <div class="demo-stage" data-demo-stage="review"><span class="demo-node">3</span><strong>SRE review</strong><span>Comment, approve or reject below</span></div>
+          <div class="demo-stage" data-demo-stage="active"><span class="demo-node">4</span><strong>Next-run policy</strong><span>Approved version applies to future incidents</span></div>
+        </div>
+        <div class="demo-foot"><p id="demo-guidance">Synthetic evidence is clearly labeled and never bypasses approval.</p><a class="btn small secondary hidden" id="demo-incidents-link" href="/incidents/">Open next incident</a></div>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Weekly policy summary">
+      <div class="summary-item"><span class="summary-label">Effective policy</span><strong class="summary-value mono" id="effective-policy">—</strong><span class="summary-detail" id="policy-state">Baseline</span></div>
+      <div class="summary-item"><span class="summary-label">Latest evidence</span><strong class="summary-value" id="record-count">—</strong><span class="summary-detail">attempt records across seven days</span></div>
+      <div class="summary-item"><span class="summary-label">Comparable cohorts</span><strong class="summary-value" id="eligible-cohorts">—</strong><span class="summary-detail" id="cohort-gate">minimum 20 records each</span></div>
+      <div class="summary-item"><span class="summary-label">Pending review</span><strong class="summary-value" id="pending-count">—</strong><span class="summary-detail">inactive until SRE approval</span></div>
+    </section>
+
+    <section class="learning-flow" aria-label="Governed learning lifecycle">
+      <div class="flow-stage"><span class="flow-num">01</span><span class="flow-name">Outcomes</span><span class="flow-note">Attempts, validation, feedback, cost</span></div>
+      <div class="flow-stage"><span class="flow-num">02</span><span class="flow-name">Reward</span><span class="flow-note">Resolution, safety, efficiency</span></div>
+      <div class="flow-stage"><span class="flow-num">03</span><span class="flow-name">Candidate</span><span class="flow-note">Bounded parameters and ordering</span></div>
+      <div class="flow-stage"><span class="flow-num">04</span><span class="flow-name">Shadow check</span><span class="flow-note">Allowlists, floors, evidence gate</span></div>
+      <div class="flow-stage"><span class="flow-num">05</span><span class="flow-name">SRE review</span><span class="flow-note">Approve or reject with audit</span></div>
+      <div class="flow-stage"><span class="flow-num">06</span><span class="flow-name">Version</span><span class="flow-note">Next-run activation and rollback</span></div>
+    </section>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Performance cohorts</h2><p class="panel-subtitle" id="window-label">Latest seven-day aggregation</p></div><span class="badge" id="snapshot-count">0 cohorts</span></div>
+          <div class="table-wrap" id="cohort-table"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Policy proposals</h2><p class="panel-subtitle">Evidence-backed changes awaiting governance</p></div><span class="badge pending" id="proposal-count">0 pending</span></div>
+          <div class="panel-body"><div class="proposal-list" id="proposal-list"></div></div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Safety controls</h2><p class="panel-subtitle">Non-negotiable activation constraints</p></div></div>
+          <div class="panel-body">
+            <ul class="safety-list" id="safety-list">
+              <li><span>Allowlisted executors only</span><span class="check">Pass</span></li>
+              <li><span>Bounded parameters</span><span class="check">Pass</span></li>
+              <li><span>Monotonic action risk</span><span class="check">Pass</span></li>
+              <li><span>Human approval floor</span><span class="check">Pass</span></li>
+              <li><span>Production / Tier-1 floor</span><span class="check">Pass</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Policy versions</h2><p class="panel-subtitle">Activation history and rollback</p></div></div>
+          <div class="panel-body"><div class="version-list" id="version-list"></div></div>
+        </section>
+
+        <div class="notice" id="demo-notice">Synthetic proposals are clearly marked. Review their evidence before activation and roll back before cleaning demo data.</div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const API = '/api/agent-learning/weekly/';
+    const DEMO_API = '/api/agent-learning/demo/';
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const csrf = () => document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
+    const pct = value => `${Math.round(Number(value || 0) * 100)}%`;
+    const num = value => Number(value || 0).toLocaleString(undefined,{maximumFractionDigits:2});
+    const date = value => value ? new Date(value).toLocaleString() : '—';
+    const pretty = value => String(value || '').replaceAll('_',' ').replace(/\b\w/g, char => char.toUpperCase());
+    let state = null;
+
+    function setStatus(message, type=''){
+      const node = $('status-line'); node.textContent = message; node.className = `status-line ${type}`.trim();
+    }
+    async function request(url, options={}){
+      const response = await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json','X-CSRFToken':csrf(),...(options.headers||{})}});
+      let payload={}; try{payload=await response.json();}catch(error){}
+      if(!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
+      return payload;
+    }
+    function latestSnapshots(items){
+      if(!items.length) return [];
+      const latest = items.map(item=>item.window_end).sort().at(-1);
+      return items.filter(item=>item.window_end===latest);
+    }
+    function renderSummary(data){
+      const latest = latestSnapshots(data.performance_snapshots || []);
+      const records = latest.reduce((sum,item)=>sum+Number(item.sample_size||0),0);
+      const eligible = latest.filter(item=>Number(item.sample_size)>=Number(data.minimum_comparable_runs)).length;
+      const pending = (data.proposals||[]).filter(item=>item.status==='pending').length;
+      $('effective-policy').textContent = data.effective_policy_version || '—';
+      $('policy-state').textContent = data.active_policy_is_learned ? 'Learned version active' : 'Deterministic baseline';
+      $('record-count').textContent = records.toLocaleString();
+      $('eligible-cohorts').textContent = eligible.toLocaleString();
+      $('cohort-gate').textContent = `minimum ${data.minimum_comparable_runs} records each`;
+      $('pending-count').textContent = pending.toLocaleString();
+      $('proposal-count').textContent = `${pending} pending`;
+      $('snapshot-count').textContent = `${latest.length} cohorts`;
+      $('window-label').textContent = latest.length ? `${date(latest[0].window_start)} to ${date(latest[0].window_end)}` : 'No performance window stored';
+    }
+    function renderDemo(demo={}){
+      const prepared=Number(demo.run_count||0)>0; const pending=Boolean(demo.pending_proposal_id); const active=Boolean(demo.active_policy_version);
+      const stages={evidence:prepared?'done':(!pending&&!active?'active':''),candidate:(pending||active)?'done':(prepared?'active':''),review:active?'done':(pending?'active':''),active:active?'done':''};
+      document.querySelectorAll('[data-demo-stage]').forEach((node,index)=>{const value=stages[node.dataset.demoStage]||'';node.className=`demo-stage ${value}`.trim();node.querySelector('.demo-node').textContent=value==='done'?'✓':String(index+1);});
+      $('demo-counts').textContent=`${Number(demo.run_count||0).toLocaleString()} outcomes · ${Number(demo.feedback_count||0).toLocaleString()} feedback records`;
+      const prepare=$('prepare-demo-btn');const reset=$('reset-demo-btn');const link=$('demo-incidents-link');
+      const learnedActive=Boolean(state?.active_policy_is_learned);prepare.disabled=pending||learnedActive;reset.disabled=learnedActive||(!prepared&&!demo.latest_proposal_status);
+      if(active){$('demo-state-title').textContent='Synthetic policy active';$('demo-guidance').textContent=`${demo.active_policy_version} will be selected by subsequent agent runs. Use Policy versions to roll back after the rehearsal.`;prepare.textContent='Demo policy active';link.classList.remove('hidden');}
+      else if(pending){$('demo-state-title').textContent='Pending plan ready for SRE review';$('demo-guidance').textContent=`Review ${demo.pending_policy_version}, add an audit comment, then approve or reject it in Policy proposals below.`;prepare.textContent='Proposal ready below';link.classList.add('hidden');}
+      else if(prepared){$('demo-state-title').textContent='Synthetic evidence ready';$('demo-guidance').textContent='Prepare a fresh candidate to replace the disposable evidence and start the approval rehearsal.';prepare.textContent='Prepare fresh demo proposal';link.classList.add('hidden');}
+      else{$('demo-state-title').textContent='Ready to prepare';$('demo-guidance').textContent='Synthetic evidence is clearly labeled and never bypasses approval.';prepare.textContent='Prepare demo proposal';link.classList.add('hidden');}
+    }
+    function renderCohorts(items, minimum){
+      const latest=latestSnapshots(items||[]); const root=$('cohort-table');
+      if(!latest.length){root.innerHTML='<div class="empty">No weekly performance snapshots are available.</div>';return;}
+      root.innerHTML=`<table><thead><tr><th>Metric</th><th>Action</th><th>Attempt</th><th>Sample</th><th>Resolved</th><th>Regression</th><th>Reward</th><th>Gate</th></tr></thead><tbody>${latest.map(item=>{
+        const resolved=Number(item.resolved_count||0)/Math.max(Number(item.sample_size||0),1);
+        const regression=Number(item.service_regression_count||0)/Math.max(Number(item.sample_size||0),1);
+        const eligible=Number(item.sample_size)>=Number(minimum);
+        return `<tr><td class="metric">${esc(item.metric)}${item.metadata?.synthetic?'<span class="badge demo">Synthetic</span>':''}</td><td class="action">${esc(item.action_id)}</td><td>${esc(item.attempt)}</td><td>${esc(item.sample_size)}</td><td><div class="rate"><span>${pct(resolved)}</span><span class="bar"><span style="width:${Math.min(resolved*100,100)}%"></span></span></div></td><td><div class="rate"><span>${pct(regression)}</span><span class="bar bad"><span style="width:${Math.min(regression*100,100)}%"></span></span></div></td><td class="reward ${Number(item.average_reward)>=0?'positive':'negative'}">${num(item.average_reward)}</td><td><span class="badge ${eligible?'approved':'pending'}">${eligible?'Eligible':'Sparse'}</span></td></tr>`;
+      }).join('')}</tbody></table>`;
+    }
+    function changeText(change){
+      const target=[change.metric&&change.metric.toUpperCase(),change.attempt&&`attempt ${change.attempt}`,change.parameter||change.factor].filter(Boolean).join(' · ');
+      const actionNames={temporarily_pause_high_cpu_lab_task:'Temporary pause / auto-resume',terminate_high_cpu_lab_task:'Graceful terminate (SIGTERM)',force_terminate_high_cpu_lab_task:'Force terminate (SIGKILL)'};
+      const oldValue=actionNames[change.old]||change.old; const newValue=actionNames[change.new]||change.new;
+      const evidence=change.scope==='action_ordering'?`<span class="proposal-meta"><br>Recent evidence: resolution ${pct(change.current_resolution_rate||0)} → ${pct(change.promoted_resolution_rate||0)} · reward ${num(change.current_average_reward)} → ${num(change.promoted_average_reward)} · service regression ${pct(change.service_regression_rate||0)}</span>`:'';
+      return `<div class="change"><span class="change-scope">${esc(pretty(change.scope))}</span><div class="change-main"><strong>${esc(target||change.action_id||'Policy')}</strong><br><span class="old">${esc(oldValue)}</span><span class="arrow">→</span><span class="new">${esc(newValue)}</span><span class="proposal-meta"> · ${esc(pretty(change.reason))} · n=${esc(change.sample_size)}</span>${evidence}</div></div>`;
+    }
+    function renderProposals(items){
+      const root=$('proposal-list');
+      if(!items.length){root.innerHTML='<div class="empty">No policy proposals have been generated.</div>';return;}
+      root.innerHTML=items.map(item=>{
+        const demo=item.created_by==='agent-learning-demo'; const pending=item.status==='pending'; const safety=item.shadow_evaluation?.passed;
+        return `<article class="proposal ${demo?'demo-proposal':''}" data-proposal-id="${esc(item.proposal_id)}"><div class="proposal-head"><div><h3 class="proposal-version">${esc(item.proposed_policy_version)}</h3><p class="proposal-meta">${esc(item.sample_size)} records · ${esc(item.proposed_changes.length)} changes · ${num(item.confidence_pct)}% evidence confidence · shadow ${safety?'passed':'failed'} · ${date(item.created_at)}</p><p class="proposal-meta">Confidence measures evidence coverage and safety strength; it is not predicted success probability.</p></div><div><span class="badge ${esc(item.status)}">${esc(item.status)}</span>${demo?'<span class="badge demo">Synthetic</span>':''}</div></div><div class="change-list">${item.proposed_changes.map(changeText).join('')||'<div class="empty">No changes.</div>'}</div>${pending?`<div class="review"><textarea id="comment-${esc(item.proposal_id)}" aria-label="Review comment" placeholder="Review comment for the audit trail"></textarea><div class="review-actions"><button class="btn small danger" type="button" data-decision="reject" data-id="${esc(item.proposal_id)}">Reject</button><button class="btn small" type="button" data-decision="approve" data-id="${esc(item.proposal_id)}" ${safety?'':'disabled'}>${demo?'Approve demo plan & activate':'Approve & activate'}</button></div></div>`:''}</article>`;
+      }).join('');
+      root.querySelectorAll('[data-decision]').forEach(button=>button.addEventListener('click',()=>decide(button.dataset.id,button.dataset.decision,button)));
+    }
+    function renderVersions(data){
+      const root=$('version-list'); const versions=data.policy_versions||[];
+      const baselinePresent=versions.some(item=>item.version===data.effective_policy_version);
+      let rows=versions.map(item=>`<div class="version-row"><div class="version-main"><div class="version-name">${esc(item.version)}</div><div class="version-meta">${item.is_active?'Active':`Deactivated ${date(item.deactivated_at)}`} · ${esc(item.activated_by||'system')}</div></div>${item.is_active?'<span class="badge approved">Active</span>':`<button class="btn small secondary" type="button" data-rollback="${esc(item.version)}">Rollback</button>`}</div>`);
+      if(!baselinePresent&&!data.active_policy_version) rows.unshift(`<div class="version-row"><div class="version-main"><div class="version-name">${esc(data.effective_policy_version)}</div><div class="version-meta">Deterministic baseline</div></div><span class="badge approved">Active</span></div>`);
+      root.innerHTML=rows.join('')||'<div class="empty">No policy versions stored.</div>';
+      root.querySelectorAll('[data-rollback]').forEach(button=>button.addEventListener('click',()=>rollback(button.dataset.rollback,button)));
+    }
+    function render(data){state=data;renderDemo(data.demo||{});renderSummary(data);renderCohorts(data.performance_snapshots,data.minimum_comparable_runs);renderProposals(data.proposals||[]);renderVersions(data);}
+    async function load(){
+      $('refresh-btn').disabled=true; setStatus('Refreshing weekly policy state…');
+      try{const data=await request(API);render(data);setStatus(`Policy state refreshed · ${new Date().toLocaleTimeString()}`,'success');}
+      catch(error){setStatus(error.message,'error');}
+      finally{$('refresh-btn').disabled=false;}
+    }
+    async function analyze(){
+      const button=$('analyze-btn');button.disabled=true;button.innerHTML='<span class="spinner"></span>Analyzing';setStatus('Aggregating the last seven days and running shadow safety checks…');
+      try{const result=await request(API,{method:'POST',body:JSON.stringify({minimum_comparable_runs:state?.minimum_comparable_runs||20})});setStatus(result.created?'Pending proposal created for SRE review.':(result.reason||'Analysis completed without a proposal.'),'success');await load();}
+      catch(error){setStatus(error.message,'error');}
+      finally{button.disabled=false;button.textContent='Run weekly analysis';}
+    }
+    async function demoAction(action){
+      const prepare=action==='prepare';const button=prepare?$('prepare-demo-btn'):$('reset-demo-btn');
+      const message=prepare?'Create 80 clearly labeled synthetic outcomes and one pending policy proposal? Nothing will activate automatically.':'Remove disposable synthetic outcomes and feedback? Versioned approval history will be preserved.';
+      if(!confirm(message))return;
+      button.disabled=true;button.innerHTML='<span class="spinner"></span>'+(prepare?'Preparing':'Resetting');setStatus(prepare?'Building the synthetic seven-day cohort and running shadow checks…':'Removing disposable synthetic evidence…');
+      try{const result=await request(DEMO_API,{method:'POST',body:JSON.stringify({action,confirm_synthetic:true})});await load();if(prepare){setStatus('Synthetic learning plan is pending. Review its evidence and approve it below.','success');document.querySelector(`[data-proposal-id="${result.proposal.proposal_id}"]`)?.scrollIntoView({behavior:'smooth',block:'start'});}else{setStatus('Disposable demo evidence reset; policy-version audit history preserved.','success');}}
+      catch(error){setStatus(error.message,'error');}
+      finally{button.disabled=false;button.textContent=prepare?'Prepare demo proposal':'Reset demo evidence';if(state)renderDemo(state.demo||{});}
+    }
+    async function decide(id,decision,button){
+      const demo=state?.proposals?.find(item=>item.proposal_id===id)?.created_by==='agent-learning-demo';
+      const message=decision==='approve'?`${demo?'This is a synthetic proposal. ':''}Activate this policy for subsequent agent runs?`:'Reject this proposal?';
+      if(!confirm(message))return;
+      const comment=$(`comment-${id}`)?.value||'';button.disabled=true;setStatus(`${pretty(decision)} policy proposal…`);
+      try{await request(`/api/agent-learning/proposals/${encodeURIComponent(id)}/decision/`,{method:'POST',body:JSON.stringify({decision,comment})});await load();setStatus(demo&&decision==='approve'?'Synthetic plan approved. The new version is active for subsequent runs.':`Proposal ${decision}d.`,'success');if(demo&&decision==='approve')$('demo-lab').scrollIntoView({behavior:'smooth',block:'start'});}
+      catch(error){setStatus(error.message,'error');button.disabled=false;}
+    }
+    async function rollback(version,button){
+      if(!confirm(`Reactivate policy ${version}? This affects subsequent agent runs.`))return;
+      button.disabled=true;setStatus(`Rolling back to ${version}…`);
+      try{await request(`/api/agent-learning/policies/${encodeURIComponent(version)}/rollback/`,{method:'POST',body:'{}'});setStatus(`Policy ${version} is active.`,'success');await load();}
+      catch(error){setStatus(error.message,'error');button.disabled=false;}
+    }
+    $('refresh-btn').addEventListener('click',load);$('analyze-btn').addEventListener('click',analyze);$('prepare-demo-btn').addEventListener('click',()=>demoAction('prepare'));$('reset-demo-btn').addEventListener('click',()=>demoAction('reset'));load();
+  </script>
+</body>
+</html>

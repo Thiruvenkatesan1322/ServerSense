@@ -15,6 +15,7 @@ Includes:
 """
 import secrets
 import hashlib
+import uuid
 from datetime import timedelta
 from django.db import models
 from django.contrib.auth.models import User
@@ -82,6 +83,10 @@ class AuditLog(models.Model):
     ACTION_API_KEY_CREATE = 'api_key_create'
     ACTION_API_KEY_DELETE = 'api_key_delete'
     ACTION_API_KEY_USED = 'api_key_used'
+    ACTION_POLICY_PROPOSAL_CREATE = 'policy_proposal_create'
+    ACTION_POLICY_PROPOSAL_APPROVE = 'policy_proposal_approve'
+    ACTION_POLICY_PROPOSAL_REJECT = 'policy_proposal_reject'
+    ACTION_POLICY_ROLLBACK = 'policy_rollback'
 
     ACTION_CHOICES = [
         (ACTION_LOGIN, 'Login'),
@@ -98,6 +103,10 @@ class AuditLog(models.Model):
         (ACTION_API_KEY_CREATE, 'API Key Created'),
         (ACTION_API_KEY_DELETE, 'API Key Deleted'),
         (ACTION_API_KEY_USED, 'API Key Used'),
+        (ACTION_POLICY_PROPOSAL_CREATE, 'Policy Proposal Created'),
+        (ACTION_POLICY_PROPOSAL_APPROVE, 'Policy Proposal Approved'),
+        (ACTION_POLICY_PROPOSAL_REJECT, 'Policy Proposal Rejected'),
+        (ACTION_POLICY_ROLLBACK, 'Policy Rolled Back'),
     ]
 
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='audit_logs')
@@ -354,12 +363,219 @@ class TicketAgentRun(models.Model):
         db_table = 'serversense_ticket_agent_run'
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['user', '-created_at']),
-            models.Index(fields=['status', '-updated_at']),
+            models.Index(
+                fields=['user', '-created_at'], name='serversense_agent_user_idx'
+            ),
+            models.Index(
+                fields=['status', '-updated_at'], name='serversense_agent_status_idx'
+            ),
         ]
 
     def __str__(self):
         return f"{self.run_id}: {self.status}"
+
+
+class DemoCpuTicket(models.Model):
+    """Local ticket intake; each ticket is investigated at most once."""
+
+    QUEUED = 'queued'
+    INVESTIGATING = 'investigating'
+    COMPLETE = 'complete'
+    FAILED = 'failed'
+    INTAKE_CHOICES = [
+        (QUEUED, 'Queued'),
+        (INVESTIGATING, 'Investigating'),
+        (COMPLETE, 'Investigation complete'),
+        (FAILED, 'Manual review required'),
+    ]
+    PRIORITY_CHOICES = [(1, 'Critical'), (2, 'High'), (3, 'Moderate'), (4, 'Low')]
+
+    ticket_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='demo_cpu_tickets')
+    summary = models.CharField(max_length=255)
+    description = models.TextField(blank=True, max_length=4000)
+    priority = models.PositiveSmallIntegerField(choices=PRIORITY_CHOICES, default=2)
+    hostname = models.CharField(max_length=64, default='serversense_lab', editable=False)
+    intake_status = models.CharField(max_length=24, choices=INTAKE_CHOICES, default=QUEUED, db_index=True)
+    agent_run = models.OneToOneField(
+        TicketAgentRun, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='demo_ticket',
+    )
+    worker_token = models.CharField(max_length=64, blank=True)
+    phase = models.CharField(max_length=64, default='queued')
+    work_notes = models.JSONField(default=list, blank=True)
+    failure_reason = models.TextField(blank=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'serversense_demo_cpu_ticket'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['intake_status', 'priority', 'created_at'], name='ss_cpu_ticket_queue_idx'),
+        ]
+        constraints = [
+            models.CheckConstraint(check=models.Q(priority__gte=1, priority__lte=4), name='ss_cpu_ticket_priority'),
+            models.CheckConstraint(check=models.Q(hostname='serversense_lab'), name='ss_cpu_ticket_fixed_host'),
+        ]
+
+    @property
+    def number(self):
+        return f'INC-DEMO-{self.pk:06d}'
+
+    def __str__(self):
+        return f'{self.number}: {self.summary}'
+
+
+class CpuTicketPoller(models.Model):
+    """Lease and heartbeat for the single local CPU-ticket dispatcher."""
+
+    name = models.CharField(max_length=16, primary_key=True, default='cpu')
+    owner_token = models.CharField(max_length=64, blank=True)
+    heartbeat_at = models.DateTimeField(null=True, blank=True)
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    active_ticket = models.ForeignKey(
+        DemoCpuTicket, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+',
+    )
+
+    class Meta:
+        db_table = 'serversense_cpu_ticket_poller'
+
+
+class AgentPerformanceSnapshot(models.Model):
+    """Seven-day outcome aggregate for one comparable policy cohort."""
+
+    window_start = models.DateTimeField(db_index=True)
+    window_end = models.DateTimeField(db_index=True)
+    metric = models.CharField(max_length=16, db_index=True)
+    action_id = models.CharField(max_length=96, db_index=True)
+    attempt = models.PositiveSmallIntegerField()
+    sample_size = models.PositiveIntegerField(default=0)
+    resolved_count = models.PositiveIntegerField(default=0)
+    escalated_count = models.PositiveIntegerField(default=0)
+    service_regression_count = models.PositiveIntegerField(default=0)
+    rejected_count = models.PositiveIntegerField(default=0)
+    positive_feedback_count = models.PositiveIntegerField(default=0)
+    negative_feedback_count = models.PositiveIntegerField(default=0)
+    average_attempts = models.FloatField(default=0.0)
+    average_duration_seconds = models.FloatField(default=0.0)
+    average_reward = models.FloatField(default=0.0)
+    reward_components = models.JSONField(default=dict, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'serversense_agent_performance_snapshot'
+        ordering = ['-window_end', 'metric', 'attempt']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['window_start', 'window_end', 'metric', 'action_id', 'attempt'],
+                name='unique_agent_performance_cohort',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['metric', 'action_id', '-window_end'],
+                name='serversense_metric_de307b_idx',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.metric}:{self.action_id}:attempt-{self.attempt} ({self.sample_size})"
+
+
+class AgentPolicyProposal(models.Model):
+    """Human-reviewed policy change derived from a bounded weekly learning window."""
+
+    STATUS_PENDING = 'pending'
+    STATUS_APPROVED = 'approved'
+    STATUS_REJECTED = 'rejected'
+    STATUS_ROLLED_BACK = 'rolled_back'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_APPROVED, 'Approved'),
+        (STATUS_REJECTED, 'Rejected'),
+        (STATUS_ROLLED_BACK, 'Rolled Back'),
+    ]
+
+    proposal_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    status = models.CharField(
+        max_length=24, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True
+    )
+    window_start = models.DateTimeField()
+    window_end = models.DateTimeField()
+    minimum_comparable_runs = models.PositiveIntegerField(default=20)
+    sample_size = models.PositiveIntegerField(default=0)
+    confidence_pct = models.FloatField(default=0.0)
+    base_policy_version = models.CharField(max_length=64)
+    proposed_policy_version = models.CharField(max_length=64, unique=True)
+    proposed_changes = models.JSONField(default=dict)
+    proposed_configuration = models.JSONField(default=dict)
+    evidence = models.JSONField(default=dict)
+    shadow_evaluation = models.JSONField(default=dict)
+    created_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='created_agent_policy_proposals',
+    )
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='reviewed_agent_policy_proposals',
+    )
+    review_comment = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'serversense_agent_policy_proposal'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(
+                fields=['status', '-created_at'], name='serversense_status_a5e0b0_idx'
+            ),
+            models.Index(
+                fields=['window_start', 'window_end'],
+                name='serversense_window__b19c2c_idx',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.proposed_policy_version}: {self.status}"
+
+
+class AgentPolicyVersion(models.Model):
+    """Versioned, rollback-capable policy configuration activated by an SRE."""
+
+    version = models.CharField(max_length=64, unique=True)
+    configuration = models.JSONField(default=dict)
+    proposal = models.OneToOneField(
+        AgentPolicyProposal, null=True, blank=True, on_delete=models.PROTECT,
+        related_name='policy_version',
+    )
+    is_active = models.BooleanField(default=False, db_index=True)
+    activated_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='activated_agent_policy_versions',
+    )
+    activated_at = models.DateTimeField(null=True, blank=True)
+    deactivated_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'serversense_agent_policy_version'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['is_active'],
+                condition=models.Q(is_active=True),
+                name='single_active_agent_policy_version',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.version}{' (active)' if self.is_active else ''}"
 
 
 # ────────────────────────────────────────────────────────────────────
